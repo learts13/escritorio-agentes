@@ -8,13 +8,16 @@
   <link rel="icon" href="logo.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icone-180.png">
+  <!-- as duas fontes da tela entram na frente: o pixel do título e o texto do corpo -->
+  <link rel="preload" href="fontes/PixeloidSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fontes/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="theme-color" content="#0f0f0e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="estilo.css?v=138">
-  <link rel="stylesheet" href="chat_sala.css?v=138">
-  <link rel="stylesheet" href="reunioes.css?v=138">
-  <link rel="stylesheet" href="linha_tempo.css?v=138">
+  <link rel="stylesheet" href="estilo.css?v=141">
+  <link rel="stylesheet" href="chat_sala.css?v=141">
+  <link rel="stylesheet" href="reunioes.css?v=141">
+  <link rel="stylesheet" href="linha_tempo.css?v=141">
 </head>
 <body>
   <a class="pular" href="#principal">Ir para o conteúdo</a>
@@ -124,7 +127,7 @@
         <div class="cabeca cabeca-esc">
           <div>
             <h1>Escritório</h1>
-            <p id="resumo-esc" class="resumo">Conectando…</p>
+            <p id="resumo-esc" class="resumo" data-estado="carregando">Conectando…</p>
             <p id="olhando" class="olhando" hidden><span class="olhando-led" aria-hidden="true"></span><button id="olhando-txt" class="olhando-btn" type="button" aria-expanded="false" aria-controls="equipe"></button>
               <label class="olhando-op"><input id="aparecer" type="checkbox" checked> Aparecer no escritório</label></p>
             <!-- a lista de quem está no andar (1.6): ir até, acenar, bater na porta, o meu status e o mural da minha sala -->
@@ -824,36 +827,36 @@
       </div>
     </div>
   </dialog>
-  <script src="abertura.js?v=138"></script>
-  <script src="avatar.js?v=138"></script>
-  <script src="mapa.js?v=138"></script>
-  <script src="expediente.js?v=138"></script>
-  <script src="vida.js?v=138"></script>
-  <script src="apresentacao.js?v=138"></script>
-  <script src="sprites.js?v=138"></script>
-  <script src="ponte.js?v=138"></script>
-  <script src="zeladoria.js?v=138"></script>
-  <script src="som.js?v=138"></script>
-  <script src="radio.js?v=138"></script>
-  <script src="ceu.js?v=138"></script>
-  <script src="clima.js?v=138"></script>
-  <script src="festas.js?v=138"></script>
-  <script src="simular.js?v=138"></script>
-  <script src="efeitos.js?v=138"></script>
-  <script src="brincar.js?v=138"></script>
-  <script src="tv.js?v=138"></script>
-  <script src="jornal.js?v=138"></script>
-  <script src="novidades.js?v=138"></script>
-  <script src="timelapse.js?v=138"></script>
-  <script src="avisar.js?v=138"></script>
-  <script src="resposta_rapida.js?v=138"></script>
-  <script src="linha_tempo.js?v=138"></script>
-  <script src="reunioes.js?v=138"></script>
-  <script src="times_auto.js?v=138"></script>
-  <script src="app.js?v=138"></script>
-  <script src="personalizar.js?v=138"></script>
-  <script src="ajustes.js?v=138"></script>
-  <script src="assistente.js?v=138"></script>
-  <script src="chat_sala.js?v=138"></script>
+  <script src="abertura.js?v=141"></script>
+  <script src="avatar.js?v=141"></script>
+  <script src="mapa.js?v=141"></script>
+  <script src="expediente.js?v=141"></script>
+  <script src="vida.js?v=141"></script>
+  <script src="apresentacao.js?v=141"></script>
+  <script src="sprites.js?v=141"></script>
+  <script src="ponte.js?v=141"></script>
+  <script src="zeladoria.js?v=141"></script>
+  <script src="som.js?v=141"></script>
+  <script src="radio.js?v=141"></script>
+  <script src="ceu.js?v=141"></script>
+  <script src="clima.js?v=141"></script>
+  <script src="festas.js?v=141"></script>
+  <script src="simular.js?v=141"></script>
+  <script src="efeitos.js?v=141"></script>
+  <script src="brincar.js?v=141"></script>
+  <script src="tv.js?v=141"></script>
+  <script src="jornal.js?v=141"></script>
+  <script src="novidades.js?v=141"></script>
+  <script src="timelapse.js?v=141"></script>
+  <script src="avisar.js?v=141"></script>
+  <script src="resposta_rapida.js?v=141"></script>
+  <script src="linha_tempo.js?v=141"></script>
+  <script src="reunioes.js?v=141"></script>
+  <script src="times_auto.js?v=141"></script>
+  <script src="app.js?v=141"></script>
+  <script src="personalizar.js?v=141"></script>
+  <script src="ajustes.js?v=141"></script>
+  <script src="assistente.js?v=141"></script>
+  <script src="chat_sala.js?v=141"></script>
 </body>
 </html>
