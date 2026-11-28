@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          token: ${{ secrets.SYNC_WORKFLOW_TOKEN }}
 
       - name: Determine the deployment branch
         id: target
@@ -53,7 +54,7 @@ jobs:
       - name: Find and validate an official stable release
         id: release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.SYNC_WORKFLOW_TOKEN }}
           TARGET_BRANCH: ${{ steps.target.outputs.branch }}
         run: |
           set -euo pipefail
@@ -178,7 +179,7 @@ jobs:
       - name: Open or update upstream release PR
         if: steps.merge.outputs.updated == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.SYNC_WORKFLOW_TOKEN }}
           BRANCH: ${{ steps.merge.outputs.branch }}
           TARGET_BRANCH: ${{ steps.target.outputs.branch }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
@@ -199,7 +200,7 @@ jobs:
       - name: Merge tested release into production branch
         if: steps.merge.outputs.updated == 'true' && steps.target.outputs.branch == 'feat/coolify-arm64'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.SYNC_WORKFLOW_TOKEN }}
           BRANCH: ${{ steps.merge.outputs.branch }}
           TARGET_BRANCH: ${{ steps.target.outputs.branch }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
