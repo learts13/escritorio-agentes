@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Determine the deployment branch
         id: target
@@ -165,14 +166,16 @@ jobs:
         if: steps.merge.outputs.updated == 'true'
         env:
           BRANCH: ${{ steps.merge.outputs.branch }}
+          SYNC_WORKFLOW_TOKEN: ${{ secrets.SYNC_WORKFLOW_TOKEN }}
         run: |
           set -euo pipefail
           remote="$(git ls-remote --heads origin "$BRANCH")"
+          auth="$(printf 'x-access-token:%s' "$SYNC_WORKFLOW_TOKEN" | base64 -w0)"
           if [[ -n "$remote" ]]; then
             expected="${remote%%$'\t'*}"
-            git push --force-with-lease="refs/heads/$BRANCH:$expected" origin "HEAD:refs/heads/$BRANCH"
+            git -c http.extraheader="AUTHORIZATION: basic $auth" push --force-with-lease="refs/heads/$BRANCH:$expected" origin "HEAD:refs/heads/$BRANCH"
           else
-            git push origin "HEAD:refs/heads/$BRANCH"
+            git -c http.extraheader="AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$BRANCH"
           fi
 
       - name: Open or update upstream release PR
