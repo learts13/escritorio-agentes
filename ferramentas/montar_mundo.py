@@ -15,6 +15,7 @@ import os
 import re
 import string
 import sys
+import zlib
 from collections import Counter, deque
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -471,16 +472,67 @@ def versao(pixels, dados):
     return int(hashlib.sha256(pixels + json.dumps(dados, sort_keys=True).encode()).hexdigest()[:8], 16)
 
 
+def sem_filtro(linhas, passo, bpp):
+    """As linhas de um PNG (um byte de filtro e `passo` bytes cada) de volta aos bytes dos pixels; `bpp`: bytes por
+    pixel (1 quando o pixel ocupa menos)."""
+    if len(linhas) % (passo + 1):
+        raise ValueError("PNG corrompido")
+    saida, antes = bytearray(), bytes(passo)
+    for i in range(0, len(linhas), passo + 1):
+        f, linha = linhas[i], bytearray(linhas[i + 1:i + passo + 1])
+        if f > 4:
+            raise ValueError("PNG corrompido")
+        if f:
+            for x in range(passo):
+                a, c = (linha[x - bpp], antes[x - bpp]) if x >= bpp else (0, 0)
+                b = antes[x]
+                if f == 4:   # Paeth: o vizinho mais perto de a + b - c (no empate, a, depois b)
+                    pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - c - c)
+                    previsto = a if pa <= pb and pa <= pc else b if pb <= pc else c
+                else:
+                    previsto = a if f == 1 else b if f == 2 else (a + b) // 2
+                linha[x] = (linha[x] + previsto) & 255
+        saida += linha
+        antes = linha
+    return bytes(saida)
+
+
+def conteudo_png(dados):
+    """O conteúdo de um PNG sem a compressão nem os filtros de linha: os blocos (cabeçalho, paleta...) e os bytes dos
+    pixels. O fluxo zlib e os filtros mudam de um Pillow para outro (o do Ubuntu filtra o PNG de paleta, o do pip não)
+    sem mudar um pixel; o conteúdo, não. Só a biblioteca padrão (os testes rodam sem o Pillow)."""
+    if dados[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("não é PNG")
+    blocos, idat, i = b"", b"", 8
+    while i < len(dados):
+        n = int.from_bytes(dados[i:i + 4], "big")
+        tipo, corpo = dados[i + 4:i + 8], dados[i + 8:i + 8 + n]
+        if len(corpo) != n or zlib.crc32(tipo + corpo) != int.from_bytes(dados[i + 8 + n:i + 12 + n], "big"):
+            raise ValueError("PNG corrompido")
+        if tipo == b"IDAT":
+            idat += corpo
+        else:
+            blocos += len(corpo).to_bytes(4, "big") + tipo + corpo
+        i += 12 + n
+    largura = int.from_bytes(dados[16:20], "big")   # o IHDR é sempre o primeiro bloco
+    bits, cor, entrelace = dados[24], dados[25], dados[28]
+    if entrelace:
+        raise ValueError("PNG entrelaçado")
+    por_pixel = bits * {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[cor]
+    return blocos + b"IDAT" + sem_filtro(zlib.decompress(idat), (largura * por_pixel + 7) // 8, max(1, por_pixel // 8))
+
+
 def versao_dos_arquivos(saida, dados):
-    """A versão do mundo: os bytes dos arquivos gravados em `saida` (os PNG levam a paleta deles, então trocar uma cor
-    muda a versão mesmo com os mesmos índices), em ordem fixa, e os dados do mundo.json (sem a versão)."""
+    """A versão do mundo: o conteúdo dos arquivos gravados em `saida` (os PNG levam a paleta deles, então trocar uma cor
+    muda a versão mesmo com os mesmos índices; sem a compressão nem os filtros, que mudam de uma máquina para outra), em
+    ordem fixa, e os dados do mundo.json (sem a versão)."""
     nomes = ["terra.png", "brasil.png", os.path.join("perto", "ufs.json")]
     for pasta in ("perto", "perto4x"):
         nomes += sorted(os.path.join(pasta, n) for n in os.listdir(os.path.join(saida, pasta)) if n.endswith(".png"))
     conteudo = b""
     for n in nomes:
         with open(os.path.join(saida, n), "rb") as f:
-            conteudo += f.read()
+            conteudo += conteudo_png(f.read()) if n.endswith(".png") else f.read()
     return versao(conteudo, dados)
 
 
@@ -588,6 +640,13 @@ GENERICOS = ([f"predios-{i}" for i in range(1, 15)] + [f"chale-{i}" for i in ran
 # as peças das festas, ao lado da fonte da praça: entram quando a arte existe (sem ela, a festa fica só nos enfeites)
 OPCIONAIS = ["festa-arvore-natal", "festa-fogueira", "festa-barraca-junina", "festa-abobora", "festa-ovo-pascoa",
              "festa-carro-alegorico", "festa-palco-anonovo"]
+# as peças de chão das festas novas, desenhadas no Aseprite em arte/festas (fonte .aseprite e .png ao lado), no tamanho
+# original (1x); cada uma entra com a sua linha de proveniência. Sem o PNG, fica de fora, como as OPCIONAIS
+FESTAS_1X = ["festa-berlinda", "festa-boi-garantido", "festa-boi-caprichoso", "festa-boi-bumba", "festa-barril", "festa-uva",
+             "festa-balaio-iemanja", "festa-altar-muertos", "festa-sakura"]
+PASTA_FESTAS = os.path.join(RAIZ, "arte", "festas")
+# a arte de cidade de Recife, Manaus e Belo Horizonte: opcional como as festas, mas no tamanho original (1x)
+ARTES_CIDADE = ["cidade-recife", "cidade-manaus", "cidade-bh-serra-curral", "recife-frente", "recife-pedra"]
 # desenhadas pelo PixelLab grandes demais para a cidade: entram no atlas na metade (o navegador desenha 1:1)
 METADE = {"carro-1", "carro-2", "carro-3", "carro-4", "carro-5", "banca-1", "ponto-onibus-1", "carrinho-1", "banco-poste-1",
           "rua-1", "rua-2", "rua-3", "rua-4", "canteiro-1", "canteiro-2", "praia-1", "praia-2", *OPCIONAIS}
@@ -597,8 +656,20 @@ MANCHAS = {"predios-11": (64, 64, 64)}
 SEM_AGUA = {"praia-4"}
 # em 3/4 (pixel nítido, ver tres_quartos): o coreto, menor que os marcos e maior que uma casa
 TRES_QUARTOS = {"lazer-4"}
+# a serra de BH entra no atlas reduzida por vizinho mais próximo para caber no lote largo (o original fica 128x48 no repo)
+DERIVADAS = {"cidade-bh-serra-curral": (96, 36)}
 # as construções com janelas (acesas à noite): até JANELAS_MAX por peça, só as pequenas e fora da base do desenho
-COM_JANELAS = ("chale-", "casa-", "predios-", "marco-")
+COM_JANELAS = ("chale-", "casa-", "predios-", "marco-", "cidade-recife", "cidade-manaus")
+# Vidros marcados no recorte 1x, da esquerda para a direita: a cumeeira púrpura confunde o detector de cor.
+JANELAS_MARCADAS = {
+    "recife-frente": [
+        5, 39, 2, 3, 11, 39, 2, 3, 18, 39, 2, 3, 5, 52, 2, 2, 18, 52, 2, 2,
+        29, 38, 2, 3, 35, 38, 2, 3, 42, 38, 2, 3,
+        59, 26, 2, 2, 52, 35, 2, 2, 59, 35, 2, 2, 66, 35, 2, 2, 52, 43, 2, 2, 59, 43, 2, 2, 66, 43, 2, 2,
+        83, 24, 2, 2, 76, 34, 2, 3, 82, 34, 2, 3, 89, 34, 2, 3, 76, 44, 2, 3, 83, 44, 2, 3, 89, 44, 2, 3,
+        100, 40, 2, 4, 107, 40, 2, 4, 114, 40, 2, 4, 100, 52, 2, 2, 114, 52, 2, 2,
+    ],
+}
 JANELAS_MAX, JANELA_AREA = 48, 30
 ATLAS_LARGURA = 512
 MINI_MARCO, MINI_AVIAO = 32, 20   # pixels: o lado maior da miniatura do mapa, antes do contorno de 1 px
@@ -841,19 +912,26 @@ def montar_atlas(arte, cidades, saida):
     from PIL import Image
     pecas = {}
 
-    def abrir(nome):
-        im = Image.open(os.path.join(arte, nome + ".png")).convert("RGBA")
+    def abrir(nome, pasta=arte):
+        im = Image.open(os.path.join(pasta, nome + ".png")).convert("RGBA")
         im = im.crop(im.getchannel("A").getbbox())
         if nome in MANCHAS:
             im = sem_mancha(im, MANCHAS[nome])
         if nome in SEM_AGUA:
             im = sem_agua(im)
-        return metade(im) if nome in METADE else tres_quartos(im) if nome in TRES_QUARTOS else im
+        im = metade(im) if nome in METADE else tres_quartos(im) if nome in TRES_QUARTOS else im
+        return im.resize(DERIVADAS[nome], Image.NEAREST) if nome in DERIVADAS else im
     for nome in GENERICOS:
         if not os.path.exists(os.path.join(arte, nome + ".png")):
             raise FileNotFoundError(f"atlas: falta a arte {nome}.png em {arte}")
         pecas[nome] = abrir(nome)
     for nome in OPCIONAIS:
+        if os.path.exists(os.path.join(arte, nome + ".png")):
+            pecas[nome] = abrir(nome)
+    for nome in FESTAS_1X:
+        if os.path.exists(os.path.join(PASTA_FESTAS, nome + ".png")):
+            pecas[nome] = abrir(nome, PASTA_FESTAS)
+    for nome in ARTES_CIDADE:
         if os.path.exists(os.path.join(arte, nome + ".png")):
             pecas[nome] = abrir(nome)
     pecas.update(desenhados())
@@ -879,7 +957,13 @@ def montar_atlas(arte, cidades, saida):
     for nome, (px, py, _, _) in quadros.items():
         imagem.paste(pecas[nome], (px, py))
     quadros = dict(sorted(quadros.items()))
-    vidros = {nome: j for nome, im in sorted(pecas.items()) if nome.startswith(COM_JANELAS) for j in [janelas(im)] if j}
+    vidros = {}
+    for nome, im in sorted(pecas.items()):
+        js = JANELAS_MARCADAS.get(nome)
+        if js is None and nome.startswith(COM_JANELAS):
+            js = janelas(im)
+        if js:
+            vidros[nome] = js
     h = hashlib.sha256(imagem.tobytes() + json.dumps([quadros, vidros], sort_keys=True).encode())
     atlas = {"versao": int(h.hexdigest()[:8], 16), "quadros": quadros, "janelas": vidros}
 

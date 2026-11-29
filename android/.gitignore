@@ -1,0 +1,16 @@
+# build e caches
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+# a chave e as senhas nunca entram no Git (ficam em ~/.config/firmopolis-android/)
+*.jks
+*.keystore
+keystore.properties
+assinatura.properties
+senha-upload.txt
+# os artefatos assinados ficam fora do repositório
+*.aab
+*.apk

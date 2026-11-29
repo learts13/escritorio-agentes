@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Firmópolis</string>
+    <!-- a política de privacidade (a mesma da ficha da Play); no app, Personalizar → Acesso leva a ela -->
+    <string name="privacyPolicyUrl" translatable="false">https://escritorio.devmaniacs.com.br/privacidade</string>
+</resources>

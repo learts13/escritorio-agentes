@@ -63,7 +63,11 @@ class NaoGravou(Exception):
 
 
 class UltimoAdmin(PermissionError):
-    """Não pode remover nem rebaixar o único admin do andar principal."""
+    """Não pode remover nem rebaixar o único admin de um andar. andar: o id do andar que ficaria sem admin."""
+
+    def __init__(self, msg, andar=None):
+        super().__init__(msg)
+        self.andar = andar
 
 
 class ContaExiste(ValueError):
@@ -84,13 +88,15 @@ def _hash(senha, sal, n=N, r=R, p=P):
 
 
 def gravar(caminho, conteudo):
-    """Grava bytes de forma atômica: arquivo temporário único (0600) na mesma pasta e os.replace."""
+    """Grava bytes de forma atômica: arquivo temporário único (0600) na mesma pasta, fsync e os.replace."""
     pasta = os.path.dirname(caminho)
     os.makedirs(pasta, mode=0o700, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=pasta, prefix=".grava-")
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(conteudo)
+            f.flush()
+            os.fsync(f.fileno())   # no disco antes do replace: uma queda deixa o arquivo antigo ou o novo, nunca vazio
         os.replace(tmp, caminho)
     except BaseException:
         os.unlink(tmp)
@@ -237,7 +243,7 @@ class Acesso:
             admins = sum(1 for u in self.usuarios.values() if _papel_de(u, andar) == "admin")
             if admins <= 1:
                 raise UltimoAdmin("o escritório precisa ter pelo menos um administrador" if andar == ANDAR_PRINCIPAL
-                                  else "o andar precisa ter pelo menos um administrador")
+                                  else "o andar precisa ter pelo menos um administrador", andar)
 
     def _criar(self, usuario, senha):
         usuario = _normalizar_usuario(usuario)
@@ -336,14 +342,18 @@ class Acesso:
                     **{a: _papel_de(u, a) or "membro" for a in extras}}
             self._gravar_usuarios({**self.usuarios, nome_u: {**u, "andares": novo}})
 
-    def remover(self, usuario):
-        """Remove a conta, suas sessões e modos resposta. Protege o último admin. Devolve o nome normalizado da conta.
+    def remover(self, usuario, existentes=None):
+        """Remove a conta, suas sessões e modos resposta. Devolve o nome normalizado da conta. Protege o último admin de
+        cada andar da conta (UltimoAdmin diz qual), antes de apagar qualquer coisa; existentes: os ids dos andares que
+        ainda existem (None: todos os da conta), para o papel num andar já tirado do prédio não travar a exclusão.
         As sessões caem antes da conta sair do disco: se a gravação da conta falhar, nenhum cookie dela fica valendo."""
         nome_u = _normalizar_usuario(usuario)
         with self.trava:
             if nome_u not in self.usuarios:
                 raise KeyError(usuario)
-            self._exige_nao_ultimo_admin(nome_u)
+            for andar in _andares_de(self.usuarios[nome_u]):
+                if andar == ANDAR_PRINCIPAL or existentes is None or andar in existentes:
+                    self._exige_nao_ultimo_admin(nome_u, andar)
             self._derrubar_sessoes_de(nome_u)
             self._gravar_usuarios({k: v for k, v in self.usuarios.items() if k != nome_u})
             self.falhas.pop(nome_u, None)

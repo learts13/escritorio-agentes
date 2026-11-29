@@ -47,6 +47,9 @@
     var(--pixel) 100%, var(--pixel) calc(100% - var(--pixel)), 0 calc(100% - var(--pixel)));
   --relevo: inset -3px -3px 0 var(--destaque-escuro), inset 3px 3px 0 var(--destaque-claro);
   --relevo-neutro: inset -3px -3px 0 #111116, inset 3px 3px 0 var(--borda-forte);
+  --hud: rgba(16, 16, 21, .92);                       /* fundo das peças do HUD do mapa */
+  --relevo-ambar: inset -3px -3px 0 #9b6e1e, inset 3px 3px 0 #f6cf86;
+  --relevo-indigo: inset -3px -3px 0 #1d2652, inset 3px 3px 0 var(--indigo-claro);
   --cartao-sombra: inset 0 0 0 2px var(--borda), inset 0 -6px 0 #17171d;
   --afundado: inset 3px 3px 0 rgba(0, 0, 0, .45);      /* item escolhido parece pressionado */
   --sombra-dura: 6px 6px 0 rgba(0, 0, 0, .45);
@@ -162,6 +165,10 @@ mark { background: color-mix(in srgb, var(--destaque) 35%, transparent); color: 
 .salas button { width: 100%; display: flex; align-items: center; gap: 8px; min-height: var(--ctl); padding: 0 9px; border: 0; border-radius: var(--r-item); background: transparent; color: var(--texto2);
   font-size: 14px; text-align: left; transition: background var(--rapido); }
 .salas button:hover, .salas button[aria-current="true"] { background: rgba(255, 255, 255, .06); color: var(--texto); }
+.salas li:has(> .sala-resumo) { display: flex; align-items: center; gap: 4px; }
+.salas li:has(> .sala-resumo) > button:first-child { flex: 1; min-width: 0; }
+.salas .sala-resumo { flex: none; width: auto; min-height: var(--ctl); padding: 0 6px; font-size: 11px; letter-spacing: .3px; text-transform: uppercase; color: var(--suave); }
+.salas .sala-resumo:hover, .salas .sala-resumo:focus-visible { color: var(--texto); }
 .sala-ic { width: 18px; flex: none; text-align: center; font-weight: 700; }
 .sala-nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sala-n { font-size: 12px; color: var(--rotulo); font-variant-numeric: tabular-nums; }
@@ -241,6 +248,11 @@ h2 { font-size: 15px; margin: 0; font-weight: 600; }
 .estados button[aria-pressed="true"], .estados button[aria-selected="true"] { background: var(--cartao3); color: var(--texto); box-shadow: var(--afundado); }
 .estados .n { min-width: 18px; height: 18px; padding: 0 6px; border-radius: 0; background: rgba(239, 239, 236, .09); color: var(--texto2); font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
 .estados [data-filtro="fora"].zero:not([aria-pressed="true"]) { display: none; }   /* "Fora" só aparece quando alguém foi para casa */
+#estados[hidden] { display: none; }
+/* disclosure dos filtros: só no celular, onde o botão ocupa o lugar da barra e mostra o filtro ativo */
+.filtros-abrir { display: none; }
+.filtros-abrir svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--rapido); }
+.filtros-abrir[aria-expanded="true"] svg { transform: rotate(180deg); }
 .led { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 0; }
 .led.trabalhando { background: var(--verde); } .led.aprovacao { background: var(--ambar); } .led.pergunta { background: var(--azul); }
 .led.livre { background: var(--livre); } .led.fora { background: var(--fora); } .led.todos { background: var(--texto); }
@@ -271,9 +283,12 @@ h2 { font-size: 15px; margin: 0; font-weight: 600; }
 #tela { display: block; image-rendering: pixelated; touch-action: none; cursor: grab; }
 #tela:focus-visible { outline-offset: -3px; }
 .palco-cartao { margin-bottom: 16px; }
+/* HUD do mapa: quatro cantos fixos com o mesmo relevo de 3 px e Pixeloid. Em cima à esquerda, o selo e o "!" da fila;
+   em cima à direita, a câmera; embaixo à esquerda, a Simulação (simular.js); embaixo à direita, a dica de controle. */
+.hud-se { position: absolute; left: 12px; top: 12px; z-index: 4; display: flex; gap: 4px; align-items: stretch; max-width: calc(100% - 340px); min-width: 0; }
 /* selo do mapa: uma pílula curta (hora, ícone do tempo e temperatura); o clique abre a cidade e o tempo por extenso */
-.selo-vivo { position: absolute; left: 14px; top: 14px; z-index: 3; margin: 0; display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0 10px; border-radius: 0;
-  max-width: max(160px, calc(100% - 330px)); background: rgba(20, 20, 26, .9); border: 2px solid var(--borda-forte); color: var(--texto); cursor: pointer; text-align: left; }
+.selo-vivo { margin: 0; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; min-width: 0; padding: 0 12px; border: 0; border-radius: 0;
+  background: var(--hud); box-shadow: var(--relevo-neutro); color: var(--texto); cursor: pointer; text-align: left; }
 .selo-vivo:hover { background: rgba(32, 32, 40, .96); }
 .selo-vivo:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
 .selo-vivo .ao-vivo { flex: none; width: 7px; height: 7px; border-radius: 0; animation: none; }   /* no mapa, só o "!" e o "?" pulsam */
@@ -282,7 +297,7 @@ h2 { font-size: 15px; margin: 0; font-weight: 600; }
 .selo-icone { flex: none; color: #ffd36b; font: 15px/1 system-ui, "Segoe UI Symbol", sans-serif; }
 .selo-icone:empty { display: none; }
 .selo-vivo[aria-expanded="true"] .relogio, .selo-vivo[aria-expanded="true"] .selo-icone { display: none; }
-.controles { position: absolute; top: 12px; right: 12px; display: flex; gap: 2px; padding: 3px; border-radius: var(--r-botao); background: rgba(20, 20, 26, .94); border: 2px solid var(--borda-forte); }
+.controles { position: absolute; top: 12px; right: 12px; z-index: 4; display: flex; gap: 2px; padding: 3px; border-radius: var(--r-botao); background: var(--hud); box-shadow: var(--relevo-neutro); }
 .controles button { min-height: max(32px, var(--ctl)); min-width: max(32px, var(--ctl)); padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--texto);
   font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; transition: background var(--rapido); }
 .controles button:hover { background: rgba(255, 255, 255, .1); }
@@ -296,10 +311,54 @@ h2 { font-size: 15px; margin: 0; font-weight: 600; }
   background: rgba(20, 20, 26, .97); border: 2px solid var(--borda-forte); box-shadow: 6px 6px 0 rgba(0, 0, 0, .45); }
 .controles-menu[hidden] { display: none; }
 .controles .controles-menu button { justify-content: flex-start; gap: 10px; width: 100%; padding: 0 12px; }
+
+/* atalho da recepção no mapa (app.js + recepcao.js): o chip âmbar ligado ao balcão, e a lista recolhível */
+/* o "!" da fila: forma (o "!") + texto + número, nunca só a cor; some com a fila vazia (app.js: posicionarRecepcao) */
+.recepc { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 6px 0 10px; border: 0; border-radius: 0;
+  background: var(--ambar); box-shadow: var(--relevo-ambar); color: var(--ambar-sobre); font: 400 12px/1 var(--fonte-pixel); letter-spacing: .3px; white-space: nowrap; }
+.recepc[hidden] { display: none; }
+.recepc:hover { background: #e8b65e; }
+.recepc:active { box-shadow: var(--afundado); }
+.recepc-ponto { flex: none; font: 400 14px/1 var(--fonte-pixel); }
+.recepc-n { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 0; background: var(--ambar-sobre); color: var(--ambar); font: 400 12px/1 var(--fonte-pixel); font-variant-numeric: tabular-nums; }
+.recepc-painel { position: absolute; left: 12px; top: 56px; z-index: 6; width: min(340px, calc(100% - 24px)); max-height: min(60%, 420px); display: flex; flex-direction: column;
+  background: var(--cartao); border: 2px solid var(--borda-forte); border-radius: var(--r-cartao); box-shadow: var(--sombra-dura); }
+.recepc-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 8px 6px 12px; border-bottom: 1px solid var(--borda); }
+.recepc-topo h2 { margin: 0; color: var(--creme); font: 400 13px/1.3 var(--fonte-pixel); }
+.recepc-fechar { flex: none; min-width: 36px; min-height: 36px; border: 0; border-radius: var(--r-botao); background: transparent; color: var(--texto); font-size: 20px; line-height: 1; }
+.recepc-fechar:hover { background: rgba(255, 255, 255, .08); }
+.recepc-lista { overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 6px; }
+.recepc-lista .widget-vazio { margin: 0; padding: 12px 8px; color: var(--suave); font-size: 13.5px; }
+.recepc-lista .pedido, .recepc-lista .linha-widget { min-height: 44px; }
+.recepc-todos { flex: none; display: block; padding: 10px 12px; border-top: 1px solid var(--borda); color: var(--texto2); font-size: 13px; font-weight: 600; text-decoration: none; }
+.recepc-todos:hover { color: var(--texto); text-decoration: underline; }
+/* a recepção não aparece no modo TV, no modo foto nem na apresentação: são telas de ver, não de operar */
+body.tv .recepc, body.tv .recepc-painel, body.modo-foto .recepc, body.modo-foto .recepc-painel,
+html.apresentacao #recepc, html.apresentacao #recepc-painel, body.tv .resumo-sala, body.modo-foto .resumo-sala,
+html.apresentacao #resumo-sala { display: none !important; }
+@media (max-width: 760px) {
+  /* a lista vira folha embaixo, sobrando o mapa: 40dvh no máximo e rolagem por dentro */
+  .recepc-painel { top: auto; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: 40dvh; }
+  .recepc-topo { position: sticky; top: 0; background: var(--cartao); }
+}
 .rotulo-menu { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .so-celular { display: none; }
-.dica-mapa { position: absolute; right: 14px; bottom: 14px; z-index: 3; height: 28px; padding: 0 11px; border-radius: 0; background: rgba(20, 20, 26, .94); border: 2px solid var(--borda-forte);
-  display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--texto2); pointer-events: none; }
+.dica-mapa { position: absolute; right: 12px; bottom: 12px; z-index: 3; min-height: 32px; padding: 0 10px; border-radius: 0; background: var(--hud); box-shadow: var(--relevo-neutro);
+  display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--suave); pointer-events: none; }
+.dica-mapa kbd { margin: 0 6px 0 0; padding: 1px 5px; border: 2px solid var(--borda-forte); color: var(--creme); font: 400 11px/1.2 var(--fonte-pixel); }
+.dica-mapa kbd:not(:first-child) { margin-left: 8px; }
+.dica-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) { .dica-toque { display: none; } .dica-mouse { display: inline; } }
+/* a Simulação (simular.js) vira faixa índigo do próprio mapa, embaixo à esquerda: não cobre listas nem filtros */
+.palco .sim-aviso { position: absolute; left: 12px; right: auto; bottom: 12px; transform: none; z-index: 4; max-width: calc(100% - 24px); gap: 4px; padding: 3px 3px 3px 12px;
+  border: 0; background: var(--indigo-escuro); box-shadow: var(--relevo-indigo); color: var(--creme); font: 400 12px/1.3 var(--fonte-pixel); letter-spacing: .3px; }
+.palco .sim-aviso p { padding-right: 6px; }
+.palco .sim-aviso button { min-height: 32px; padding: 0 10px; font: 400 12px/1 var(--fonte-pixel); letter-spacing: .3px; }
+.palco .sim-aviso .sim-ajustar { border: 0; background: var(--indigo); box-shadow: var(--relevo-indigo); color: var(--creme); }
+.palco .sim-aviso .sim-real { box-shadow: var(--relevo); }
+.palco .sim-aviso button:active { box-shadow: var(--afundado); }
+.palco .sim-aviso button:focus-visible { outline: 2px solid var(--creme); outline-offset: 2px; }
 .dica-mapa[hidden] { display: none; }
 .faixa-erro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 6px 8px 6px 14px; min-height: 52px;
   background: #3b1212; border-bottom: 1px solid #7f1d1d; color: var(--erro-texto); font-size: 14px; font-weight: 600; animation: surgir var(--medio); }
@@ -343,7 +402,7 @@ body.travado { overflow: hidden; }
 
 /* ficha do agente: fica aberta, com ações (busca, lista e toque no mapa) */
 .ficha { position: absolute; left: 12px; bottom: 12px; z-index: 7; width: min(340px, calc(100% - 24px)); padding: 14px 14px 20px; border-radius: 0; background: var(--cartao);
-  border: 1px solid var(--borda-forte); box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); display: flex; flex-direction: column; gap: 10px; animation: subir var(--medio); outline: none;
+  border: 1px solid var(--borda-forte); box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); display: flex; flex-direction: column; gap: 10px; animation: subir-pixel 160ms steps(4, end); outline: none;
   max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; }   /* com as amizades, a ficha não passa do topo do mapa */
 /* fundo opaco: o mapa não vaza por trás do cartão (o relógio e as placas apareciam por cima do título) */
 .ficha::after { content: ""; display: block; height: 24px; margin: -24px -14px -20px; flex: none; pointer-events: none; }   /* respiro da base: o último botão não encosta na borda */
@@ -359,6 +418,22 @@ body.travado { overflow: hidden; }
 .ficha dd { margin: 0; overflow-wrap: anywhere; }
 .ficha .acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .ficha .seguir[aria-pressed="true"] { background: var(--cartao3); border-color: transparent; color: var(--texto); box-shadow: var(--afundado); }
+.ficha .ficha-detalhe { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borda); }
+/* resumo compacto da sala (app.js): porta e placa no mapa; no celular, folha de 40dvh que não empurra o mapa */
+.resumo-sala { position: absolute; left: 12px; bottom: 12px; z-index: 8; width: min(320px, calc(100% - 24px)); padding: 12px 14px 14px; border-radius: 0;
+  background: var(--cartao); border: 1px solid var(--borda-forte); box-shadow: 6px 6px 0 rgba(0, 0, 0, .5); outline: none;
+  max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; animation: subir var(--medio); }
+.resumo-sala .resumo-topo { display: grid; grid-template-columns: 1fr 44px; gap: 8px; align-items: start; }
+.resumo-sala h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.resumo-sala .resumo-tipo { margin: 2px 0 0; color: var(--suave); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.resumo-sala dl { margin: 10px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; }
+.resumo-sala dt { color: var(--suave); font: 600 12px Figtree, system-ui, sans-serif; letter-spacing: .5px; padding-top: 2px; text-transform: uppercase; }
+.resumo-sala dd { margin: 0; overflow-wrap: anywhere; }
+.resumo-sala .resumo-gente { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.resumo-sala .resumo-gente li { padding: 2px 6px; border: 1px solid var(--borda); background: var(--cartao2); font-size: 13px; }
+.resumo-sala .resumo-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.resumo-sala .resumo-acoes .botao, .resumo-sala .resumo-acoes .secundario { min-height: 44px; }
+.resumo-sala .resumo-vazio { margin: 0; color: var(--suave); font-size: 13px; }
 /* vida social na ficha (app.js): amizades com barra e número, e o motivo embaixo do botão do ringue desabilitado */
 .amizades { display: grid; gap: 4px; }
 .amizades p { margin: 0; }
@@ -425,6 +500,7 @@ body.travado { overflow: hidden; }
 .aviso-greve { position: absolute; left: 14px; bottom: 14px; z-index: 5; display: flex; align-items: center; gap: 12px; max-width: min(460px, calc(100% - 28px)); padding: 8px 8px 8px 12px;
   border-radius: 0; background: rgba(28, 28, 27, .95); border: 1px solid color-mix(in srgb, var(--ambar) 55%, transparent); box-shadow: 6px 6px 0 rgba(0, 0, 0, .45); animation: surgir var(--medio); }
 .aviso-greve[hidden] { display: none; }
+.palco:has(> .sim-no-mapa) .aviso-greve { bottom: 62px; }   /* com a Simulação no mesmo canto, a greve sobe para cima da faixa dela */
 .greve-linha { margin: 0; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; }
 .greve-ic { flex: none; font-size: 18px; }
 .greve-motivo { color: var(--ambar-texto); font-weight: 700; overflow-wrap: anywhere; }
@@ -897,6 +973,7 @@ body.lateral-recolhida .modo-resposta { top: calc(var(--faixa, 0px) + 60px); }
 /* ---------------- movimento */
 @keyframes surgir { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes subir { from { opacity: 0; transform: translateY(8px); } }
+@keyframes subir-pixel { from { opacity: 0; transform: translateY(16px); } }   /* o cartão do agente sobe em 4 degraus de 4 px, sem deslizar */
 @keyframes chegar { from { opacity: 0; transform: translateX(-10px); } }
 @keyframes pulsar { 50% { opacity: .35; } }
 @keyframes aparecer { from { opacity: 0; } }
@@ -1133,30 +1210,40 @@ body.demo [data-rota="personalizar"] { display: none; }
   h1 { font-size: 27px; }
   .cabeca { margin-bottom: 10px; }
   .cabeca-esc { margin-bottom: 16px; }
-  .estados { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -4px -16px; padding: 4px 16px; gap: 6px; border: 0; border-radius: 0; background: none; width: calc(100% + 32px); }
-  .estados::-webkit-scrollbar { display: none; }
-  .estados button { min-height: 44px; padding: 0 14px; border-radius: var(--r-botao); border: 1px solid var(--borda); background: var(--campo); color: var(--texto2); font-size: 14px; }
+  .estados { flex-wrap: wrap; overflow: visible; margin: 0 0 8px; padding: 3px; gap: 2px; border: 1px solid var(--borda); border-radius: var(--r-botao); background: var(--campo); width: auto; }
+  .estados button { min-height: 44px; padding: 0 12px; border-radius: 0; border: 0; background: transparent; color: var(--texto2); font-size: 14px; }
+  .filtros-abrir { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 8px; padding: 0 12px;
+    border: 1px solid var(--borda); border-radius: var(--r-botao); background: var(--campo); color: var(--texto2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .filtros-abrir-rot { color: var(--texto2); }
+  .filtros-abrir-atual { margin-left: auto; color: var(--creme); font-weight: 700; }
   .cartao { border-radius: 0; }
   /* a câmera numa barra baixa no canto de baixo à esquerda: não cobre a borda direita do mapa nem o topo */
-  .controles { top: auto; bottom: 8px; left: 8px; right: auto; gap: 0; padding: 0; border-radius: 0; border: 1px solid rgba(255,255,255,.18); background: rgba(15,15,17,.84); }
+  /* dock da câmera embaixo, na largura do mapa, com alvos de 44 px; a Simulação logo acima dele */
+  .controles { top: auto; bottom: 8px; left: 8px; right: 8px; gap: 0; padding: 3px; border-radius: 0; }
+  .controles > button, .controles > .zoom-nivel { flex: 1 1 0; }
   .controles > button { border: 0; border-radius: 0; background: transparent; padding: 0; min-width: 44px; min-height: 44px; box-shadow: none; backdrop-filter: none; }
-  .controles > button + button { border-left: 1px solid rgba(255,255,255,.12); }
+  .controles > * + * { border-left: 2px solid #111116; }
+  .palco .sim-aviso { left: 8px; right: 8px; bottom: 62px; max-width: none; }
+  .palco .sim-aviso button { min-height: 44px; }
+  .hud-se { left: 8px; top: 8px; right: 8px; max-width: none; justify-content: space-between; }
+  .recepc { min-height: 44px; padding: 0 4px 0 12px; }
+  .recepc-rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .controles .rotulo-ver { display: none; }
   .zoom-nivel { min-width: 28px; }
-  .controles-menu { top: auto; bottom: calc(100% + 6px); left: -1px; right: auto; }
+  .controles-menu { top: auto; bottom: calc(100% + 6px); left: auto; right: 0; }
   .controles .controles-menu button { min-height: 44px; }
   /* o mapa logo abaixo do título; filtros, "Só você está olhando" e "Aparecer" vêm depois dele */
   #v-escritorio:not([hidden]) { display: flex; flex-direction: column; }
   #v-escritorio > .cabeca-esc, #v-escritorio > .cabeca-esc > div:first-child { display: contents; }
-  #v-escritorio h1 { order: 0; }
-  #resumo-esc { order: 0; margin-bottom: 12px; }
+  #v-escritorio h1 { order: 0; font-size: 24px; margin-bottom: 2px; }   /* cabeçalho compacto: o mapa sobe para a primeira dobra */
+  #resumo-esc { order: 0; margin-bottom: 8px; font-size: 14px; }
   #palco-cartao { order: 1; }
-  #estados { order: 2; margin-top: -4px; margin-bottom: 4px; }
-  #olhando { order: 3; margin: 0 0 8px; }
-  #equipe { order: 4; }
-  #atualizado { order: 4; }
-  #v-escritorio > .widgets, #v-escritorio > .agora { order: 5; }
-  .selo-vivo { left: 10px; top: 10px; max-width: calc(100% - 20px); }
+  #filtros-abrir { order: 2; }
+  #estados { order: 3; }
+  #olhando { order: 4; margin: 0 0 8px; }
+  #equipe { order: 5; }
+  #atualizado { order: 5; }
+  #v-escritorio > .widgets, #v-escritorio > .agora { order: 6; }
   .aviso-greve { left: 8px; right: 8px; bottom: 62px; max-width: none; gap: 8px; padding: 6px 6px 6px 10px; }   /* tela cheia: acima da barra da câmera (embaixo à esquerda) */
   .greve-linha { font-size: 13px; }
   .dica-mapa { display: none; }
@@ -1167,7 +1254,20 @@ body.demo [data-rota="personalizar"] { display: none; }
   /* a ficha do agente entra embaixo do mapa, dentro do cartão, sem cobrir o agente */
   /* o aviso da greve também: embaixo do mapa, para não tapar a fileira de cima (nem o "!" de quem espera você) */
   .palco-cartao:not(.cheio) .aviso-greve { position: static; border: 0; border-top: 1px solid var(--borda); border-radius: 0; box-shadow: none; background: var(--cartao); padding: 8px 10px; animation: none; }
+  /* no cartão, a greve e a ficha entram no fluxo embaixo do mapa: o dock e a Simulação ficam presos ao pé do canvas
+     (--tela-h, app.js: ajustarEscala), e não ao pé do palco, para não cobrir o "Atender o pedido" */
+  .palco-cartao:not(.cheio) .controles { bottom: calc(100% - var(--tela-h, 100%) + 8px); }
+  .palco-cartao:not(.cheio) .palco .sim-aviso { bottom: calc(100% - var(--tela-h, 100%) + 62px); }
+  .palco-cartao.cheio .palco:has(> .sim-no-mapa) .aviso-greve { bottom: 120px; }   /* tela cheia: dock, Simulação e greve empilhados */
   .palco-cartao:not(.cheio) .ficha { position: static; width: auto; border: 0; border-top: 1px solid var(--borda); border-radius: 0; box-shadow: none; background: var(--cartao); }
+  /* recepção: a ficha aberta pelo atalho vira folha de 40dvh, sem empurrar o mapa; o × fica preso no topo e o resto rola */
+  #ficha.ficha-recepc { position: absolute; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom)); top: auto; width: auto; max-height: 40dvh;
+    border: 1px solid var(--borda-forte); border-radius: var(--r-cartao); box-shadow: var(--sombra-dura); background: var(--cartao); }
+  #ficha.ficha-recepc .ficha-topo { position: sticky; top: 0; z-index: 1; background: var(--cartao); box-shadow: 0 1px 0 var(--borda); }
+  .resumo-sala { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: 40dvh; animation: none; }
+  .resumo-sala .resumo-topo { position: sticky; top: 0; z-index: 1; padding-bottom: 4px; background: var(--cartao); box-shadow: 0 1px 0 var(--borda); }
   /* acontecendo agora: a linha inteira já leva ao mapa; o "Ver no mapa" fica só para o leitor de tela e a frase pode quebrar */
   .ver-mapa { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .lista-agrupada .linha-ir .quem { white-space: normal; }
@@ -1176,15 +1276,15 @@ body.demo [data-rota="personalizar"] { display: none; }
 }
 @media (max-width: 520px) {
   /* os filtros viram uma grade 2x2: a barra que corria de lado cortava "Esperando v..." no meio da palavra */
-  #estados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: auto; margin: 0 0 4px; padding: 0; overflow: visible; border: 0; border-radius: 0; background: none; }
-  #estados button { min-height: 44px; justify-content: flex-start; padding: 0 12px; }
+  #estados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: auto; margin: 0 0 8px; padding: 0; overflow: visible; border: 0; border-radius: 0; background: none; }
+  #estados button { min-height: 44px; justify-content: flex-start; padding: 0 12px; border: 1px solid var(--borda); border-radius: var(--r-botao); background: var(--campo); }
   #estados [data-filtro="fora"] { grid-column: 1 / -1; }   /* 5º filtro ocupa a linha inteira em vez de sobrar sozinho */
 }
 /* modo foto: a faixa "Simulação" (simular.js) sairia em cima da barra do modo foto; some enquanto ele está aberto */
 body.modo-foto .sim-aviso { display: none; }
 /* com a simulação ativa, a faixa dela (fixa embaixo, simular.js) não cobre o fim da página nem o rodapé */
-body:has(.sim-aviso) main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-@media (max-width: 760px) { body:has(.sim-aviso) main { padding-bottom: calc(148px + env(safe-area-inset-bottom)); } }   /* no celular a faixa quebra em 2 linhas (~114 px) */
+body:has(.sim-aviso:not(.sim-no-mapa)) main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { body:has(.sim-aviso:not(.sim-no-mapa)) main { padding-bottom: calc(148px + env(safe-area-inset-bottom)); } }   /* no celular a faixa quebra em 2 linhas (~114 px) */
 /* boas-vindas (nome de exemplo): diálogo modal do personalizar.js */
 .boas-vindas { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 2px solid var(--borda-forte); border-radius: var(--r-cartao);
   background: var(--cartao); color: var(--texto); box-shadow: var(--sombra-dura); overflow: auto; }
@@ -1275,7 +1375,8 @@ body:not([data-papel="membro"]) .so-membro { display: none !important; }
    nem ao jornal, e some o que é dos agentes (estados, painéis, a lista da lateral, o que acontece e os links do agentes.chat) */
 body[data-saguao] [data-conectar], body[data-saguao] #copiar-link, body[data-saguao] #faixa-link, body[data-saguao] a[data-rota="conversas"], body[data-saguao] a[data-rota="jornal"], body[data-saguao] #modo-resposta,
 body[data-saguao] a[data-rota="aprovacoes"], body[data-saguao] #estados, body[data-saguao] .widgets, body[data-saguao] #lat-agentes,
-body[data-saguao] .lat-externos, body[data-saguao] section.agora, body[data-saguao] .faixa-fora-mais, body[data-saguao] .dica-mapa { display: none !important; }
+body[data-saguao] .lat-externos, body[data-saguao] section.agora, body[data-saguao] .faixa-fora-mais, body[data-saguao] .dica-mapa,
+body[data-saguao] #recepc, body[data-saguao] #recepc-painel, body[data-saguao] #recepc-toggle, body[data-saguao] #filtros-abrir { display: none !important; }
 
 /* Meu perfil (personalizar.js) e Membros (ajustes.js) */
 .form-perfil, .cv-link { display: flex; flex-direction: column; gap: 10px; max-width: 560px; }

@@ -503,7 +503,7 @@ class Http(unittest.TestCase):
         """Uma conta só do andar extra (sem o principal), pelo convite, e o cookie dela."""
         acesso = self.srv.acesso
         if usuario in acesso.usuarios:
-            acesso.remover(usuario)
+            acesso.remover(usuario, existentes=())   # limpeza do teste: sem a guarda do último admin dos andares extras
         token, _ = acesso.convidar(usuario.title(), [self.extra.id], principal=False)
         cab = {"Cookie": "esc_sessao=" + acesso.aceitar_convite(token, usuario, "senha-da-pessoa-1", usuario.title(),
                                                                 {"color": "rose", "eyes": "round", "accessory": "cap"})}
@@ -525,7 +525,7 @@ class Http(unittest.TestCase):
         self.assertEqual(rodar(f"/api/membros?andar={self.extra.id}"), 200)
         st, corpo = self.req(f"/api/membros?andar={self.extra.id}", bia)[:2]
         self.assertEqual({c["usuario"] for c in json.loads(corpo)["contas"]}, {"bia"})   # nem o dono aparece
-        self.srv.acesso.remover("bia")
+        self.srv.acesso.remover("bia", existentes=())
 
     def test_oauth_amarrado_a_conta_e_ao_andar(self):
         """E.2: o state guarda quem começou; a volta só vale na sessão dessa conta e com o papel de admin ainda valendo.
@@ -536,7 +536,7 @@ class Http(unittest.TestCase):
         self.extra.cred = cred
         self.addCleanup(setattr, self.extra, "cred", antes)
         bia = self.conta("bia", "admin")
-        self.addCleanup(self.srv.acesso.remover, "bia")
+        self.addCleanup(self.srv.acesso.remover, "bia", ())
         q = f"?andar={self.extra.id}"
         estado = lambda: urllib.parse.parse_qs(urllib.parse.urlsplit(
             self.req("/oauth/conectar" + q, bia)[2]["Location"]).query)["state"][0]
@@ -569,7 +569,7 @@ class Http(unittest.TestCase):
     def test_conta_sem_andar_ainda_sai(self):
         """B6: o andar da conta saiu do prédio; o /sair e o /api/sair-todos passam antes da guarda de "sem andar"."""
         cab = lambda c: {**c, "Origin": self.base, "Content-Type": "application/json"}
-        self.addCleanup(self.srv.acesso.remover, "caio")
+        self.addCleanup(self.srv.acesso.remover, "caio", ())
         for rota, corpo, esperado in (("/sair", b"", 303), ("/api/sair-todos", b'{"senha": "senha-da-pessoa-1"}', 200)):
             with self.subTest(rota=rota):
                 caio = self.conta("caio")   # recria a conta a cada volta
@@ -602,8 +602,8 @@ class Http(unittest.TestCase):
         self.addCleanup(lambda: (setattr(self.extra, "cred", antes[0]), setattr(self.extra, "conversas", antes[1]),
                                  delattr(self.extra.leitor, "esvaziar")))
         bia, ana = self.conta("bia", "admin"), self.conta("ana")
-        self.addCleanup(self.srv.acesso.remover, "bia")
-        self.addCleanup(self.srv.acesso.remover, "ana")
+        self.addCleanup(self.srv.acesso.remover, "bia", ())
+        self.addCleanup(self.srv.acesso.remover, "ana", ())
         rota = f"/oauth/desconectar?andar={self.extra.id}"
         post = lambda cab, dados, r=rota: self.req(r, {**cab, "Origin": self.base, "Content-Type": "application/json"},
                                                    json.dumps(dados).encode())[0]

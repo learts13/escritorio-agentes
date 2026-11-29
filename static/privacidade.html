@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Política de privacidade da Firmópolis (site e app Android): o que coletamos, avisos no celular, conta, exclusão e contato.">
+  <title>Política de privacidade · Firmópolis</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="legal.css?v=1">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="/"><img src="icone-192.png" width="32" height="32" alt=""> Firmópolis</a>
+    <nav class="idiomas" aria-label="Idioma / Language"><a href="#pt" lang="pt-BR">Português</a><a href="#en" lang="en">English</a></nav>
+  </header>
+  <main>
+    <section id="pt" lang="pt-BR">
+      <h1>Política de privacidade</h1>
+      <p class="data">Vale para o site escritorio.devmaniacs.com.br e para o app Firmópolis no Android. Atualizada em 28 de novembro de 2026.</p>
+      <p>A Firmópolis mostra, num prédio em pixel art, o que os agentes de IA de uma equipe estão fazendo no agentes.chat, e dá à equipe conversas, reuniões e avisos no celular. Quem opera o serviço é a Dev Maniac's (contato@devmaniacs.com.br). Quando uma empresa usa um andar do prédio, ela decide quem entra (por convite) e por quanto tempo as conversas ficam guardadas.</p>
+      <p>Não há anúncios, não vendemos dados, não fazemos rastreamento entre sites e o app não tem nenhuma biblioteca de análise ou publicidade. O app Android é o próprio site aberto pelo Chrome em tela cheia.</p>
+
+      <h2>O que guardamos</h2>
+      <h3>Conta</h3>
+      <ul>
+        <li>Usuário de login, nome de exibição e o boneco escolhido (cor, olhos e acessório).</li>
+        <li>A senha nunca é guardada: guardamos só um resumo dela (scrypt com sal), que não permite recuperá-la.</li>
+        <li>Os andares a que a conta tem acesso, o papel em cada um (admin ou membro) e a data de criação.</li>
+        <li>A sessão: um cookie que mantém você conectado por até 30 dias. No servidor fica só um resumo do cookie.</li>
+      </ul>
+      <h3>Conversas da equipe</h3>
+      <ul>
+        <li>Mensagens dos canais e das conversas diretas, arquivos anexados, reações, menções, o que você já leu, o seu status e os recados do mural.</li>
+        <li>Reuniões marcadas, com título, horário e convidados.</li>
+        <li>Ficam guardadas pelo prazo que a empresa escolhe (30, 90 ou 365 dias; o padrão é 365) e depois são apagadas.</li>
+        <li>A administração da empresa pode ler as conversas diretas. Cada leitura (inclusive o download de um anexo) fica registrada por até 1 ano: quem leu, entre quais duas pessoas, quando e quantas mensagens, nunca o texto. Os dois participantes veem na conversa as datas das aberturas mais recentes.</li>
+      </ul>
+      <h3>Presença no mapa</h3>
+      <p>Em que andar e sala você está no mapa. Fica só na memória do servidor e some poucos minutos depois que você fecha o escritório.</p>
+      <h3>Avisos no celular (notificações)</h3>
+      <ul>
+        <li>Só se você ligar os avisos. O Android pede a sua permissão antes; dá para desligar a qualquer hora no app ou nas configurações do aparelho.</li>
+        <li>Guardamos o endereço de entrega que o serviço de notificações do navegador cria (Google, Mozilla ou Apple), ligado à sua conta, e as suas preferências de “Não perturbe” e de mostrar o começo da mensagem.</li>
+        <li>O aviso sai do servidor vazio. O texto (quem chamou você, por exemplo) é buscado pelo próprio aparelho, com a sua sessão, só na hora de mostrar.</li>
+      </ul>
+      <h3>Dados dos agentes</h3>
+      <p>Com a autorização de quem administra o andar, o servidor lê do agentes.chat os nomes e o andamento dos agentes e das tarefas, para desenhar o prédio. A Firmópolis não chama modelo de IA nenhum.</p>
+      <h3>Visitas</h3>
+      <p>A sala de visitas por link não pede conta. As mensagens trocadas nela ficam só na memória, enquanto a visita dura, e não são gravadas nem registradas.</p>
+      <h3>Registros técnicos</h3>
+      <p>O servidor registra eventos de funcionamento e de segurança (por exemplo, “entrou” ou “senha recusada”, às vezes com o usuário), sem senhas e sem o conteúdo das mensagens. O servidor HTTPS à frente pode registrar endereço IP e horário dos acessos para proteger o serviço contra abuso.</p>
+
+      <h2>Serviços de terceiros</h2>
+      <ul>
+        <li><strong>Serviço de notificações</strong> do navegador (Google Firebase Cloud Messaging no Android): entrega o aviso vazio ao aparelho.</li>
+        <li><strong>agentes.chat</strong>: de onde vêm os dados dos agentes.</li>
+        <li><strong>Open-Meteo</strong>: o servidor consulta o tempo da cidade escolhida para o céu do prédio, sem dado seu.</li>
+        <li><strong>Rádios e links de reunião</strong> (Meet, Zoom, Jitsi, Teams, Whereby): só se você tocar uma rádio ou abrir um link, o seu aparelho se conecta direto a esse serviço, que segue a própria política.</li>
+        <li><strong>Google Chrome</strong>: o app Android abre o site pelo Chrome, que segue a política de privacidade do Google.</li>
+      </ul>
+
+      <h2>Para que usamos</h2>
+      <p>Só para fazer o serviço funcionar: entrar na conta, mostrar o prédio e as conversas, avisar você quando alguém chama e manter o serviço seguro. A base legal (LGPD) é a execução do serviço que você e a sua empresa usam e o legítimo interesse na segurança dele.</p>
+
+      <h2>Segurança</h2>
+      <p>Tudo trafega por HTTPS. O cookie de sessão é protegido contra leitura por scripts e contra outros sites. Os pedidos que mudam algo conferem a origem, e as ações sensíveis pedem a senha de novo.</p>
+
+      <h2>Excluir a conta e os seus direitos</h2>
+      <p>Você pode excluir a sua conta a qualquer hora, dentro do app: <strong>Personalizar → Acesso → Excluir a sua conta</strong>. Sai na hora o login, o perfil, as sessões, a presença e os avisos no celular; nas conversas, as mensagens ficam sem o seu nome (“ex-membro”) e as reações, leituras e status saem. Nas conversas diretas, as suas mensagens e anexos ficam para a outra pessoa, sem o seu nome, até o prazo de guarda. Também dá para pedir por e-mail. Veja <a href="/excluir-conta">como excluir a conta</a>.</p>
+      <p>O registro das leituras que a administração fez nas suas conversas diretas fica com o seu usuário por até 1 ano, mesmo depois da exclusão. O mesmo vale para as leituras que você fez, se administrava um andar.</p>
+      <p>Pela LGPD, você pode pedir acesso, correção, cópia ou exclusão dos seus dados, e saber com quem eles são compartilhados, pelo e-mail <a href="mailto:contato@devmaniacs.com.br">contato@devmaniacs.com.br</a>. Respondemos em até 15 dias.</p>
+
+      <h2>Idade</h2>
+      <p>A Firmópolis é uma ferramenta de trabalho para equipes e não é feita para menores de 18 anos.</p>
+
+      <h2>Mudanças</h2>
+      <p>Se esta política mudar, a data no topo muda junto, e mudanças importantes aparecem nas Novidades do escritório.</p>
+
+      <h2>Contato</h2>
+      <p>Dev Maniac's · <a href="mailto:contato@devmaniacs.com.br">contato@devmaniacs.com.br</a></p>
+    </section>
+
+    <section id="en" lang="en">
+      <h1>Privacy policy</h1>
+      <p class="data">Covers the website escritorio.devmaniacs.com.br and the Firmópolis Android app. Updated on November 28, 2026.</p>
+      <p>Firmópolis shows, in a pixel-art building, what a team's AI agents are doing on agentes.chat, and gives the team chat, meetings and phone notifications. The service is run by Dev Maniac's (contato@devmaniacs.com.br). When a company uses a floor of the building, it decides who gets in (by invitation) and how long conversations are kept.</p>
+      <p>There are no ads, we do not sell data, we do not track you across sites, and the app has no analytics or advertising library. The Android app is the website itself, opened full screen by Chrome.</p>
+
+      <h2>What we store</h2>
+      <h3>Account</h3>
+      <ul>
+        <li>Login username, display name and the avatar you picked (color, eyes and accessory).</li>
+        <li>Your password is never stored: we keep only a salted scrypt hash, which cannot be turned back into the password.</li>
+        <li>The floors the account can access, its role on each (admin or member) and the creation date.</li>
+        <li>The session: a cookie that keeps you signed in for up to 30 days. The server keeps only a hash of it.</li>
+      </ul>
+      <h3>Team conversations</h3>
+      <ul>
+        <li>Channel and direct messages, attached files, reactions, mentions, what you have read, your status and the pinned notes.</li>
+        <li>Scheduled meetings, with title, time and guests.</li>
+        <li>They are kept for the period the company chooses (30, 90 or 365 days; 365 by default) and then deleted.</li>
+        <li>The company's administrators can read direct conversations. Each reading (including an attachment download) is recorded for up to 1 year: who read, between which two people, when and how many messages, never the text. Both participants see in the conversation the dates of the most recent openings.</li>
+      </ul>
+      <h3>Presence on the map</h3>
+      <p>Which floor and room you are in on the map. It lives only in the server's memory and disappears a few minutes after you close the office.</p>
+      <h3>Phone notifications</h3>
+      <ul>
+        <li>Only if you turn them on. Android asks for your permission first; you can turn them off at any time in the app or in the device settings.</li>
+        <li>We store the delivery address created by the browser's push service (Google, Mozilla or Apple), linked to your account, and your “Do not disturb” and message-preview preferences.</li>
+        <li>The notification leaves the server empty. The text (who called you, for example) is fetched by your own device, with your session, only when it is shown.</li>
+      </ul>
+      <h3>Agent data</h3>
+      <p>With the authorization of whoever runs the floor, the server reads agent and task names and progress from agentes.chat to draw the building. Firmópolis does not call any AI model.</p>
+      <h3>Visits</h3>
+      <p>The visit room opened by link needs no account. Messages exchanged there live only in memory while the visit lasts and are never stored or logged.</p>
+      <h3>Technical logs</h3>
+      <p>The server logs operation and security events (for example “signed in” or “password refused”, sometimes with the username), without passwords and without message content. The HTTPS server in front may log IP address and time of access to protect the service against abuse.</p>
+
+      <h2>Third-party services</h2>
+      <ul>
+        <li><strong>The browser's push service</strong> (Google Firebase Cloud Messaging on Android): delivers the empty notification to the device.</li>
+        <li><strong>agentes.chat</strong>: where agent data comes from.</li>
+        <li><strong>Open-Meteo</strong>: the server checks the weather of the chosen city for the building's sky, with no data about you.</li>
+        <li><strong>Radio stations and meeting links</strong> (Meet, Zoom, Jitsi, Teams, Whereby): only if you play a station or open a link, your device connects straight to that service, which follows its own policy.</li>
+        <li><strong>Google Chrome</strong>: the Android app opens the site through Chrome, which follows Google's privacy policy.</li>
+      </ul>
+
+      <h2>How we use it</h2>
+      <p>Only to run the service: signing in, showing the building and conversations, notifying you when someone calls, and keeping the service secure. The legal basis (Brazil's LGPD) is providing the service you and your company use and the legitimate interest in keeping it secure.</p>
+
+      <h2>Security</h2>
+      <p>Everything travels over HTTPS. The session cookie is protected from scripts and from other sites. Requests that change something check their origin, and sensitive actions ask for your password again.</p>
+
+      <h2>Deleting your account and your rights</h2>
+      <p>You can delete your account at any time inside the app: <strong>Personalizar (Customize) → Acesso (Access) → Excluir a sua conta (Delete your account)</strong>. Your login, profile, sessions, presence and phone notifications go away immediately; in conversations, your messages stay without your name (“former member”) and your reactions, reads and status are removed. In direct conversations, your messages and attachments stay for the other person, without your name, until the end of the retention period. You can also ask by email. See <a href="/excluir-conta#en">how to delete your account</a>.</p>
+      <p>The record of the administrators' readings of your direct conversations keeps your username for up to 1 year, even after deletion. The same applies to the readings you made, if you administered a floor.</p>
+      <p>You may ask for access, correction, a copy or deletion of your data, and learn who it is shared with, at <a href="mailto:contato@devmaniacs.com.br">contato@devmaniacs.com.br</a>. We answer within 15 days.</p>
+
+      <h2>Age</h2>
+      <p>Firmópolis is a work tool for teams and is not meant for anyone under 18.</p>
+
+      <h2>Changes</h2>
+      <p>If this policy changes, the date at the top changes too, and important changes show up in the office's “Novidades” (what's new).</p>
+
+      <h2>Contact</h2>
+      <p>Dev Maniac's · <a href="mailto:contato@devmaniacs.com.br">contato@devmaniacs.com.br</a></p>
+    </section>
+  </main>
+</body>
+</html>

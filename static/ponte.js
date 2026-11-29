@@ -19,7 +19,7 @@ const Ponte = (() => {
   const MAX = 48, ESPERA_MIN = 3000, ESPERA_MAX = 60000, MAX_WS = 32, MAX_DIA = 200;
   const URL_SRV = "api/ponte", SRV_ATIVO = 3000, SRV_PARADO = 30000, SRV_ERRO = 60000;
   const ESTADOS = { ocupado: "ocupado", ocioso: "livre", esperando_permissao: "aprovacao", esperando_resposta: "pergunta", erro: "erro" };
-  const PROVEDORES = { claude_code: "Claude Code", codex: "Codex", open_code: "OpenCode", antigravity_cli: "agy", minimax_code: "MiniMax" };
+  const PROVEDORES = { claude_code: "Claude Code", codex: "Codex", open_code: "OpenCode", antigravity_cli: "agy", minimax_code: "MiniMax", tucano: "Tucano" };
   const MAX_PEND = 16, PRAZO_MAX = 600000;
   const st = { ws: null, token: "", situacao: "desligada", falhas: 0, timer: 0, moradores: new Map(), workspaces: new Map(), dia: new Map(), v: 0,
     servidor: false, srvTimer: 0, srvLido: "", espelho: null, pendentes: new Map(), decide: false };
@@ -337,7 +337,10 @@ const Ponte = (() => {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 
   const ws = id => st.workspaces.get(id);
-  return { terminais: () => [...st.moradores.values()], versao: () => st.v, situacao,
+  // o tucaninho leva o nome do setor dele (quem.setor, para o sprite): resolvido na hora, porque o morador pode chegar
+  // antes do snapshot que traz o Ninho
+  const comSetor = m => (m.provedor === "Tucano" ? { ...m, setor: (ws(m.workspace) && ws(m.workspace).bands.get(m.band)) || "" } : m);
+  return { terminais: () => [...st.moradores.values()].map(comSetor), versao: () => st.v, situacao,
     // responder pelo escritório: os pedidos ainda no prazo de um terminal, se quem está aqui decide
     podeDecidir: () => st.decide,
     pendentes: id => (st.decide ? [...st.pendentes.values()].filter(p => p.morador === id && p.ate > Date.now()).map(p => ({ ...p })) : []),

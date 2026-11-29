@@ -22,7 +22,7 @@
   <img src="./docs/demo.gif" alt="Animated demo of the office in demo mode, with fictional agents: the pixel-art map by day with agents walking and working, the camera zooming in on an agent with a '?' question bubble, then the pointer moves to a request in the Waiting for you list (one click takes you to that agent). Short captions in Portuguese explain each step." width="900">
 </picture>
 
-[Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Floors](#floors-several-workspaces-in-one-building) · [Team](#team) · [Customize](#customize-white-label) · [Social life](#social-life) · [Building staff](#building-staff) · [Office radio](#office-radio) · [Construction mode](#construction-mode) · [TV mode](#tv-mode) · [Presentation mode](#presentation-mode) · [Installable app](#installable-app-pwa) · [Visitors](#visitors) · [Visits by invitation](#visits-by-invitation) · [Local bridge](#local-bridge-the-terminals-on-this-computer) · [Newspaper](#newspaper) · [Time-lapse](#time-lapse) · [Phone alerts](#phone-alerts) · [Security](#security) · [Architecture](#architecture) · [Development](#development) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Code of Conduct](./CODE_OF_CONDUCT.md)
+[Already use Maestri?](#already-use-maestri) · [Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Floors](#floors-several-workspaces-in-one-building) · [Team](#team) · [Customize](#customize-white-label) · [Social life](#social-life) · [Building staff](#building-staff) · [Office radio](#office-radio) · [Construction mode](#construction-mode) · [TV mode](#tv-mode) · [Presentation mode](#presentation-mode) · [Installable app](#installable-app-pwa) · [Visitors](#visitors) · [Visits by invitation](#visits-by-invitation) · [Local bridge](#local-bridge-the-terminals-on-this-computer) · [Newspaper](#newspaper) · [Time-lapse](#time-lapse) · [Phone alerts](#phone-alerts) · [Security](#security) · [Architecture](#architecture) · [Development](#development) · [Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Code of Conduct](./CODE_OF_CONDUCT.md)
 
 🎬 **[Launch video](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2026.11.06)** (narrated in Brazilian Portuguese, with subtitles), attached to the release. 🌎 **[Video of the world and the visits](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v1.3.0)** (1.3.0), also narrated in Portuguese, with subtitles.
 
@@ -50,10 +50,25 @@ It **does not call any AI model** and does not spend tokens. Approving always ha
 
 **Who it is for:** teams and companies that run agents on [agentes.chat](https://agentes.chat) and want a glanceable, fun view of the team: on a wall screen, a second monitor or a phone. It is white-label: any company can install its own copy and brand it.
 
+## Already use Maestri?
+
+If your day runs on [Maestri](https://www.themaestri.app/), Firmópolis comes in through the [local bridge](#local-bridge-the-terminals-on-this-computer), and, by default, the terminal data does not go through the server (the mirror is optional).
+
+- **Rooms per workspace:** with the bridge on, each Maestri workspace in use automatically gets a room in the building, under the "Projetos" sign, and its terminals work there. The room is display-only: it does not go to the server or to construction mode.
+- **Observation, not control:** the bridge reads the local state and the building draws it; nothing calls a model or spends tokens. The default is just to look.
+- **Allow or Deny:** on Claude Code, Codex and OpenCode terminals (including those running inside Maestri), permission requests get the buttons on the card. Standalone agy and MiniMax only show their state.
+- **Answer eligible questions:** the **Responder** field does not appear for every wait: only when the wait accepts free text, in Maestri and OpenCode terminals. Option dialogs and approvals do not get the field; answer in the terminal.
+- **Remote is optional:** deciding from a phone or another machine only happens with `--decidir-remoto`; without it, everything happens in this PC's browser.
+
+**Before installing:** Firmópolis still requires `AGENTES_ORG`, the [agentes.chat](https://agentes.chat) organization id, at install time. There is no Maestri-only mode, and such a mode depends on an evaluation; it is not promised. Maestri is another team's tool: Firmópolis is independent, thanks them and points to the official site, with no official partnership.
+
+The step-by-step, with the command for each system, is in [Local bridge](#local-bridge-the-terminals-on-this-computer).
+
 ## Features
 
 - 🏢 **A building made from your teams:** reception with your logo, one room per team (it grows with the number of agents), corridor, meeting room, lounge, kitchen and bathroom. A new agent gets a desk in the "New" room. There are at most 6 rooms per row: extra teams and the Maestri rooms move to blocks further down, with the project rooms together under a "Projetos" sign.
 - 🖥️ **Terminals on this computer:** with the local bridge, each terminal becomes a little terminal on the map. Busy, it works in the team room (with Maestri, each workspace in use gets its own room automatically). Waiting for you, it goes to the reception with a "!" or "?". Free, it gets coffee and chats in the hallway with another free terminal. The color tells the program and the accessory tells the role (a crown for the Maestro, glasses and a magnifying glass for the Auditor, a hard hat for the Braçal). Terminals on another machine come in through the mirror, with no tunnel (see [Local bridge](#local-bridge-the-terminals-on-this-computer)).
+- 🐦 **Little toucans:** if you use [Tucano](https://tucano.sh), its agents show up on the map as little toucans, in the Ninho room, with the "!" and "?" of whoever waits for you. Read-only, and off until you turn it on with `ponte setup --tucano` (see the [bridge README](./ponte/README.md#7-tucano-os-agentes-de-um-tucano-no-mapa-opcional)).
 - ✅ **Answer from the office:** permission requests from Claude Code, Codex and OpenCode get **Permitir** (allow) and **Negar** (deny) on the terminal's card, and questions from Maestri and OpenCode terminals get a **Responder** (answer) field, on a phone too (see [Answer from the office](#answer-from-the-office-allow-or-deny-from-anywhere)).
 - 📻 **Office radio:** three stations composed on the fly by the browser, with no audio files, plus an optional internet radio (see [Office radio](#office-radio)).
 - 🧹 **Building staff:** the bathroom gets dirty and closed, the cleaner cleans, the handyman fixes what breaks and the doorman looks after the entrance (see [Building staff](#building-staff)).
@@ -74,7 +89,7 @@ It **does not call any AI model** and does not spend tokens. Approving always ha
 - 🙈 **Presentation mode:** replaces names with "Agente 1" and "Pessoa 2" and hides what is sensitive, for showing the screen to a client (see [Presentation mode](#presentation-mode)).
 - 👀 **Visitors:** whoever else on the team has the office open shows up on the map with their own name and character (see [Visitors](#visitors)).
 - 🚪 **Visits by invitation:** a 1-hour link brings someone from outside into the meeting room, with no password (see [Visits by invitation](#visits-by-invitation)).
-- 🌎 **World:** a public page that goes from the globe down to Brazil, the city and the reception door, with the real weather of 28 cities (see [World](#world)).
+- 🌎 **World:** a public page that goes from the globe down to Brazil, the city and the reception door, with the real weather of 28 cities and each one's festivals, from the national ones to the regional ones (Parintins, Círio de Nazaré, São João...) and each foreign country's own (see [World](#world)).
 - 📰 **Weekly newspaper:** a headline, notes and each agent's numbers for this week and last week (see [Newspaper](#newspaper)).
 - 🎞️ **Daily time-lapse:** the office's day in a ~30 s video, recorded only in your browser (see [Time-lapse](#time-lapse)).
 - 📸 **Photo mode:** hides the interface and saves a PNG of the office.
@@ -198,6 +213,8 @@ The service listens on `127.0.0.1:737`, a privileged port, so no regular user on
 The source-code address the page offers its users (AGPL section 13) is this repository by default; if you run a modified version, pass `ESCRITORIO_FONTE=<https address of your code>` (a plain `https://` address, up to 200 characters, without quotes or spaces; the installer refuses anything else).
 
 Two optional variables for team conversations (1.6): `ESCRITORIO_JITSI=<host>` accepts your own Jitsi in the fixed room links, on top of the closed list (Meet, Zoom, `meet.jit.si`, Teams and Whereby); it takes one exact host, such as `jitsi.example.com`, and a value outside that format is ignored. `ESCRITORIO_PISO_DISCO_MB=<MB>` sets how much free disk attachments never use; without it, the larger of 2 GB and 10% of the volume. The installer asks for neither: add the line to `/etc/escritorio.env` and restart the service (`sudo systemctl restart escritorio`), and do it again after each reinstall, which rewrites the file. With Docker, put the variable in the `environment` of the `escritorio` service in `docker-compose.yml`.
+
+Android app (Play Store): `ESCRITORIO_ANDROID_SHA256=<fingerprint>,<fingerprint>` turns on the `/.well-known/assetlinks.json` that lets the app open full screen, with the SHA-256 fingerprints of the upload key and of the Play app signing key (keytool format, comma separated; one outside the format is ignored, and with none the route returns 404). Changing it only takes editing the variable and restarting, with no new app build. The project, the key and the store listing are in [`android/`](./android/README.md) (in Portuguese). The privacy policy lives at `/privacidade` and account deletion at `/excluir-conta`, both public.
 
 The installer publishes the `/` path of port 443 of this machine on your tailnet (`tailscale serve`). If that route already publishes something else, it stops without changing anything, so it never takes down what is already there. This also applies when reinstalling with another `ESCRITORIO_PORTA`: free port 443 first (see `tailscale serve status`).
 
@@ -514,7 +531,7 @@ You can bring someone from outside into the office without creating a user or sh
 
 - **Four levels:** the **globe** spins with the current night side; **Brazil** shows the 27 state capitals and Mateus Leme (MG), each with its landmark; the **city** has the landmark, a square, streets, cars and people on the sidewalks (coastal capitals get a waterfront); the **neighborhood** leads to the reception door.
 - **Getting around:** click or tap to go down, **Esc** or **Voltar** (back) to go up. The wheel, pinch, double click and the `+` and `-` keys zoom; at maximum zoom over a capital, zooming in once more enters it, and zooming out at the minimum returns to the globe. The arrow keys spin the globe or move the map, and **Tab** and **Enter** walk through the cities and the buildings.
-- **Live:** the real weather of the 28 cities (clear, cloudy, fog, drizzle, rain, storm or snow, with wind), day and night by the clock, and the calendar holidays, which decorate the city. Holidays you turned off in **Personalizar** (Customize) do not show; the company's own dates never reach the world.
+- **Live:** the real weather of the 28 cities (clear, cloudy, fog, drizzle, rain, storm or snow, with wind), day and night by the clock, and the calendar holidays, which decorate the city (by each one's local date) and mark the globe. Holidays you turned off in **Personalizar** (Customize) do not show; the company's own dates never reach the world.
 - **The office's city:** the map city closest to the **weather city** set in **Personalizar**, up to 300 km away. Only it has the chalet with the sign and the door that leads to the neighborhood. Farther than that, the map works the same, without a chalet.
 - **Beyond Brazil:** 12 cities in other countries are golden dots on the globe (Lisbon, Luanda, Maputo, Buenos Aires, Montevideo, Santiago, Mexico City, New York, London, Paris, Madrid and Tokyo). Clicking goes straight down to the city; Esc goes back to the globe. They also count as the office's city.
 - **Mid-size cities:** zoomed in, the map's 50 mid-size cities (Campinas, Santos, Juiz de Fora...) open too, with the nearest capital's weather.
@@ -813,5 +830,6 @@ Built for [agentes.chat](https://agentes.chat), with permission from its develop
 ## Acknowledgements
 
 - The agentes.chat team, for the read-only MCP connector and for supporting an open-source office.
+- The Maestri team, for the tool we use every day. Firmópolis is independent and has no official partnership with Maestri.
 - [Open-Meteo](https://open-meteo.com), [Tailscale](https://tailscale.com) and [PixelLab](https://pixellab.ai).
 - The designers of Figtree, Silkscreen and Pixeloid Sans, for releasing them under the OFL.

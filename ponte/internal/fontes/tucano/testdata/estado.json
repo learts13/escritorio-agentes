@@ -1,0 +1,16 @@
+{
+  "tucano": "Loja do Ninho",
+  "you": { "name": "SENTINELA-voce", "role": "admin", "harness_key": "SENTINELA-nome-da-chave", "key_level": "read" },
+  "agents": [
+    { "id": "ag_ana", "name": "Ana", "handle": "@ana", "role": "Chefe de vendas", "instructions": "SENTINELA-instrucoes", "model": "SENTINELA-modelo",
+      "archived": false, "channels": ["#SENTINELA-canal"], "skills": ["SENTINELA-skill"], "connectors": [{ "connector": "SENTINELA-conector", "level": "read" }] },
+    { "id": "ag_bia", "name": "Bia", "handle": "@bia", "role": "Vendas", "instructions": "SENTINELA-instrucoes", "archived": false, "reports_to": "Ana" },
+    { "id": "ag_caio", "name": "Caio", "handle": "@caio", "role": "Suporte", "archived": false },
+    { "id": "ag_velho", "name": "Velho", "handle": "@velho", "role": "Antigo", "archived": true }
+  ],
+  "channels": [{ "id": "c1", "name": "#SENTINELA-canal", "topic": "SENTINELA-topico", "members": ["Ana"] }],
+  "routines": [{ "name": "SENTINELA-rotina", "prompt": "SENTINELA-prompt" }],
+  "skills": [{ "name": "SENTINELA-skill", "description": "SENTINELA-descricao" }],
+  "connectors": [{ "name": "SENTINELA-conector" }],
+  "people": [{ "name": "SENTINELA-pessoa", "role": "admin" }]
+}

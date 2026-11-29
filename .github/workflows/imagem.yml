@@ -11,8 +11,34 @@ permissions:
   contents: read
 
 jobs:
+  porteiro:
+    # Em push na main, só segue se o commit veio de um PR mesclado: push direto (por exemplo de um
+    # agente) não roda nada na dm-maestri, nem build, nem imagem, nem deploy. Roda no runner isolado.
+    runs-on: [self-hosted, linux, pr-isolado]
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Push na main só com PR mesclado
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            n=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/commits/$SHA/pulls" \
+              | jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')
+            [ "${n:-0}" -gt 0 ] && { echo "veio de PR mesclado"; exit 0; }
+            sleep 10
+          done
+          echo "::error::push direto na main, sem PR mesclado: nada roda na dm-maestri"
+          exit 1
+
   testes:
-    runs-on: ubuntu-latest
+    needs: porteiro
+    runs-on: ${{ github.event_name == 'pull_request' && fromJSON('["self-hosted","linux","pr-isolado"]') || fromJSON('["self-hosted","linux","dm-maestri"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,12 +47,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ponte/go.mod
+          cache-dependency-path: ponte/go.sum
+      - name: Go
+        working-directory: ponte
+        run: go test ./...
       - name: Python
-        # test_montar_mundo fica de fora no CI: compara PNGs byte a byte e o zlib do runner gera bytes diferentes
-        # (falha também fora da máquina que montou os mapas); rode local ao mexer no mundo.
+        # Os padrões deixam de fora o test_montar_*: o test_montar_cenas e o test_montar_mundo entram pelo nome (comparam
+        # pixels, não bytes do zlib), com o Pillow e o numpy que as ferramentas deles pedem; o test_montar_tema não roda.
         run: |
+          python3 -m pip install --quiet pillow==10.2.0 numpy==1.26.4
           python3 -B -I -m unittest discover -p "test_[!m]*.py"
           python3 -B -I -m unittest discover -p "test_m[!o]*.py"
+          python3 -B -I -m unittest discover -p "test_montar_cenas.py"
+          python3 -B -I -m unittest discover -p "test_montar_mundo.py"
       - name: JS
         run: |
           for t in test_*.js; do node "$t"; done
@@ -34,8 +70,8 @@ jobs:
 
   imagem:
     if: github.event_name == 'push'
-    needs: testes
-    runs-on: ubuntu-latest
+    needs: [porteiro, testes]
+    runs-on: ${{ github.event_name == 'pull_request' && fromJSON('["self-hosted","linux","pr-isolado"]') || fromJSON('["self-hosted","linux","dm-maestri"]') }}
     permissions:
       contents: read
       packages: write

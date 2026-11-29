@@ -313,7 +313,9 @@ const MapaPerto = (() => {
           ctx.fillStyle = noite ? "#ffd977" : "#f3e7c4"; ctx.fillRect(r.x + U, r.y + U, r.w - 2 * U, r.h - 2 * U);
           continue;
         }
-        ctx.globalAlpha = r.tipo === "estado" ? 0.85 : r.tipo === "pais" ? 0.6 : 1;
+        // o vizinho fica opaco: o contorno de 1 px (#120e16) só separa a letra do fundo se não for translúcido
+        // (texto 14:1 sobre o contorno; contorno ≥ 3,4:1 sobre o verde e a areia do mapa; com 0,6 caía a 1,5:1)
+        ctx.globalAlpha = r.tipo === "estado" ? 0.85 : 1;
         ctx.drawImage(r.c, r.x, r.y);
       }
       ctx.globalAlpha = 1;

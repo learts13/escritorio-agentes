@@ -208,6 +208,8 @@
   // quem (opcional): { provedor, nome, papel, gerente } do terminal (ponte.js). Com ele, a cor é a do programa e o papel
   // ganha o acessório (coroa, óculos ou capacete); sem ele, a cor sai da semente v, como antes
   function terminal(c, x, pes, f, esquerda, v, agora, acao, quem) {
+    var familia = familiaDe(quem);   // um provedor com família própria (o Tucano: tucaninhos) desenha a dele
+    if (familia) return familia(c, x, pes, f, esquerda, v, agora, acao, quem);
     acao = acao || 'andar'; agora = agora || 0;
     var g = quem ? PROGRAMAS[quem.provedor] || PROGRAMAS.Terminal : MOLDURAS[v % 5], t = agora + v * 997, papel = quem ? papelDe(quem) : '';
     var piscando = (t % 3600) < 140, cursor = Math.floor(t / 420) % 2;
@@ -252,6 +254,100 @@
     }
     c.fillStyle = '#c8ccd8'; c.fillRect(x0 + dir * 8, pes - 1, 1, 1);   // a tomada na ponta
   }
+  /* ---------- Tucaninhos (agentes do Tucano, provedor 'Tucano' da ponte.js) ----------
+   * Base gerada no PixelLab e redesenhada na grade (arte/pixellab/tucano). 14x18, de perfil olhando para a direita:
+   * cabeça preta com o olho de anel azul, o bico grande amarelo e laranja, o papo branco, o colete na cor do setor com
+   * o crachá, a asa nas costas e as pernas azuladas. O passo é o mesmo dos terminais (4 tempos) e o estado vem do quem:
+   * 'parar' digita no notebook; 'esperar' levanta a asa (aprovação), olha para os lados (pergunta) ou fica de olho vermelho
+   * com a nuvenzinha (erro; também com acao 'erro'). Com quem.balao === true, aparece também o balão do estado: ?, relógio ou nuvem com raio. */
+  var TUCANO_CABECA = [
+    '...nnnnn......',
+    '..nNNnnnnn....',
+    '.nNNnnnnyyYY..',
+    '.nNnnssYYYYYYY',
+    '.nnnnseYYYYYKK',
+    '.nnnnnnLLLLLK.',
+    '.nnnnwLLLoo...',
+    '..nnwwwoo.....',
+    '..nnwwwww.....',
+    '..nnwwwwW.....'];
+  var TUCANO_CORPO = [
+    '.nNNnCccc.....',
+    'nnNNnaccbc....',
+    'nnnNnacccc....',
+    'nnnnnnacc.....',
+    '.nn.nnnnn.....'];
+  // a asa (colunas 1 a 4 das linhas 10 a 13): no alto ou embaixo, batendo no passo
+  var TUCANO_ASA = { alta: ['nNNn', 'nNNn', 'nnNn', 'nnnn'], baixa: ['nnnn', 'nNNn', 'nNNn', 'nnNn'], lisa: ['nnnn', 'nnnn', 'nnnn', 'nnnn'] };
+  // pernas: p a de perto, q a de longe
+  var TUCANO_PERNAS = {
+    parado:   ['....p..p......', '....p..p......', '....pp.pp.....'],
+    contato1: ['...q....p.....', '..q......p....', '..qq.....pp...'],
+    passa1:   ['.....qp.......', '.....qp.......', '.....qpp......'],
+    contato2: ['...p....q.....', '..p......q....', '..pp.....qq...'],
+    passa2:   ['.....pq.......', '.....pq.......', '.....pqq......']};
+  // as cores dos setores (o band do Tucano): o mesmo setor tem sempre a mesma cor do colete
+  var SETORES = ['#3fb35c', '#3a92e6', '#e8574a', '#9566e6', '#f5b83d', '#33b3a0'];
+  // famílias de sprite por provedor (o quem.provedor exato do ponte.js): quem não está aqui é terminalzinho. Um bot novo
+  // ganha a função de desenho dele (mesma assinatura e grade 14x18 do terminal) e uma linha aqui (docs/provedores.md)
+  var FAMILIAS = { Tucano: tucano };
+  function familiaDe(quem) { return quem && Object.prototype.hasOwnProperty.call(FAMILIAS, quem.provedor) ? FAMILIAS[quem.provedor] : null; }
+  function ehTucano(quem) { return familiaDe(quem) === tucano; }
+  function corSetor(quem, v) {
+    var k = quem ? String(quem.band || quem.setor || '') : '', h = 0;
+    if (!k) return SETORES[(v >>> 0) % SETORES.length];
+    for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+    return SETORES[h % SETORES.length];
+  }
+  var NUVEM_ERRO = ['.ss.ss.', 'sssssss', '..r.r..'];   // nuvem cinza pingando vermelho
+  // o balão do estado de espera (só com quem.balao, no cartão e na prancha: no mapa, o app já põe o selo "!"/"?")
+  function balaoEstado(quem) {
+    var e = quem && quem.estado;
+    return e === 'aprovacao' ? 'relogio' : e === 'erro' ? 'nuvem' : 'pergunta';
+  }
+  function tucano(c, x, pes, f, esquerda, v, agora, acao, quem) {
+    acao = acao || 'andar'; agora = agora || 0; v = v >>> 0;
+    if (acao === 'erro') { acao = 'esperar'; quem = Object.assign({}, quem, { estado: 'erro' }); }   // o 'erro' do app é a espera com erro
+    var cor = corSetor(quem, v), t = agora + v * 997, papel = quem ? papelDe(quem) : '';
+    var estado = quem && quem.estado, erro = acao === 'esperar' && estado === 'erro', tela = Math.floor(t / 260) % 2;
+    var cores = paleta('k' + cor + erro + tela, function () { return { n: '#3a354f', N: '#5d5880', w: '#fff4dc', W: '#e9d39f',
+      Y: '#ffc94a', y: '#ffe7a3', L: '#f28a2e', o: '#c9651f', a: escurecer(cor), K: '#3a2a22', s: erro ? '#9aa3b8' : '#7fd3ff', e: erro ? '#e8574a' : '#0d0c14', c: cor, C: clarear(cor),
+      b: '#fff4dc', p: '#6f8fd0', q: '#4f6aa3', m: '#7a8196', M: '#b5bccc', T: tela ? '#9fd3ff' : '#e8f6ff', U: tela ? '#e8f6ff' : '#9fd3ff',
+      R: '#e8574a', Q: '#5fa8ff', j: '#b9791c', H: '#ffd23f', h: '#fff1a8', J: '#c98a12' }; });
+    var cabeca = TUCANO_CABECA.slice(), corpo = TUCANO_CORPO.slice(), pernas, sobe = 0, asa = 'alta';
+    var piscou = (t % 3800) < 140;
+    if (acao === 'andar') { pernas = TUCANO_PERNAS[CICLO[f % 4]]; sobe = f % 2; asa = f % 2 ? 'alta' : 'baixa'; }
+    else pernas = TUCANO_PERNAS.parado;
+    if (acao !== 'andar' && Math.floor(t / (acao === 'dormir' ? 1400 : 900)) % 2) {   // o respiro: o papo e a barriga enchem 1 px
+      corpo[2] = trocar(corpo[2], 10, 'c'); cabeca[9] = trocar(cabeca[9], 9, 'W');
+    }
+    if (acao === 'parar') {                                    // digitando no notebook: a asa vai ao teclado e bate
+      var bate = Math.floor(t / 200) % 2, tampa = ['mmmm', 'mTUm', 'mUTm', 'mTUm'];
+      cabeca[9] = cabeca[9].slice(0, 10) + tampa[0];
+      for (var k = 0; k < 3; k++) corpo[k] = corpo[k].slice(0, 10) + tampa[k + 1];
+      corpo[3] = corpo[3].slice(0, 8) + (bate ? 'nnMMMMM' : 'n.MMMMM').slice(0, 6);
+      corpo[2] = trocar(corpo[2], 9, bate ? 'c' : 'n');
+      cabeca[4] = trocar(trocar(cabeca[4], 5, 's'), 6, 'e');   // olho no teclado
+    } else if (acao === 'acenar' || (acao === 'esperar' && estado === 'aprovacao')) {   // a asa de trás sobe e balança (na aprovação, devagar: "eu!")
+      var alto = Math.floor(agora / (acao === 'acenar' ? 180 : 600)) % 2;
+      for (var r = 4; r <= 8; r++) cabeca[r] = trocar(cabeca[r], 0, 'N');
+      cabeca[3 - alto] = trocar(cabeca[3 - alto], 0, 'N');
+      asa = 'lisa';
+    }
+    if (acao === 'dormir' || (piscou && acao !== 'andar')) { cabeca[3] = trocar(trocar(cabeca[3], 5, 'n'), 6, 'n'); cabeca[4] = trocar(trocar(cabeca[4], 5, 'N'), 6, 'N'); }
+    else if (acao === 'esperar' && estado === 'pergunta' && Math.floor(agora / 700) % 2) cabeca[4] = trocar(trocar(cabeca[4], 5, 'e'), 6, 's');   // olha para os lados
+    else if (acao === 'ficar' && (t % 6000) > 5000) cabeca[4] = trocar(trocar(cabeca[4], 5, 'e'), 6, 's');   // olha para trás
+    for (var i = 0; i < 4; i++) corpo[i] = corpo[i].slice(0, 1) + TUCANO_ASA[asa][i] + corpo[i].slice(5);
+    var linhas = cabeca.concat(corpo, pernas);
+    var chapeu = (CHAPEUS[papel] || []).map(function (l) { return (l + '..').slice(0, 14); });
+    linhas = chapeu.concat(linhas);
+    var topo = pes - linhas.length - sobe, x0 = esquerda ? x - 2 : x;   // o corpo fica no mesmo lugar ao virar
+    sombra(c, x + 1, pes, 11);
+    sprite(c, linhas, cores, x0, topo, esquerda);
+    if (erro && !(quem && quem.balao === true)) sprite(c, NUVEM_ERRO, CORES_BALAO, x + 2 + (Math.floor(agora / 400) % 2), Math.max(1, topo - 5), false);   // na miniatura (22 px) encosta no topo, com o contorno   // a nuvenzinha do erro sobre a cabeça
+    if (acao === 'esperar' && quem && quem.balao === true) balao(c, balaoEstado(quem), x + 1, topo - 11 - (Math.floor(agora / 500) % 2));
+  }
+
   function escurecer(cor) {
     var rgb = cor[0] === '#' ? [1, 3, 5].map(function (i) { return parseInt(cor.slice(i, i + 2), 16); }) : cor.match(/\d+/g).map(Number);
     return 'rgb(' + rgb.map(function (v) { return Math.round(v * 0.62); }).join(',') + ')';
@@ -278,8 +374,11 @@
     alerta: ['wwwwwwwww', 'wwwwrwwww', 'wwwwrwwww', 'wwwwrwwww', 'wwwwwwwww', 'wwwwrwwww', '.ww......', '.w.......'],
     wc:     ['wwwwwwwww', 'wnwwwnwnn', 'wnwnwnwnw', 'wnwnwnwnw', 'wwnwnwwnn', 'wwwwwwwww', '.ww......', '.w.......'],   // "WC" em azul
     eca:    ['wwwwwwwww', 'wwgwwgwgw', 'wgwwgwgww', 'wwgwwgwgw', 'wgwwgwgww', 'wwwwwwwww', '.ww......', '.w.......'],   // o fedor (zeladoria.js)
-    quebrada: ['wwwwwwwww', 'wwrwwwrww', 'wwwrwrwww', 'wwwwrwwww', 'wwwrwrwww', 'wwrwwwrww', 'wwwwwwwww', '.ww......', '.w.......']};   // o X vermelho
-  var CORES_BALAO = { w: '#fff4dc', r: '#e8574a', n: '#3d4f9e', m: '#8a5a3a', s: '#b5bccc', g: '#4f9a4a' };
+    quebrada: ['wwwwwwwww', 'wwrwwwrww', 'wwwrwrwww', 'wwwwrwwww', 'wwwrwrwww', 'wwrwwwrww', 'wwwwwwwww', '.ww......', '.w.......'],   // o X vermelho
+    pergunta: ['wwwwwwwww', 'wwwnnnwww', 'wwnwwwnww', 'wwwwwnwww', 'wwwwnwwww', 'wwwwwwwww', 'wwwwnwwww', 'wwwwwwwww', '.ww......', '.w.......'],   // tucaninho: esperando resposta
+    relogio:  ['wwwwwwwww', 'wwwaaawww', 'wwawnwaww', 'wawwnwwaw', 'wawwnnwaw', 'wwawwwaww', 'wwwaaawww', 'wwwwwwwww', '.ww......', '.w.......'],   // tucaninho: esperando aprovação
+    nuvem:    ['wwwwwwwww', 'wwwsswwww', 'wwssssssw', 'wssssssss', 'wwwwrwwww', 'wwwrrwwww', 'wwwwrwwww', 'wwwwwwwww', '.ww......', '.w.......']};   // tucaninho: erro (nuvem com raio)
+  var CORES_BALAO = { w: '#fff4dc', r: '#e8574a', n: '#3d4f9e', m: '#8a5a3a', s: '#b5bccc', g: '#4f9a4a', a: '#f5b83d' };
   function balao(c, tipo, x, y) {
     var g = ICONES[tipo]; if (!g) return;
     sprite(c, g, CORES_BALAO, x, y, false);
@@ -332,5 +431,26 @@
     return 'rgb(' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(v + (255 - v) * 0.3); }).join(',') + ')';
   }
 
-  window.Sprites = { gente: gente, terminal: terminal, bichinho: bichinho, veiculo: veiculo, balao: balao, larguras: { carro: 28, van: 30, moto: 12 } };
+  // marcador de quem espera você: 4 cantoneiras em L (braço de 3 blocos) em volta da caixa [x0, y0, x1, y1] do boneco
+  // (inclusiva), na cor por dentro e com o contorno escuro em volta (os pixels a até e dela, em cruz). e: o tamanho do
+  // bloco em pixels do mundo (a vista geral engrossa); abre: 1 afasta as cantoneiras um bloco (o pulso). fillRect inteiro
+  function cantoneiras(c, x0, y0, x1, y1, escura, cor, e, abre) {
+    e = Math.max(1, Math.round(e || 1));
+    var d = (abre ? 1 : 0) * e, L = 3 * e, X0 = x0 - d, Y0 = y0 - d, X1 = x1 + d, Y1 = y1 + d, faixa = {}, contorno = {}, k, i, j;
+    var marcar = function (x, y, w, h) { for (i = 0; i < w; i++) for (j = 0; j < h; j++) faixa[(x + i) + ',' + (y + j)] = [x + i, y + j]; };
+    marcar(X0, Y0, L, e); marcar(X0, Y0, e, L);                       // em cima à esquerda
+    marcar(X1 - L + 1, Y0, L, e); marcar(X1 - e + 1, Y0, e, L);       // em cima à direita
+    marcar(X0, Y1 - e + 1, L, e); marcar(X0, Y1 - L + 1, e, L);       // embaixo à esquerda
+    marcar(X1 - L + 1, Y1 - e + 1, L, e); marcar(X1 - e + 1, Y1 - L + 1, e, L);   // embaixo à direita
+    for (k in faixa) for (i = -e; i <= e; i++) for (j = Math.abs(i) - e; j <= e - Math.abs(i); j++) {
+      var q = (faixa[k][0] + i) + ',' + (faixa[k][1] + j);
+      if (!faixa[q]) contorno[q] = [faixa[k][0] + i, faixa[k][1] + j];
+    }
+    c.fillStyle = escura;
+    for (k in contorno) c.fillRect(contorno[k][0], contorno[k][1], 1, 1);
+    c.fillStyle = cor;
+    for (k in faixa) c.fillRect(faixa[k][0], faixa[k][1], 1, 1);
+  }
+
+  window.Sprites = { cantoneiras: cantoneiras, gente: gente, terminal: terminal, tucano: tucano, ehTucano: ehTucano, familia: familiaDe, corSetor: corSetor, bichinho: bichinho, veiculo: veiculo, balao: balao, larguras: { carro: 28, van: 30, moto: 12 } };
 })();

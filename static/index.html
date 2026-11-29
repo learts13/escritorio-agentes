@@ -14,10 +14,10 @@
   <meta name="theme-color" content="#0f0f0e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="estilo.css?v=141">
-  <link rel="stylesheet" href="chat_sala.css?v=141">
-  <link rel="stylesheet" href="reunioes.css?v=141">
-  <link rel="stylesheet" href="linha_tempo.css?v=141">
+  <link rel="stylesheet" href="estilo.css?v=150">
+  <link rel="stylesheet" href="chat_sala.css?v=150">
+  <link rel="stylesheet" href="reunioes.css?v=150">
+  <link rel="stylesheet" href="linha_tempo.css?v=150">
 </head>
 <body>
   <a class="pular" href="#principal">Ir para o conteúdo</a>
@@ -145,6 +145,11 @@
             </div>
             <span id="atualizado" class="oculto" role="status"></span>
           </div>
+          <button id="filtros-abrir" class="filtros-abrir" type="button" aria-expanded="false" aria-controls="estados" aria-label="Mostrar filtros. Filtro ativo: Todos">
+            <span class="filtros-abrir-rot">Filtros</span>
+            <span id="filtros-atual" class="filtros-abrir-atual">Todos</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
           <div id="estados" class="estados" role="group" aria-label="Filtrar agentes por estado">
             <button type="button" data-filtro="todos" aria-pressed="true"><i class="led todos"></i><span>Todos</span><b class="n" data-n="todos">0</b></button>
             <button type="button" data-filtro="trab" aria-pressed="false"><i class="led trabalhando"></i><span>Trabalhando</span><b class="n" data-n="trab">0</b></button>
@@ -167,12 +172,22 @@
           <section id="faixa-ausencia" class="faixa-ausencia" aria-live="polite" hidden></section>
           <div id="palco" class="palco">
             <canvas id="tela" tabindex="0" aria-label="Mapa do escritório. Arraste para mover, use a roda ou a pinça para dar zoom e toque num agente para ver o que ele está fazendo."></canvas>
-            <!-- selo curto: hora, ícone do tempo e temperatura; o clique (ou o title) mostra a cidade e o tempo por extenso -->
-            <button id="selo-vivo" class="selo-vivo" type="button" aria-expanded="false"><span id="ao-vivo" class="ao-vivo" aria-hidden="true"></span><span id="relogio" class="relogio"></span><span id="selo-icone" class="selo-icone" aria-hidden="true"></span><span id="selo-temp" class="relogio"></span><span id="selo-mais" class="selo-mais" hidden></span></button>
+            <!-- HUD do mapa, canto de cima à esquerda: o selo da hora e, só com pendência, o "! Esperando você N" (recepcao.js + app.js) -->
+            <div class="hud-se">
+              <!-- selo curto: hora, ícone do tempo e temperatura; o clique (ou o title) mostra a cidade e o tempo por extenso -->
+              <button id="selo-vivo" class="selo-vivo" type="button" aria-expanded="false"><span id="ao-vivo" class="ao-vivo" aria-hidden="true"></span><span id="relogio" class="relogio"></span><span id="selo-icone" class="selo-icone" aria-hidden="true"></span><span id="selo-temp" class="relogio"></span><span id="selo-mais" class="selo-mais" hidden></span></button>
+              <!-- o atalho da recepção: só com pendência, abre a lista recolhível -->
+              <button id="recepc" class="recepc" type="button" aria-expanded="false" aria-controls="recepc-painel" hidden><span class="recepc-ponto" aria-hidden="true">!</span><span class="recepc-rot">Esperando você</span><span id="recepc-n" class="recepc-n" aria-hidden="true" hidden></span></button>
+            </div>
             <div id="aviso-greve" class="aviso-greve" hidden>
               <p class="greve-linha"><span class="greve-ic" aria-hidden="true">✊</span><span><strong id="greve-texto">Greve</strong> <span id="greve-motivo" class="greve-motivo"></span></span></p>
               <button id="greve-atender" class="botao so-admin" type="button" aria-describedby="greve-texto greve-motivo">Atender o pedido</button>
             </div>
+            <section id="recepc-painel" class="recepc-painel" role="region" aria-labelledby="recepc-titulo" hidden>
+              <div class="recepc-topo"><h2 id="recepc-titulo">Esperando você</h2><button id="recepc-fechar" class="recepc-fechar" type="button" aria-label="Fechar a lista da recepção">×</button></div>
+              <div id="recepc-lista" class="recepc-lista"></div>
+              <a class="recepc-todos link-suave" href="#aprovacoes">Ver em Aprovações</a>
+            </section>
             <div class="controles" role="toolbar" aria-label="Câmera">
               <button id="zoom-menos" type="button" aria-label="Afastar">−</button>
               <span id="zoom-nivel" class="zoom-nivel" aria-hidden="true">1x</span>
@@ -186,6 +201,7 @@
                 <button id="modo-tv" type="button" aria-label="Modo TV" title="Modo TV: a câmera passeia sozinha e corre para as novidades"><span class="ic" data-icone="tv" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Modo TV</span></button>
                 <button id="abrir-radio" type="button" aria-label="Rádio da firma" title="Rádio da firma: ligar, trocar de estação e mudar o volume"><span class="ic" data-icone="radio" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Rádio da firma</span></button>
                 <button id="abrir-timelapse" type="button" aria-label="Time-lapse do dia" title="Time-lapse do dia"><span class="ic" data-icone="filme" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Time-lapse do dia</span></button>
+                <button id="recepc-toggle" type="button" aria-pressed="true" aria-label="Esconder o &quot;Esperando você&quot; do mapa"><span class="ic" data-icone="sino" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Esconder recepção</span></button>
               </div>
             </div>
             <!-- modo TV (tv.js): a faixa do telejornal e os dois botões; o cursor e os botões somem com o mouse parado -->
@@ -194,9 +210,11 @@
               <button id="tv-cheia" class="tv-bt" type="button" hidden>Tela cheia</button>
               <button id="tv-sair" class="tv-bt" type="button">Sair do modo TV</button>
             </div>
-            <span class="dica-mapa" aria-hidden="true">Toque num agente</span>
+            <span class="dica-mapa" aria-hidden="true"><span class="dica-toque">Toque num agente</span><span class="dica-mouse"><kbd>clique</kbd> num agente <kbd>roda</kbd> zoom <kbd>arraste</kbd> mover</span></span>
             <div id="cartao-agente" class="cartao-agente" hidden></div>
             <div id="ficha" class="ficha" role="dialog" aria-labelledby="ficha-nome" hidden></div>
+            <!-- resumo compacto da sala (app.js): porta e placa no mapa, ou o botão da sala pelo teclado -->
+            <section id="resumo-sala" class="resumo-sala" role="dialog" aria-labelledby="resumo-sala-titulo" tabindex="-1" hidden></section>
             <section id="conversa" class="conversa" role="dialog" aria-labelledby="conversa-titulo" tabindex="-1" hidden></section>
             <p id="social-anuncio" class="oculto" role="status"></p>
             <!-- a sala onde estou tem link de reunião (reunioes.js): o atalho para a chamada, em outra aba -->
@@ -569,6 +587,15 @@
               <div class="st-linha"><input id="st-senha" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="st-ajuda st-aviso"><button id="st-sair" class="botao secundario" type="submit">Sair de todos os aparelhos</button></div>
               <p id="st-aviso" class="aviso-form" role="status"></p>
             </form>
+            <h3 id="t-excluir">Excluir a sua conta</h3>
+            <p id="ex-ajuda" class="ajuda">Apaga de vez o seu login, o seu perfil, as suas sessões e os avisos no celular. Nas conversas, as mensagens que você mandou ficam sem o seu nome (“ex-membro”); reações, leituras e status saem. Nas conversas diretas, as suas mensagens e anexos ficam para a outra pessoa, sem o seu nome, até o prazo de guarda. Não dá para desfazer. Detalhes em <a href="/excluir-conta" target="_blank" rel="noopener">excluir conta</a> e na <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</p>
+            <form id="form-excluir" class="sair-todos" novalidate aria-labelledby="t-excluir">
+              <label for="ex-senha">Sua senha</label>
+              <input id="ex-senha" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="ex-ajuda ex-aviso">
+              <label for="ex-confirmar">Para confirmar, digite EXCLUIR</label>
+              <div class="st-linha"><input id="ex-confirmar" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required aria-describedby="ex-aviso"><button id="ex-excluir" class="botao perigo" type="submit">Excluir minha conta</button></div>
+              <p id="ex-aviso" class="aviso-form" role="status"></p>
+            </form>
           </section>
         </div>
       </section>
@@ -723,7 +750,7 @@
     </section>
     <section class="form-bv as-passo" data-passo="pronto" hidden>
       <p class="ajuda">Tudo isto muda depois em Personalizar, onde também ficam as datas comemorativas e o assistente.</p>
-      <p id="as-construcao" class="ajuda" hidden>No computador, o <a href="construir.html">Modo construção</a> pinta as salas e arruma os móveis.</p>
+      <p id="as-construcao" class="ajuda" hidden>Use o <a href="construir.html">Modo construção</a> para pintar as salas e arrumar os móveis.</p>
       <div class="acoes"><button id="as-fim" class="botao" type="button">Ir para o escritório</button></div>
     </section>
   </dialog>
@@ -827,36 +854,38 @@
       </div>
     </div>
   </dialog>
-  <script src="abertura.js?v=141"></script>
-  <script src="avatar.js?v=141"></script>
-  <script src="mapa.js?v=141"></script>
-  <script src="expediente.js?v=141"></script>
-  <script src="vida.js?v=141"></script>
-  <script src="apresentacao.js?v=141"></script>
-  <script src="sprites.js?v=141"></script>
-  <script src="ponte.js?v=141"></script>
-  <script src="zeladoria.js?v=141"></script>
-  <script src="som.js?v=141"></script>
-  <script src="radio.js?v=141"></script>
-  <script src="ceu.js?v=141"></script>
-  <script src="clima.js?v=141"></script>
-  <script src="festas.js?v=141"></script>
-  <script src="simular.js?v=141"></script>
-  <script src="efeitos.js?v=141"></script>
-  <script src="brincar.js?v=141"></script>
-  <script src="tv.js?v=141"></script>
-  <script src="jornal.js?v=141"></script>
-  <script src="novidades.js?v=141"></script>
-  <script src="timelapse.js?v=141"></script>
-  <script src="avisar.js?v=141"></script>
-  <script src="resposta_rapida.js?v=141"></script>
-  <script src="linha_tempo.js?v=141"></script>
-  <script src="reunioes.js?v=141"></script>
-  <script src="times_auto.js?v=141"></script>
-  <script src="app.js?v=141"></script>
-  <script src="personalizar.js?v=141"></script>
-  <script src="ajustes.js?v=141"></script>
-  <script src="assistente.js?v=141"></script>
-  <script src="chat_sala.js?v=141"></script>
+  <script src="abertura.js?v=150"></script>
+  <script src="avatar.js?v=150"></script>
+  <script src="regiao.js?v=150"></script>
+  <script src="mapa.js?v=150"></script>
+  <script src="expediente.js?v=150"></script>
+  <script src="vida.js?v=150"></script>
+  <script src="apresentacao.js?v=150"></script>
+  <script src="sprites.js?v=150"></script>
+  <script src="ponte.js?v=150"></script>
+  <script src="zeladoria.js?v=150"></script>
+  <script src="som.js?v=150"></script>
+  <script src="radio.js?v=150"></script>
+  <script src="ceu.js?v=150"></script>
+  <script src="clima.js?v=150"></script>
+  <script src="festas.js?v=150"></script>
+  <script src="simular.js?v=150"></script>
+  <script src="efeitos.js?v=150"></script>
+  <script src="brincar.js?v=150"></script>
+  <script src="tv.js?v=150"></script>
+  <script src="jornal.js?v=150"></script>
+  <script src="novidades.js?v=150"></script>
+  <script src="timelapse.js?v=150"></script>
+  <script src="avisar.js?v=150"></script>
+  <script src="resposta_rapida.js?v=150"></script>
+  <script src="linha_tempo.js?v=150"></script>
+  <script src="reunioes.js?v=150"></script>
+  <script src="times_auto.js?v=150"></script>
+  <script src="recepcao.js?v=150"></script>
+  <script src="app.js?v=150"></script>
+  <script src="personalizar.js?v=150"></script>
+  <script src="ajustes.js?v=150"></script>
+  <script src="assistente.js?v=150"></script>
+  <script src="chat_sala.js?v=150"></script>
 </body>
 </html>

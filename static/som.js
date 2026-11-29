@@ -132,6 +132,7 @@ const Som = (() => {
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.08, t0 + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
       o.connect(f); f.connect(g); g.connect(mestre); o.start(t0); o.stop(t0 + 0.62);
     }],
+    selecionar: ["ambiente", () => { tom(988, 0.05, "square", 0.035); tom(1319, 0.07, "square", 0.03, 0.05); }],   // o toque num agente
     robo: ["ambiente", () => { tom(1200, 0.08, "sine", 0.05); tom(1600, 0.1, "sine", 0.05, 0.1); }],
     aplauso: ["conversa", () => { let t = 0; for (let i = 0; i < 5 + Math.floor(Math.random() * 4); i++) { estalo(1600, 0.12, 0.03, "bandpass", t, 0.8, 0.002); t += vari(0.13, 0.25); } }],   // palmas curtas
     // brincadeiras (vida.js) e objetos clicáveis (brincar.js): curtos e baixos, cada um na sua categoria

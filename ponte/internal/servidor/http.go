@@ -23,6 +23,7 @@ import (
 	"firmopolis/ponte/internal/fontes/codex"
 	"firmopolis/ponte/internal/fontes/minimax"
 	"firmopolis/ponte/internal/fontes/opencode"
+	"firmopolis/ponte/internal/fontes/tucano"
 	"firmopolis/ponte/internal/historico"
 	"firmopolis/ponte/internal/maestri"
 	"firmopolis/ponte/internal/mundo"
@@ -77,6 +78,12 @@ type Opcoes struct {
 	// Maestri acha o `maestri` que digita a resposta de uma pergunta (respostas.go). nil:
 	// maestri.AcharCLI; os testes trocam.
 	Maestri func() (maestri.CLI, bool)
+	// Tucano dá o tucano.json (relido pelo leitor: o setup não pede reiniciar). nil: desligado.
+	// TucanoPasso, TucanoEquipe e TucanoFora: zero vale o padrão do leitor; os testes trocam.
+	Tucano       func() (tucano.Config, bool)
+	TucanoPasso  time.Duration
+	TucanoEquipe time.Duration
+	TucanoFora   time.Duration
 }
 
 // normalizadores liga cada rota de /evento ao normalizador do provedor.
@@ -126,6 +133,7 @@ type Servidor struct {
 	terminais  []mundo.MetaTerminal    // os terminais do Maestri, de todos os workspaces (respostas.go)
 	ambiente   clima.Estado            // clima e datas do dia
 	estados    map[string]mundo.Estado // o último estado publicado de cada morador (decisoes.go)
+	tucano     tucano.Resultado        // o Ninho de agora (tucano.go), fora do registro
 
 	aoConsumir func() // testes: simula um processamento lento
 	aoPassar   func() // testes: conta os passos do ticker
@@ -225,6 +233,7 @@ func (s *Servidor) Rodar(ctx context.Context) error {
 	}
 	go s.Consumir(ctx)
 	go s.op.Clima.Rodar(ctx, s.definirAmbiente)
+	go s.lerTucano(ctx)
 	if s.op.Espelho != nil {
 		go s.espelhar(ctx)
 		go s.decisoesRemotas(ctx)

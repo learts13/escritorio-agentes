@@ -40,6 +40,15 @@ class Validacao(unittest.TestCase):
         self.assertNotIn("alvo", json.dumps(v))
         self.assertEqual(v["dia"][0]["ferramenta"], "Edit")
 
+    def test_tucaninho_passa_e_provedor_desconhecido_nao(self):
+        v = pe.validar(corpo(v=2, moradores=[morador(1, provedor="tucano", workspace_id="tucano", band_id="tucano:setor:a", estado="esperando_permissao"),
+                                             morador(2, provedor="Tucano"), morador(3, provedor="tucano2")],
+                             workspaces=[{"id": "tucano", "nome": "Ninho", "projeto": "", "bands": [{"id": "tucano:setor:a", "nome": "Setor de Ana"}]}]))
+        self.assertEqual([m["provedor"] for m in v["moradores"]], ["tucano", "", ""])
+        self.assertEqual(v["moradores"][0]["band_id"], "tucano:setor:a")
+        self.assertEqual(v["workspaces"], [{"id": "tucano", "nome": "Ninho", "bands": [{"id": "tucano:setor:a", "nome": "Setor de Ana"}]}])
+        self.assertEqual(v["pendentes"], [], "o tucaninho nunca traz pedido")
+
     def test_tetos(self):
         v = pe.validar(corpo(moradores=[morador(i) for i in range(60)],
                              workspaces=[{"id": f"w{i}", "nome": "W", "bands": [{"id": f"b{j}"} for j in range(40)]} for i in range(40)],

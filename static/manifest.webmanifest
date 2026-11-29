@@ -1,19 +1,62 @@
 {
+  "id": "./",
   "name": "Firmópolis",
   "short_name": "Firmópolis",
   "description": "A firma dos seus agentes, ao vivo, em pixel art.",
   "lang": "pt-BR",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0f0f0e",
   "theme_color": "#0f0f0e",
+  "categories": [
+    "productivity",
+    "business"
+  ],
   "icons": [
-    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-mascara-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "captura-estreita.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "O prédio da firma no celular, com os agentes trabalhando"
+    },
+    {
+      "src": "captura-larga.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "O escritório em pixel art com os agentes ao vivo"
+    }
   ],
   "shortcuts": [
-    { "name": "Modo TV", "short_name": "TV", "description": "A câmera passeia sozinha e corre para as novidades", "url": "./?tv=1" }
+    {
+      "name": "Modo TV",
+      "short_name": "TV",
+      "description": "A câmera passeia sozinha e corre para as novidades",
+      "url": "./?tv=1"
+    }
   ]
 }

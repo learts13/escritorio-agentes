@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- as mesmas do manifest.webmanifest (theme_color e background_color) -->
+    <color name="fundo">#0F0F0E</color>
+    <color name="marca">#F5B83D</color>
+</resources>

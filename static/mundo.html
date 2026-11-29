@@ -5,20 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/icone-192.png">
   <title>Mundo dos escritórios</title>
-  <link rel="stylesheet" href="/visita.css?v=33">
+  <link rel="stylesheet" href="/visita.css?v=49">
 </head>
 <body class="pagina-mundo">
   <main class="mundo">
-    <section class="mundo-painel">
-      <p class="marca">Firmópolis</p>
-      <h1>Mundo dos escritórios</h1>
-      <p>A Terra em pixel art, com a noite de agora. Clique no Brasil para descer ao mapa, com o tempo de agora em cada capital e aviões entre elas, ou num ponto dourado para visitar uma cidade de outro país; escolha uma cidade para vê-la de cima, com o marco, a praça, as ruas, os carros, os ônibus, as bicicletas e gente andando nas calçadas (de perto, as cidades médias também abrem); aproxime para ver as placas das ruas e toque numa construção para saber o nome; nas datas festivas, ela aparece enfeitada. Na cidade do escritório, o chalé com a placa desce ao bairro, e a porta dele leva à recepção.</p>
-      <p class="mundo-teclas">Teclado: Tab passa pelo Brasil, pelas cidades e pelas construções, Enter escolhe, + e − aproximam, as setas giram o globo ou movem o mapa e Esc volta um nível.</p>
-      <p id="mundo-estado" role="status">Carregando o mapa…</p>
-      <button id="entrar" type="button">Entrar na recepção</button>
-    </section>
+    <!-- o mapa vem primeiro no documento: no celular ele ocupa a primeira dobra e a ordem de foco acompanha a tela -->
     <div class="mundo-palco">
+      <!-- a vista atual e o tempo junto da cena, sem repetir a ajuda longa do painel -->
+      <div class="mundo-cena-topo">
+        <p id="mundo-vista" class="mundo-vista">Globo</p>
+        <p id="mundo-cena" class="mundo-cena">Carregando…</p>
+      </div>
       <canvas id="mundo" width="320" height="180" role="img" aria-label="Globo terrestre em pixel art girando, com a noite de agora, as luzes das cidades do Brasil, nuvens e a lua"></canvas>
       <div id="mundo-alvos" class="mundo-alvos"></div>
       <p id="mundo-dica" class="mundo-dica" hidden></p>
@@ -28,23 +27,39 @@
         <button id="mundo-menos" type="button" aria-label="Afastar">−</button>
       </div>
     </div>
+    <section class="mundo-painel">
+      <p class="marca">Firmópolis</p>
+      <h1>Mundo dos escritórios</h1>
+      <p id="mundo-estado" role="status">Carregando o mapa…</p>
+      <p id="mundo-texto-bairro" hidden>A porta iluminada leva à recepção.</p>
+      <button id="entrar" type="button">Entrar na recepção</button>
+      <p class="mundo-mais"><a href="/">Meu escritório</a></p>
+      <!-- a ajuda vem depois da ação principal e começa recolhida em "Como explorar" (no computador e no celular) -->
+      <details id="mundo-ajuda" class="mundo-ajuda">
+        <summary>Como explorar</summary>
+        <p id="mundo-texto">A Terra em pixel art, com a noite de agora. Clique no Brasil para descer ao mapa, com o tempo de agora em cada capital e aviões entre elas, ou num ponto dourado para visitar uma cidade de outro país; escolha uma cidade para vê-la de cima, com o marco, a praça, as ruas, os carros, os ônibus, as bicicletas e gente andando nas calçadas (de perto, as cidades médias também abrem); aproxime para ver as placas das ruas e toque numa construção para saber o nome; nas datas festivas, ela aparece enfeitada. Na cidade do escritório, selecione o imóvel com a placa para descer ao bairro. No bairro, a porta do chalé leva à recepção.</p>
+        <p class="mundo-teclas">Teclado: Tab passa pelo Brasil, pelas cidades e pelas construções, Enter escolhe, + e − aproximam, as setas giram o globo ou movem o mapa e Esc volta um nível.</p>
+      </details>
+    </section>
   </main>
-  <script src="/som.js?v=33"></script>
-  <script src="/ceu.js?v=33"></script>
-  <script src="/clima.js?v=33"></script>
-  <script src="/festas.js?v=33"></script>
-  <script src="/sprites.js?v=33"></script>
-  <script src="/mundo_bairro.js?v=33"></script>
-  <script src="/mundo_mapa_arte.js?v=33"></script>
-  <script src="/mundo_mapa_perto.js?v=33"></script>
-  <script src="/mundo_mapa.js?v=33"></script>
-  <script src="/mundo_globo.js?v=33"></script>
-  <script src="/avatar.js?v=33"></script>
-  <script src="/mundo_cidade_planta.js?v=33"></script>
-  <script src="/mundo_festa.js?v=33"></script>
-  <script src="/mundo_cidade_chao.js?v=33"></script>
-  <script src="/mundo_cidade_letreiro.js?v=33"></script>
-  <script src="/mundo_cidade.js?v=33"></script>
-  <script src="/mundo.js?v=33"></script>
+  <script src="/som.js?v=49"></script>
+  <script src="/ceu.js?v=49"></script>
+  <script src="/clima.js?v=49"></script>
+  <script src="/festas.js?v=49"></script>
+  <script src="/sprites.js?v=49"></script>
+  <script src="/regiao.js?v=49"></script>
+  <script src="/mundo_bairro.js?v=49"></script>
+  <script src="/mundo_mapa_arte.js?v=49"></script>
+  <script src="/mundo_mapa_perto.js?v=49"></script>
+  <script src="/mundo_mapa.js?v=49"></script>
+  <script src="/mundo_globo.js?v=49"></script>
+  <script src="/avatar.js?v=49"></script>
+  <script src="/mundo_cidade_cenas.js?v=49"></script>
+  <script src="/mundo_cidade_planta.js?v=49"></script>
+  <script src="/mundo_festa.js?v=49"></script>
+  <script src="/mundo_cidade_chao.js?v=49"></script>
+  <script src="/mundo_cidade_letreiro.js?v=49"></script>
+  <script src="/mundo_cidade.js?v=49"></script>
+  <script src="/mundo.js?v=49"></script>
 </body>
 </html>
