@@ -62,6 +62,15 @@ class ContasUnidade(unittest.TestCase):
         token, _ = self.a.convidar(nome, list(andares))
         return self.a.aceitar_convite(token, usuario, SENHA, nome, AVATAR)
 
+    def test_login_com_cookie_anterior_revoga_a_sessao_substituida(self):
+        self.criar_dono()
+        antigo = self.a.entrar("dono", "senha-bem-grande")
+        outro = self.conta("membro")
+        novo = self.a.entrar("membro", SENHA, anterior=antigo)
+        self.assertIsNone(self.a.sessao(antigo))
+        self.assertEqual(self.a.sessao(novo), "membro")
+        self.assertEqual(self.a.sessao(outro), "membro")
+
     def test_t1_retrocompativel_sem_andares_sobe_como_admin_e_mantem_sessao(self):
         pasta_legado = tempfile.mkdtemp(prefix="legado-")
         self.addCleanup(shutil.rmtree, pasta_legado, ignore_errors=True)

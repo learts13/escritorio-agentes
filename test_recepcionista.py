@@ -73,6 +73,10 @@ class AcessoFalso:
     def sessao(self, token):
         return 'equipe' if token == 'admin-teste' else None
 
+    def sessao_ativa(self, token, geracao=None):
+        return self.sessao(token), "legada"
+
+
 
 class Rota(unittest.TestCase):
     def setUp(self):

@@ -161,6 +161,7 @@ func rodar(porta int, demo bool) error {
 		}
 		op.Clima = clima.NovaFonte(cfg, config)
 		op.Tucano = func() (tucano.Config, bool) { return tucano.LerConfig(config) }
+		op.TucanoRele = func() (servidor.ConfigTucanoRele, bool) { return servidor.LerTucanoRele(config) }
 		if c, ok := tucano.LerConfig(config); ok {
 			log.Printf("tucano: ligado em %s (ponte setup --sem-tucano desliga)", c.URL) // nunca a chave
 		}

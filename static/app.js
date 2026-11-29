@@ -165,7 +165,7 @@ function montar(agentes) {
   Efeitos.iniciar(predio, atlas, config, logoImg);
   cam.ajustada = false;
   enquadradoInicial = false;
-  fecharFicha();
+  if (!fichaTucanoAtual || fichaTucanoAtual.id !== fichaTerm || fichaTucanoAtual.andar !== Andar.atual) fecharFicha();
   fecharResumoSala(false);
   ajustarEscala();
   montarSalas();
@@ -1636,7 +1636,7 @@ function posicionarRecepcao() {
 const ESPERA_TERM = { aprovacao: "pede aprovação", pergunta: "tem uma pergunta", erro: "parou com um erro" };
 const terminaisDaPonte = () => (window.Ponte && window.Sprites ? Ponte.terminais() : []);
 const situacaoTerminal = d => (d.estado === "ocupado" ? "trab" : Object.hasOwn(ESPERA_TERM, d.estado) ? "esp" : "livres");
-const ehTucano = d => d.provedor === "Tucano";   // agente do Tucano (ponte.js): responde-se lá, não num terminal
+const ehTucano = d => d.provedor === "Tucano";
 const acaoEspera = d => (ehTucano(d) && d.estado === "erro" ? "erro" : "esperar");   // o sprite do tucaninho tem a pose do erro
 function miniTerminal(d, espera) {
   const cv = document.createElement("canvas"); cv.width = cv.height = 44; cv.className = "mini"; cv.setAttribute("aria-hidden", "true");
@@ -1805,6 +1805,7 @@ function abrirFicha(b, foco) {
   // aberta por um item da recepção: no celular ela vira folha de 40dvh; as outras origens seguem como sempre
   const daRecepcao = !!(window.Recepcao && Recepcao.consumirFichaDaRecepcao());
   $("ficha").classList.toggle("ficha-recepc", daRecepcao);
+  fecharFichaTucano();
   selecionado = b.id; assinaturaFicha = ""; fichaTerm = null;
   if (!amizades || amizades.id !== b.id) amizades = null;
   if (socialLigada() && !Brincar.demo) carregarAmizades(b.id);
@@ -1813,6 +1814,7 @@ function abrirFicha(b, foco) {
   if (foco) $("ficha").focus({ preventScroll: true });
 }
 function fecharFicha() {
+  fecharFichaTucano();
   const estava = !$("ficha").hidden || !$("conversa").hidden;
   const daRecepcao = $("ficha").classList.contains("ficha-recepc");
   fecharConversa(false);
@@ -1891,7 +1893,7 @@ function marcarRolavel() {
 $("ficha").addEventListener("scroll", marcarRolavel, { passive: true });
 
 // ---------- cartão do terminal (ponte.js e vida.js): no mesmo #ficha, com o estado, o que faz, as necessidades, as amizades
-// e o dia. Só leitura: responder é no próprio terminal. Os dados da ponte vão só por textContent
+// e o dia. As respostas de tucaninhos usam o relé. Os dados da ponte vão só por textContent.
 const CLASSE_TERM = { ocupado: "trabalhando", aprovacao: "aprovacao", erro: "aprovacao", pergunta: "pergunta", livre: "livre" };
 const TEXTO_TERM = { ocupado: "Trabalhando", aprovacao: "Pede aprovação", erro: "Parou com um erro", pergunta: "Tem uma pergunta", livre: "Livre" };
 const NECS_TERM = [["cafe", "Café"], ["social", "Conversa"], ["diversao", "Diversão"], ["fome", "Fome"], ["bexiga", "Banheiro"]];
@@ -1907,6 +1909,189 @@ function abrirFichaTerminal(id) {
   $("ficha").hidden = false; $("cartao-agente").hidden = true;
   $("ficha").focus({ preventScroll: true });   // o teclado segue no cartão (Esc fecha)
 }
+const RETORNO_TUCANO = Object.freeze({
+  fila: "Na fila para enviar…",
+  preparando: "Conferindo a conversa privada…",
+  despachando: "Enviando ao Tucano…",
+  enviado: "Enviada ao Tucano",
+  recusado: "A resposta foi recusada. Abra o Tucano para conferir a pergunta.",
+  expirado: "O pedido expirou. Abra o Tucano para conferir a pergunta.",
+  indeterminado: "O envio ficou sem confirmação. Confira a conversa privada no Tucano antes de responder de novo."
+});
+const TUCANO_EM_CURSO = new Set(["fila", "preparando", "despachando"]);
+let fichaTucanoAtual = null;
+
+function textoTucano(valor) {
+  if (/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(valor)) return "";
+  const texto = valor.normalize("NFC").replace(/^\p{Zs}+|\p{Zs}+$/gu, "");
+  return !texto.startsWith("/") && [...texto].length <= 1000 && new TextEncoder().encode(texto).length <= 4000 ? texto : "";
+}
+
+function linkTucano(valor) {
+  if (typeof valor !== "string" || !valor.startsWith("https://") || /[\\?#%\s]/.test(valor)) return "";
+  try {
+    const u = new URL(valor);
+    if (u.hostname && !u.username && !u.password && !/^\/(mcp|rpc)(\/|$)/i.test(u.pathname)) return u.href;
+  } catch {}
+  return "";
+}
+
+function fecharFichaTucano() {
+  if (!fichaTucanoAtual) return;
+  fichaTucanoAtual.parar();
+  fichaTucanoAtual = null;
+}
+
+function fichaTucano(dado) {
+  if (fichaTucanoAtual?.id === dado.id && fichaTucanoAtual.andar === Andar.atual) {
+    fichaTucanoAtual.atualizar(dado);
+    return fichaTucanoAtual.caixa;
+  }
+  fecharFichaTucano();
+  const id = dado.id, andar = Andar.atual, controle = new AbortController();
+  let d = dado, csrf = "", url = "", pode = false, ocupado = false, terminou = false, formAberto = false;
+  const caixa = elem("section", "tucano-resposta");
+  caixa.setAttribute("aria-label", "Conversa no Tucano");
+  const acao = elem("a", "botao fantasma"), ajuda = elem("p", "term-ajuda");
+  acao.target = "_blank";
+  acao.rel = "noopener noreferrer";
+  const abrir = elem("button", "botao", "Responder na conversa privada");
+  abrir.type = "button";
+  abrir.setAttribute("aria-controls", "tucano-responder-form");
+  abrir.setAttribute("aria-expanded", "false");
+  const form = elem("form", "tucano-form");
+  form.id = "tucano-responder-form";
+  const legenda = elem("label", null, `Resposta para ${d.nome}`);
+  legenda.htmlFor = "tucano-texto";
+  const remetente = elem("p", "term-ajuda", "A mensagem sai pela sua conta no Tucano.");
+  const limite = elem("p", "term-ajuda", "Uma linha, até 1.000 caracteres.");
+  limite.id = "tucano-limite";
+  const campo = elem("input");
+  campo.id = legenda.htmlFor;
+  campo.type = "text";
+  campo.required = true;
+  campo.autocomplete = "off";
+  campo.setAttribute("aria-describedby", limite.id);
+  const enviar = elem("button", "botao", "Enviar ao Tucano");
+  enviar.type = "submit";
+  const retorno = elem("p", "tucano-retorno");
+  retorno.tabIndex = -1;
+  retorno.setAttribute("role", "status");
+  retorno.setAttribute("aria-atomic", "true");
+  form.append(legenda, remetente, campo, limite, enviar);
+  caixa.append(abrir, form, retorno, acao, ajuda);
+
+  function atualizar(novo) {
+    d = novo;
+    legenda.textContent = `Resposta para ${d.nome}`;
+    const aprovacao = d.estado === "aprovacao";
+    const oferta = pode && d.estado === "pergunta" && !terminou;
+    const editavel = oferta && !ocupado;
+    if (aprovacao || (d.estado !== "pergunta" && !ocupado)) {
+      campo.value = "";
+      formAberto = false;
+    }
+    abrir.hidden = !oferta || formAberto || ocupado;
+    abrir.setAttribute("aria-expanded", String(formAberto && oferta));
+    form.hidden = !formAberto || !oferta || ocupado;
+    campo.disabled = enviar.disabled = !editavel;
+    acao.hidden = !url || oferta || ocupado;
+    if (url) acao.href = url;
+    else acao.removeAttribute("href");
+    acao.textContent = aprovacao ? "Aprovar no Tucano" : "Abrir no Tucano";
+    ajuda.hidden = !!url || oferta || ocupado || terminou;
+    ajuda.textContent = aprovacao ? "Abra o Tucano para aprovar." : "Abra o Tucano para acompanhar a conversa.";
+  }
+
+  const api = (sufixo = "") => Andar.com("/api/ponte/tucano" + sufixo, andar);
+  const opcoes = { cache: "no-store", credentials: "same-origin", signal: controle.signal };
+  let timer, consulta;
+  async function conferir() {
+    try {
+      const r = await fetch(api("?agente_id=" + encodeURIComponent(id)), opcoes);
+      const info = r.ok ? await r.json() : null;
+      pode = !!info?.pode_responder;
+      csrf = typeof info?.csrf === "string" ? info.csrf : "";
+      url = linkTucano(info?.url_tucano);
+    } catch {
+      pode = false;
+    }
+    if (controle.signal.aborted) return;
+    atualizar(d);
+    timer = setTimeout(conferir, 4000);
+  }
+
+  function mostrar(estado) {
+    if (retorno.textContent !== RETORNO_TUCANO[estado]) retorno.textContent = RETORNO_TUCANO[estado];
+    ocupado = TUCANO_EM_CURSO.has(estado);
+    terminou = !ocupado;
+    atualizar(d);
+  }
+
+  async function acompanhar(pedido, ate) {
+    if (controle.signal.aborted) return;
+    try {
+      const r = await fetch(api("/resultado?pedido_id=" + encodeURIComponent(pedido)), opcoes);
+      const info = r.ok ? await r.json() : null;
+      if (controle.signal.aborted) return;
+      if (info?.pedido_id === pedido && Object.hasOwn(RETORNO_TUCANO, info.estado)) {
+        mostrar(info.estado);
+        if (!ocupado) return;
+      }
+      if (r.status === 401 || r.status === 403 || r.status === 423) {
+        mostrar("indeterminado");
+        return;
+      }
+    } catch {}
+    if (controle.signal.aborted) return;
+    if (Date.now() >= ate) mostrar("indeterminado");
+    else consulta = setTimeout(() => acompanhar(pedido, ate), 1500);
+  }
+
+  abrir.addEventListener("click", () => {
+    formAberto = true;
+    atualizar(d);
+    campo.focus();
+    marcarRolavel();
+  });
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    if (ocupado || terminou || !pode || d.estado !== "pergunta" || !csrf) return;
+    const texto = textoTucano(campo.value);
+    if (!texto) {
+      retorno.textContent = "Digite uma linha de até 1.000 caracteres, sem comandos ou caracteres invisíveis.";
+      campo.focus();
+      return;
+    }
+    const pedido = crypto.randomUUID(), ate = Date.now() + 55000;
+    campo.value = "";
+    mostrar("fila");
+    retorno.focus({ preventScroll: true });
+    try {
+      const r = await fetch(api("/responder"), { ...opcoes, method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ pedido_id: pedido, agente_id: id, texto }) });
+      if (controle.signal.aborted) return;
+      if ([400, 401, 403, 404, 409, 413, 415, 423, 429, 503].includes(r.status)) {
+        mostrar("recusado");
+        if (r.status === 429) retorno.textContent = "Limite de envios atingido. Aguarde ou abra o Tucano.";
+        return;
+      }
+    } catch {} // Em falha de transporte, só consultar o UUID. Nunca repetir o POST.
+    acompanhar(pedido, ate);
+  });
+
+  fichaTucanoAtual = { id, andar, caixa, atualizar, parar() {
+    campo.value = "";
+    controle.abort();
+    clearTimeout(timer);
+    clearTimeout(consulta);
+  } };
+  atualizar(d);
+  conferir();
+  return caixa;
+}
+
 function renderFichaTerminal() {
   const f = $("ficha"), d = terminaisDaPonte().find(x => x.id === fichaTerm), sid = "terminal:" + fichaTerm;
   if (!d) { fecharFicha(); return; }   // o terminal fechou ou a ponte caiu
@@ -1956,9 +2141,12 @@ function renderFichaTerminal() {
   const fe = elem("button", "botao fantasma", "Fechar"); fe.type = "button";
   fe.addEventListener("click", () => { const veio = $("ficha").classList.contains("ficha-recepc"); fecharFicha(); if (veio && !$("recepc").hidden) $("recepc").focus({ preventScroll: true }); else focoNoMapa(); });
   acoes.append(seg, fe);
-  const decisao = blocoDecisao(d, false);
-  f.replaceChildren(topo, dl, decisao || elem("p", "term-ajuda", ehTucano(d) ? "Abra o Tucano para responder ou aprovar." : "Responder é no próprio terminal."), acoes,
-    ...(detalhe && detalhe.childNodes.length ? [detalhe] : []));   // decisão e ações junto do resumo; o resto depois
+  if (!ehTucano(d)) fecharFichaTucano();
+  const decisao = ehTucano(d) ? fichaTucano(d) : blocoDecisao(d, false);
+  const focoTucano = ehTucano(d) && decisao.contains(document.activeElement) ? document.activeElement : null;
+  f.replaceChildren(topo, dl, decisao || elem("p", "term-ajuda", "Responder é no próprio terminal."), acoes,
+    ...(detalhe && detalhe.childNodes.length ? [detalhe] : []));
+  if (focoTucano) focoTucano.focus({ preventScroll: true });   // decisão e ações junto do resumo; o resto depois
   requestAnimationFrame(marcarRolavel);
 }
 
@@ -3720,6 +3908,12 @@ sincronizarFiltros();
 // a abertura do Firmópolis (abertura.js): uma vez por sessão, por cima do carregamento; a TV liga direto
 if (window.Abertura && new URLSearchParams(location.search).get("tv") !== "1") Abertura.tocar();
 iniciar().catch(() => { falhou = true; mostrarConexao(); atualizarEstados(); setTimeout(() => location.reload(), 10000); });
+window.addEventListener("acesso:descartar", () => {
+  rascunhos.clear();
+  fecharFicha();
+  fecharConvPagina();
+  window.ChatSala?.fechar(false);
+});
 async function abrirAviso(a) {
   if (!a) return;
   if (a.andar !== Andar.atual) await trocarAndar(a.andar);
@@ -3731,7 +3925,8 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   // toque no aviso com esta aba aberta: o sw.js foca a aba e manda ir ao agente, ou (aviso pessoal: menção, DM, aceno,
   // porta) o andar e o canal: troca para o andar e abre o canal no painel (chat_sala.js)
-  navigator.serviceWorker.addEventListener("message", ev => {
+  navigator.serviceWorker.addEventListener("message", async ev => {
+    if (window.AcessoSessao && !await AcessoSessao.revalidar()) return;
     const d = ev.data;
     if (d && d.tipo === "reuniao" && Andar.valido(d.andar) && Number.isSafeInteger(d.reuniao) && d.reuniao > 0) abrirReuniao(d.andar, d.reuniao);
     else if (ev.data && ev.data.tipo === "agente" && typeof ev.data.agente === "string") irAoAgente(ev.data.agente);

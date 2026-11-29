@@ -671,6 +671,7 @@ const ChatSala = (() => {
     }
     // o anexo sobe por XHR (o fetch não conta o progresso do envio); o tipo quem decide é o servidor, pelos bytes
     function anexar(arquivo) {
+      if (window.AcessoSessao && !window.AcessoSessao.paginaAtiva()) return;
       const problema = conferirArquivo(arquivo);
       if (problema) { mostrarAviso(problema); ui.arquivo.value = ""; return; }
       const canal = s.vista, texto = limpar(ui.campo.value), x = new XMLHttpRequest();
@@ -684,6 +685,7 @@ const ChatSala = (() => {
       x.onload = () => {
         fim();
         let d = null; try { d = JSON.parse(x.responseText); } catch (e) { d = null; }
+        if (x.status === 423 && window.AcessoSessao) { window.AcessoSessao.revalidar(); return; }
         if (x.status === 401) { location.href = "/entrar"; return; }
         if (x.status < 200 || x.status >= 300) { mostrarAviso(d && typeof d.mensagem === "string" ? d.mensagem : `O arquivo não foi (HTTP ${x.status}).`); return; }
         if (texto) ui.campo.value = "";
@@ -825,6 +827,7 @@ const ChatSala = (() => {
     ui.anexar.addEventListener("click", () => ui.arquivo.click());
     ui.arquivo.addEventListener("change", () => { if (ui.arquivo.files && ui.arquivo.files[0]) anexar(ui.arquivo.files[0]); });
     ui.cancelar.addEventListener("click", () => { if (s.envio) s.envio.abort(); });
+    window.AcessoSessao && window.addEventListener("acesso:suspender", () => s.envio?.abort());
     ui.lista.addEventListener("click", e => {
       const b = e.target.closest("button"), li = b && b.closest("li");
       if (!b || !li) return;

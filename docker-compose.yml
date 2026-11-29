@@ -21,6 +21,9 @@ services:
       # admin do prédio gera a chave na tela (Personalizar > Ponte local). ANDAR: no modo saguão, o id do andar que vê.
       ESCRITORIO_PONTE_CHAVE: ${ESCRITORIO_PONTE_CHAVE:-}
       ESCRITORIO_PONTE_ANDAR: ${ESCRITORIO_PONTE_ANDAR:-}
+      ESCRITORIO_TUCANO_OPERADOR: ${ESCRITORIO_TUCANO_OPERADOR:-}
+      ESCRITORIO_TUCANO_RELE_CHAVE: ${ESCRITORIO_TUCANO_RELE_CHAVE:-}
+      ESCRITORIO_TUCANO_WEB_URL: ${ESCRITORIO_TUCANO_WEB_URL:-}
     volumes:
       - dados:/dados   # token, usuários e sessões: backup cifrado, nunca público
     read_only: true

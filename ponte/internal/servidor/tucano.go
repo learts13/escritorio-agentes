@@ -10,7 +10,7 @@ import (
 
 // Os tucaninhos não passam pelo registro (não têm processo, sessão nem terminal): o leitor
 // entrega o conjunto inteiro, e aqui ele vira as mesmas mensagens dos outros moradores. Eles
-// nunca viram pedido pendente: a ponte só lê o Tucano, e AceitaTexto é sempre falso.
+// nunca viram pedido de terminal. As respostas privadas têm um relé próprio.
 
 func init() { tucano.Versao = Versao }
 

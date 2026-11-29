@@ -6,6 +6,25 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## Unreleased
 
+## 2.5.0 · 2026-11-29 · Little toucan replies and session lock
+
+Release [`v2.5.0`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.5.0). Commits: [`v2.4.0...v2.5.0`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.4.0...v2.5.0).
+
+### Added
+- **Reply to little toucans:** enable optional replies with a **Falar** (Talk) key from Tucano to answer their questions in the private conversation from Firmópolis. **Aprovar no Tucano** (Approve in Tucano) opens Tucano for approval.
+- **Session lock:** in **Customize → Access**, register the device and choose **Immediately**, **1**, **5**, **15** or **30 minutes**. Unlock with the device's fingerprint, face or PIN, or your Firmópolis password.
+- **Provider guide:** [docs/provedores.md](./docs/provedores.md) explains how to add agent sources to the bridge and how optional Tucano replies work.
+
+### Changed
+- **Website:** little toucans now appear on the streets and in **Quem mora aqui** (Meet the residents). **Fale com a gente** (Get in touch) brings the contact channels together. MausBot and OpenBot are coming soon.
+- **Android app 1.1.0:** adaptive icon and a new opening screen with all four Firmópolis families: little critters, terminals, toucans and people.
+
+### Fixed
+- A session that locks or ends during password confirmation receives the corresponding access response without logging a rejected password.
+
+### Thanks
+- Thanks to **agentes.chat**, **Maestri** and **Tucano** for the tools we use every day.
+
 ## 2.4.0 · 2026-11-28 · Festivals around the world and the little toucans
 
 Release [`v2.4.0`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.4.0). Commits: [`v2.3.0...v2.4.0`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.3.0...v2.4.0).

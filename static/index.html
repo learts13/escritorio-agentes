@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="acesso-coberto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,12 +14,18 @@
   <meta name="theme-color" content="#0f0f0e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="estilo.css?v=150">
-  <link rel="stylesheet" href="chat_sala.css?v=150">
-  <link rel="stylesheet" href="reunioes.css?v=150">
-  <link rel="stylesheet" href="linha_tempo.css?v=150">
+  <link rel="stylesheet" href="estilo.css?v=153">
+  <link rel="stylesheet" href="chat_sala.css?v=153">
+  <link rel="stylesheet" href="reunioes.css?v=153">
+  <link rel="stylesheet" href="linha_tempo.css?v=153">
+  <link rel="stylesheet" href="/acesso.css?v=153">
+  <script src="/acesso.js?v=153"></script>
 </head>
 <body>
+  <section id="acesso-cobertura" aria-label="Proteção da sessão">
+    <p id="acesso-cobertura-status" role="status">Conferindo a sessão…</p>
+    <button id="acesso-cobertura-tentar" type="button">Tentar novamente</button>
+  </section>
   <a class="pular" href="#principal">Ir para o conteúdo</a>
   <a id="pular-greve" class="pular so-admin" href="#aviso-greve" hidden>Ir para a greve (atender o pedido)</a>
   <!-- barra de 52 px: só no celular e com o menu recolhido (menu, nome da empresa e ações) -->
@@ -304,6 +310,60 @@
       </section>
       <section id="v-personalizar" class="visao" hidden>
         <div class="cabeca cabeca-pers"><div><h1>Personalizar</h1><p class="resumo so-admin">A marca, o clima, as datas e os times do seu escritório. Vale para todo mundo que abre este endereço.</p><p class="resumo so-membro">O seu perfil: o nome e o boneco que o time vê.</p></div><button id="abrir-assistente" class="botao secundario so-admin" type="button">Assistente de instalação</button></div>
+          <section id="a-acesso" class="cartao ajuste acesso-conta" aria-labelledby="t-acesso">
+            <h2 id="t-acesso">Acesso</h2>
+        <form id="form-acesso" class="form-acesso" aria-labelledby="acesso-titulo" hidden>
+          <h3 id="acesso-titulo">Bloqueio da sessão</h3>
+          <p id="acesso-situacao" class="ajuda"></p>
+          <p class="ajuda">O bloqueio vale para todos os aparelhos desta conta. Com ele ativo, os terminais locais aparecem pelo espelho autenticado.</p>
+          <div id="acesso-campos" class="acesso-campos">
+            <div>
+              <label for="acesso-prazo">Bloquear após</label>
+              <select id="acesso-prazo">
+                <option value="0">Ao sair da tela (Imediato)</option>
+                <option value="60">1 minuto</option>
+                <option value="300" selected>5 minutos</option>
+                <option value="900">15 minutos</option>
+                <option value="1800">30 minutos</option>
+              </select>
+            </div>
+            <div id="acesso-rotulo-grupo" hidden>
+              <label for="acesso-rotulo">Nome do dispositivo</label>
+              <input id="acesso-rotulo" type="text" maxlength="40" placeholder="Ex.: meu celular">
+            </div>
+            <div>
+              <label for="acesso-senha">Confirme sua senha</label>
+              <input id="acesso-senha" type="password" maxlength="256" autocomplete="current-password" required>
+            </div>
+          </div>
+          <div id="acesso-acoes" class="acesso-acoes">
+            <button class="botao" id="acesso-cadastrar" type="submit">Cadastrar dispositivo</button>
+            <button class="botao secundario" id="acesso-salvar" type="submit" hidden>Salvar tempo</button>
+            <button class="botao secundario" id="acesso-desativar" type="button" hidden>Desativar bloqueio</button>
+          </div>
+          <p id="acesso-incompativel" class="ajuda" hidden>O cadastro exige um navegador com verificação pelo dispositivo disponível.</p>
+          <ul id="acesso-credenciais" aria-label="Dispositivos cadastrados"></ul>
+          <p id="acesso-retorno" class="acesso-status" role="status" aria-live="polite"></p>
+        </form>
+            <details class="acesso-recuperacao">
+              <summary>Aparelhos e exclusão de conta</summary>
+            <p id="st-ajuda" class="ajuda">Ficou um aparelho com o escritório aberto, ou a senha pode ter vazado? Encerre todas as sessões de uma vez, inclusive esta. Depois é só entrar de novo com o usuário e a senha.</p>
+            <form id="form-sair-todos" class="sair-todos" novalidate>
+              <label for="st-senha">Sua senha</label>
+              <div class="st-linha"><input id="st-senha" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="st-ajuda st-aviso"><button id="st-sair" class="botao secundario" type="submit">Sair de todos os aparelhos</button></div>
+              <p id="st-aviso" class="aviso-form" role="status"></p>
+            </form>
+            <h3 id="t-excluir">Excluir a sua conta</h3>
+            <p id="ex-ajuda" class="ajuda">Apaga de vez o seu login, o seu perfil, as suas sessões e os avisos no celular. Nas conversas, as mensagens que você mandou ficam sem o seu nome (“ex-membro”); reações, leituras e status saem. Nas conversas diretas, as suas mensagens e anexos ficam para a outra pessoa, sem o seu nome, até o prazo de guarda. Não dá para desfazer. Detalhes em <a href="/excluir-conta" target="_blank" rel="noopener">excluir conta</a> e na <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</p>
+            <form id="form-excluir" class="sair-todos" novalidate aria-labelledby="t-excluir">
+              <label for="ex-senha">Sua senha</label>
+              <input id="ex-senha" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="ex-ajuda ex-aviso">
+              <label for="ex-confirmar">Para confirmar, digite EXCLUIR</label>
+              <div class="st-linha"><input id="ex-confirmar" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required aria-describedby="ex-aviso"><button id="ex-excluir" class="botao perigo" type="submit">Excluir minha conta</button></div>
+              <p id="ex-aviso" class="aviso-form" role="status"></p>
+            </form>
+            </details>
+          </section>
         <div class="personalizar so-admin">
           <form id="form-marca" class="cartao form-marca">
             <fieldset>
@@ -579,24 +639,6 @@
               <div class="acoes"><button id="pt-esp-gerar" class="botao secundario" type="button">Gerar chave</button><button id="pt-esp-desligar" class="botao fantasma" type="button" hidden>Desligar o espelho</button></div>
             </div>
           </section>
-          <section id="a-acesso" class="cartao ajuste" aria-labelledby="t-acesso">
-            <h2 id="t-acesso">Acesso</h2>
-            <p id="st-ajuda" class="ajuda">Ficou um aparelho com o escritório aberto, ou a senha pode ter vazado? Encerre todas as sessões de uma vez, inclusive esta. Depois é só entrar de novo com o usuário e a senha.</p>
-            <form id="form-sair-todos" class="sair-todos" novalidate>
-              <label for="st-senha">Sua senha</label>
-              <div class="st-linha"><input id="st-senha" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="st-ajuda st-aviso"><button id="st-sair" class="botao secundario" type="submit">Sair de todos os aparelhos</button></div>
-              <p id="st-aviso" class="aviso-form" role="status"></p>
-            </form>
-            <h3 id="t-excluir">Excluir a sua conta</h3>
-            <p id="ex-ajuda" class="ajuda">Apaga de vez o seu login, o seu perfil, as suas sessões e os avisos no celular. Nas conversas, as mensagens que você mandou ficam sem o seu nome (“ex-membro”); reações, leituras e status saem. Nas conversas diretas, as suas mensagens e anexos ficam para a outra pessoa, sem o seu nome, até o prazo de guarda. Não dá para desfazer. Detalhes em <a href="/excluir-conta" target="_blank" rel="noopener">excluir conta</a> e na <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a>.</p>
-            <form id="form-excluir" class="sair-todos" novalidate aria-labelledby="t-excluir">
-              <label for="ex-senha">Sua senha</label>
-              <input id="ex-senha" type="password" autocomplete="current-password" maxlength="256" required aria-describedby="ex-ajuda ex-aviso">
-              <label for="ex-confirmar">Para confirmar, digite EXCLUIR</label>
-              <div class="st-linha"><input id="ex-confirmar" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required aria-describedby="ex-aviso"><button id="ex-excluir" class="botao perigo" type="submit">Excluir minha conta</button></div>
-              <p id="ex-aviso" class="aviso-form" role="status"></p>
-            </form>
-          </section>
         </div>
       </section>
       <section id="v-jornal" class="visao" hidden>
@@ -854,38 +896,38 @@
       </div>
     </div>
   </dialog>
-  <script src="abertura.js?v=150"></script>
-  <script src="avatar.js?v=150"></script>
-  <script src="regiao.js?v=150"></script>
-  <script src="mapa.js?v=150"></script>
-  <script src="expediente.js?v=150"></script>
-  <script src="vida.js?v=150"></script>
-  <script src="apresentacao.js?v=150"></script>
-  <script src="sprites.js?v=150"></script>
-  <script src="ponte.js?v=150"></script>
-  <script src="zeladoria.js?v=150"></script>
-  <script src="som.js?v=150"></script>
-  <script src="radio.js?v=150"></script>
-  <script src="ceu.js?v=150"></script>
-  <script src="clima.js?v=150"></script>
-  <script src="festas.js?v=150"></script>
-  <script src="simular.js?v=150"></script>
-  <script src="efeitos.js?v=150"></script>
-  <script src="brincar.js?v=150"></script>
-  <script src="tv.js?v=150"></script>
-  <script src="jornal.js?v=150"></script>
-  <script src="novidades.js?v=150"></script>
-  <script src="timelapse.js?v=150"></script>
-  <script src="avisar.js?v=150"></script>
-  <script src="resposta_rapida.js?v=150"></script>
-  <script src="linha_tempo.js?v=150"></script>
-  <script src="reunioes.js?v=150"></script>
-  <script src="times_auto.js?v=150"></script>
-  <script src="recepcao.js?v=150"></script>
-  <script src="app.js?v=150"></script>
-  <script src="personalizar.js?v=150"></script>
-  <script src="ajustes.js?v=150"></script>
-  <script src="assistente.js?v=150"></script>
-  <script src="chat_sala.js?v=150"></script>
+  <script src="abertura.js?v=153"></script>
+  <script src="avatar.js?v=153"></script>
+  <script src="regiao.js?v=153"></script>
+  <script src="mapa.js?v=153"></script>
+  <script src="expediente.js?v=153"></script>
+  <script src="vida.js?v=153"></script>
+  <script src="apresentacao.js?v=153"></script>
+  <script src="sprites.js?v=153"></script>
+  <script src="ponte.js?v=153"></script>
+  <script src="zeladoria.js?v=153"></script>
+  <script src="som.js?v=153"></script>
+  <script src="radio.js?v=153"></script>
+  <script src="ceu.js?v=153"></script>
+  <script src="clima.js?v=153"></script>
+  <script src="festas.js?v=153"></script>
+  <script src="simular.js?v=153"></script>
+  <script src="efeitos.js?v=153"></script>
+  <script src="brincar.js?v=153"></script>
+  <script src="tv.js?v=153"></script>
+  <script src="jornal.js?v=153"></script>
+  <script src="novidades.js?v=153"></script>
+  <script src="timelapse.js?v=153"></script>
+  <script src="avisar.js?v=153"></script>
+  <script src="resposta_rapida.js?v=153"></script>
+  <script src="linha_tempo.js?v=153"></script>
+  <script src="reunioes.js?v=153"></script>
+  <script src="times_auto.js?v=153"></script>
+  <script src="recepcao.js?v=153"></script>
+  <script src="app.js?v=153"></script>
+  <script src="personalizar.js?v=153"></script>
+  <script src="ajustes.js?v=153"></script>
+  <script src="assistente.js?v=153"></script>
+  <script src="chat_sala.js?v=153"></script>
 </body>
 </html>

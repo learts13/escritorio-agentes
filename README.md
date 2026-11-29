@@ -68,7 +68,7 @@ The step-by-step, with the command for each system, is in [Local bridge](#local-
 
 - 🏢 **A building made from your teams:** reception with your logo, one room per team (it grows with the number of agents), corridor, meeting room, lounge, kitchen and bathroom. A new agent gets a desk in the "New" room. There are at most 6 rooms per row: extra teams and the Maestri rooms move to blocks further down, with the project rooms together under a "Projetos" sign.
 - 🖥️ **Terminals on this computer:** with the local bridge, each terminal becomes a little terminal on the map. Busy, it works in the team room (with Maestri, each workspace in use gets its own room automatically). Waiting for you, it goes to the reception with a "!" or "?". Free, it gets coffee and chats in the hallway with another free terminal. The color tells the program and the accessory tells the role (a crown for the Maestro, glasses and a magnifying glass for the Auditor, a hard hat for the Braçal). Terminals on another machine come in through the mirror, with no tunnel (see [Local bridge](#local-bridge-the-terminals-on-this-computer)).
-- 🐦 **Little toucans:** if you use [Tucano](https://tucano.sh), its agents show up on the map as little toucans, in the Ninho room, with the "!" and "?" of whoever waits for you. Read-only, and off until you turn it on with `ponte setup --tucano` (see the [bridge README](./ponte/README.md#7-tucano-os-agentes-de-um-tucano-no-mapa-opcional)).
+- 🐦 **Little toucans:** if you use [Tucano](https://tucano.sh), its agents show up on the map as little toucans, in the Ninho room, with the "!" and "?" of whoever waits for you. Enable reading with `ponte setup --tucano`. If you also [enable replies with a **Falar** (Talk) key](./ponte/README.md#responder-pelo-firmópolis-opcional), you can answer their questions in the private conversation from Firmópolis. **Aprovar no Tucano** (Approve in Tucano) opens Tucano for approval.
 - ✅ **Answer from the office:** permission requests from Claude Code, Codex and OpenCode get **Permitir** (allow) and **Negar** (deny) on the terminal's card, and questions from Maestri and OpenCode terminals get a **Responder** (answer) field, on a phone too (see [Answer from the office](#answer-from-the-office-allow-or-deny-from-anywhere)).
 - 📻 **Office radio:** three stations composed on the fly by the browser, with no audio files, plus an optional internet radio (see [Office radio](#office-radio)).
 - 🧹 **Building staff:** the bathroom gets dirty and closed, the cleaner cleans, the handyman fixes what breaks and the doorman looks after the entrance (see [Building staff](#building-staff)).
@@ -309,9 +309,21 @@ sudo AGENTES_ORG=<organization id> AGENTES_URL=https://agentes.<your-tailnet>.ts
 - **Then:** open the office and use **Connect to agentes.chat**. The authorization opens on your install, and the "Reply" and "Review" buttons lead to it. Without `AGENTES_URL`, everything stays on the cloud, as before.
 - **Check:** `curl -s <AGENTES_URL>/.well-known/oauth-protected-resource/mcp`, run on the office's machine, should print the install's document.
 
+### Session lock
+
+In **Customize → Access**, confirm your password and register this device to enable session locking for your account. Choose **Immediately**, **1**, **5**, **15** or **30 minutes**. Each session has its own timer. With **Immediately**, sending the app to the background locks the session. If the browser crashes or the lock signal is lost, the last lease expires within 15 seconds.
+
+Unlock with your Firmópolis password or use your device's fingerprint, face or PIN verification. Registration requires WebAuthn in a secure context. The server uses the exact hostname of `ESCRITORIO_BASE` as the RP ID and stores the credential's public key and metadata. Identity verification stays on the device. When locking is enabled, terminals appear through the [bridge mirror](#local-bridge-the-terminals-on-this-computer). If you lose the device, sign in with your password on another one, revoke the device under **Access** and use **Sign out of all devices**. Use the device's passkey manager to remove its local copy of the credential.
+
+The Docker image and `instalar.sh` install `webauthn==3.0.1` and the dependencies pinned by hash in `requirements-webauthn.txt`. Without the library, protected sessions still lock and can be recovered with a password. Restarting the process locks existing protected sessions. If you roll back, keep the session guard in place. To roll back to an image that predates the guard, stop the service and move `sessoes.json` to a restricted backup outside the data directory. Keep `usuarios.json`. The older version opens a new session when each person signs in. Keep the old session file outside the data directory when restoring a version with the guard.
+
+#### Session lock acceptance testing
+
+- [ ] On an HTTPS staging instance, register a credential in desktop Chrome, Android Chrome and the TWA on the Galaxy Z Flip 6. For each, verify the registration attestation uses `fmt: "none"` and the server accepts it. Lock the session and test unlocking with the device. On the Z Flip 6, cancel the prompt and test the password as well.
+
 ## Docker and Coolify
 
-The repository ships a `Dockerfile` and a `docker-compose.yml`. There is no published image: Coolify (or you) builds it straight from Git. The image carries only the code and the `static/` folder, with no `pip`, and runs as its own user, with no shell. The `.dockerignore` is an allowlist: even when built from a folder that has `dados/` or `times.json`, the image carries none of it.
+The repository ships a `Dockerfile` and a `docker-compose.yml`. There is no published image: Coolify (or you) builds it straight from Git. The build uses `pip` to install the hash-pinned WebAuthn dependencies. The service runs as its own user with no shell. The `.dockerignore` is an allowlist: even when built from a folder that has `dados/` or `times.json`, the image carries none of it.
 
 **On Coolify:**
 1. Create a resource from the repository, with the **Docker Compose** build pack and the `docker-compose.yml` file.

@@ -951,7 +951,8 @@ class Estaticos(unittest.TestCase):
         # o que a tela de login carrega tem que ser público (sem sessão, o resto vira redirecionamento para /entrar)
         ref = re.compile(r"<(?:script|link|img)\b[^>]*?\b(?:src|href)\s*=\s*[\"']([^\"']+)[\"']", re.I)
         for pagina, publico in (("index.html", False), ("entrar.html", True), ("construir.html", False), ("aviso.html", True),
-                                ("visita.html", True), ("mundo.html", True), ("recepcionista.html", False), ("visitas-admin.html", False)):
+                                ("visita.html", True), ("mundo.html", True), ("recepcionista.html", False), ("visitas-admin.html", False),
+                                ("desbloquear.html", True)):
             with open(os.path.join(e.ESTATICO, pagina), encoding="utf-8") as f:
                 html = f.read()
             if pagina == "entrar.html":
@@ -3082,11 +3083,11 @@ class Docker(unittest.TestCase):
                     [no.module] if isinstance(no, ast.ImportFrom) and no.module else []
                 pendentes += [n for n in nomes if os.path.isfile(os.path.join(raiz, n + ".py"))]
         esperados = {n + ".py" for n in locais}
-        self.assertEqual(esperados, {"escritorio.py", "acesso.py", "andares.py", "presenca.py", "social.py", "planta.py", "ajustes.py", "jornal.py",
+        self.assertEqual(esperados, {"escritorio.py", "acesso.py", "acesso_webauthn.py", "andares.py", "presenca.py", "social.py", "planta.py", "ajustes.py", "jornal.py",
                                  "avisos.py", "vapid.py", "novidades.py", "visitas_sala.py", "conversas_equipe.py",
-                                 "migracao_saguao.py", "anexos.py", "linha.py", "ponte_espelho.py"})
+                                 "migracao_saguao.py", "anexos.py", "linha.py", "ponte_espelho.py", "tucano_respostas.py"})
         self.assertLessEqual(esperados, copiados)
-        self.assertLessEqual(esperados, liberados)
+        self.assertLessEqual(esperados | {"requirements-webauthn.txt"}, liberados)
         with open(os.path.join(raiz, "instalar.sh"), encoding="utf-8") as f:
             linhas = f.read().replace("\\\n", " ").splitlines()   # junta as linhas continuadas com \
         instalados = {p for linha in linhas if linha.startswith("install ") and linha.rstrip().endswith(" /opt/escritorio/")

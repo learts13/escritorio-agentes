@@ -56,7 +56,10 @@ const usoSetup = `uso: ponte setup --plano | --aplicar | --desfazer [--autostart
                nível Ler (Configurações > Harnesses; o padrão é Configurar: troque), vem
                na 1ª linha do --tucano-chave-arquivo. Com --aplicar, a ponte confere o
                nível e grava em tucano.json (só você lê); apague o arquivo da chave.
-  --sem-tucano para de ler o Tucano e apaga o tucano.json
+  --tucano-responder --tucano-talk-chave-arquivo ARQ --tucano-rele-chave-arquivo ARQ
+               habilita respostas em DM com o espelho HTTPS configurado
+  --sem-tucano-responder desliga as respostas, preservando a leitura
+  --sem-tucano desliga toda a integração do Tucano
 
 Para fazer tudo de uma vez (hooks, espelho e teste): ponte conectar URL CHAVE
 `
@@ -87,7 +90,27 @@ func setup(args []string, saida io.Writer) error {
 	enderecoTucano := fs.String("tucano", "", "")
 	arquivoTucano := fs.String("tucano-chave-arquivo", "", "")
 	semTucano := fs.Bool("sem-tucano", false, "")
+	responderTucano := fs.Bool("tucano-responder", false, "")
+	semResponderTucano := fs.Bool("sem-tucano-responder", false, "")
+	arquivoTalk := fs.String("tucano-talk-chave-arquivo", "", "")
+	arquivoRele := fs.String("tucano-rele-chave-arquivo", "", "")
 	err := fs.Parse(args)
+	if err == nil && (*responderTucano || *semResponderTucano || *arquivoTalk != "" || *arquivoRele != "") {
+		outras := false
+		fs.Visit(func(f *flag.Flag) {
+			outras = outras || !slices.Contains([]string{"plano", "aplicar", "tucano-responder", "sem-tucano-responder",
+				"tucano-talk-chave-arquivo", "tucano-rele-chave-arquivo"}, f.Name)
+		})
+		if fs.NArg() != 0 || contar(*plano, *aplicar) != 1 || outras || *responderTucano == *semResponderTucano ||
+			*responderTucano != (*arquivoTalk != "") || *responderTucano != (*arquivoRele != "") {
+			return errors.New(usoSetup)
+		}
+		dir, err := servidor.DirConfig()
+		if err != nil {
+			return err
+		}
+		return setupTucanoResponder(dir, *arquivoTalk, *arquivoRele, *responderTucano, *aplicar, saida)
+	}
 	if err == nil && (*enderecoTucano != "" || *arquivoTucano != "" || *semTucano) {
 		// o Tucano não combina com mais nada: além do --plano ou --aplicar, só as flags dele
 		outras := false

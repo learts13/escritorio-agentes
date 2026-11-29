@@ -47,25 +47,24 @@ class ChangelogReal(unittest.TestCase):
     def test_entradas_titulos_e_secoes(self):
         primeira = self.entradas[0]
         self.assertEqual((primeira["titulo"], primeira["versao"], primeira["data"]),
-                         ("Festas pelo mundo e os tucaninhos", e.VERSAO, "2026-11-28"))   # o changelog do repositório é o desta versão
-        self.assertEqual([s["nome"] for s in primeira["secoes"]], ["Adicionado", "Mudado", "Corrigido"])
-        self.assertEqual([s["nome"] for s in self.entradas[1]["secoes"]], ["Adicionado", "Mudado", "Corrigido", "Segurança"])
-        self.assertEqual([s["nome"] for s in self.entradas[2]["secoes"]], ["Adicionado", "Mudado", "Corrigido", "Segurança"])
-        self.assertEqual([s["nome"] for s in self.entradas[3]["secoes"]], ["Adicionado", "Mudado", "Corrigido", "Segurança"])
-        self.assertEqual([s["nome"] for s in self.entradas[4]["secoes"]], ["Adicionado", "Mudado"])
-        self.assertEqual([s["nome"] for s in self.entradas[5]["secoes"]], ["Adicionado", "Mudado", "Segurança"])
-        self.assertEqual([s["nome"] for s in self.entradas[6]["secoes"]], ["Adicionado", "Mudado", "Corrigido"])
-        self.assertEqual([s["nome"] for s in self.entradas[7]["secoes"]], ["Mudado", "Corrigido"])
-        self.assertEqual([s["nome"] for s in self.entradas[8]["secoes"]], ["Adicionado", "Mudado", "Corrigido", "Segurança"])
-        self.assertEqual([(x["titulo"], x["versao"], x["data"]) for x in self.entradas[1:10]],
-                         [("O escritório mais leve e seguro", "2.3.0", "2026-11-22"),
-                          ("Responder do escritório", "2.2.0", "2026-11-20"), ("A firma ganha vida", "2.1.0", "2026-11-20"),
-                          ("Firmópolis", "2.0.0", "2026-11-20"), ("Escritório da equipe", "1.6.0", "2026-11-16"),
-                          ("Jornal por andar e hora extra", "1.5.2", "2026-11-15"), ("Chat à direita e ajustes", "1.5.1", "2026-11-14"),
-                          ("Andares e equipe", "1.5.0", "2026-11-14"), ("Self-host e mundo maior", "1.4.0", "2026-11-12")])
-        self.assertEqual([s["nome"] for s in self.entradas[9]["secoes"]], ["Adicionado", "Mudado"])
+                         ("Conversas com tucaninhos e bloqueio da sessão", e.VERSAO, "2026-11-29"))
+        secao_padrao = ["Adicionado", "Mudado", "Corrigido"]
+        secao_seguranca = secao_padrao + ["Segurança"]
+        historico = [
+            ("Festas pelo mundo e os tucaninhos", "2.4.0", "2026-11-28", secao_padrao),
+            ("O escritório mais leve e seguro", "2.3.0", "2026-11-22", secao_seguranca),
+            ("Responder do escritório", "2.2.0", "2026-11-20", secao_seguranca),
+            ("A firma ganha vida", "2.1.0", "2026-11-20", secao_seguranca),
+            ("Firmópolis", "2.0.0", "2026-11-20", ["Adicionado", "Mudado"]),
+            ("Escritório da equipe", "1.6.0", "2026-11-16", ["Adicionado", "Mudado", "Segurança"]),
+            ("Jornal por andar e hora extra", "1.5.2", "2026-11-15", secao_padrao),
+            ("Chat à direita e ajustes", "1.5.1", "2026-11-14", ["Mudado", "Corrigido"]),
+            ("Andares e equipe", "1.5.0", "2026-11-14", secao_seguranca),
+        ]
+        self.assertEqual([s["nome"] for s in primeira["secoes"]], secao_padrao + ["Agradecimentos"])
+        self.assertEqual([(ent["titulo"], ent["versao"], ent["data"], [s["nome"] for s in ent["secoes"]])
+                          for ent in self.entradas[1:]], historico)
         # o teto de 10 deixa de fora as entradas mais antigas
-        self.assertEqual(self.entradas[-1]["versao"], "1.4.0")
         self.assertEqual(len(self.entradas), novidades.ENTRADAS_MAX)
         datas = [ent["data"] for ent in self.entradas]
         self.assertEqual(datas, sorted(datas, reverse=True))
@@ -77,13 +76,14 @@ class ChangelogReal(unittest.TestCase):
 
     def test_itens_em_markdown_cru_e_links_so_do_repositorio(self):
         itens = [i for ent in self.entradas for sec in ent["secoes"] for i in sec["itens"]]
-        self.assertTrue(itens[0].startswith("**Festas regionais e de outros países:** além das datas nacionais"))
+        self.assertTrue(itens[0].startswith("**Responder aos tucaninhos:**"))
         self.assertFalse(any("] (" in i for i in itens))   # nenhum "](" do changelog real foi desarmado
         todos = [u for i in itens for u in links(i)]
         self.assertTrue(todos)
         self.assertTrue(all(u.startswith(REPO) for u in todos), todos)
         self.assertIn(REPO + "blob/main/README.pt-BR.md#responder-uma-pergunta", todos)   # o relativo ./README…
         self.assertIn(REPO + "blob/main/README.pt-BR.md#modo-apresentação", todos)   # âncora com acento
+        self.assertIn(REPO + "blob/main/docs/provedores.md", todos)
         self.assertFalse(any("./" in u for u in todos))
 
 

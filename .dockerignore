@@ -3,6 +3,8 @@
 *
 !escritorio.py
 !acesso.py
+!acesso_webauthn.py
+!requirements-webauthn.txt
 !andares.py
 !presenca.py
 !social.py
@@ -18,5 +20,6 @@
 !anexos.py
 !linha.py
 !ponte_espelho.py
+!tucano_respostas.py
 !CHANGELOG.pt-BR.md
 !static/

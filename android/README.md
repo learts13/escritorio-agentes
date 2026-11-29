@@ -8,12 +8,13 @@ publicar versão nova.
 | | |
 |---|---|
 | Pacote | `br.com.devmaniacs.firmopolis` |
-| Versão | `versionCode 1`, `versionName 1.0.0` (em `app/build.gradle.kts`; suba o `versionCode` a cada envio) |
+| Versão | `versionCode 3`, `versionName 1.1.0` (em `app/build.gradle.kts`; suba o `versionCode` a cada envio) |
 | SDK | `minSdk 24` (Android 7), `targetSdk 36` e `compileSdk 36` (Android 16, o exigido pela Play desde 31/08/2026) |
 | Biblioteca | `com.google.androidbrowserhelper:androidbrowserhelper:2.8.0` (o template oficial do Bubblewrap) |
 | Permissão | `POST_NOTIFICATIONS` (Android 13+), pedida só quando o site pede para ligar os avisos |
 | Sem Chrome | outro navegador com TWA; sem nenhum, a WebView do sistema (`FALLBACK_STRATEGY=webview`; ali o push não funciona) |
-| Abertura | splash com o ícone sobre o fundo `#0F0F0E` (o `background_color` do manifesto) |
+| Ícone | adaptativo no Android 8 ou mais novo, com versão monocromática para temas compatíveis |
+| Abertura | bichinhos, terminalzinhos, tucaninhos e humaninhos sobre o fundo `#0F0F0E` |
 
 ## Compilar
 

@@ -25,7 +25,9 @@ const Ponte = (() => {
     servidor: false, srvTimer: 0, srvLido: "", espelho: null, pendentes: new Map(), decide: false };
 
   const tokenOk = t => typeof t === "string" && /^[0-9a-f]{64}$/.test(t);
-  function lerToken() { try { const t = localStorage.getItem(CHAVE); return tokenOk(t) ? t : ""; } catch (e) { return ""; } }
+  const podeDireto = () => !window.AcessoSessao || window.AcessoSessao.ponteDireta();
+  const coberta = () => window.AcessoSessao && !window.AcessoSessao.paginaAtiva();
+  function lerToken() { if (!podeDireto()) return ""; try { const t = localStorage.getItem(CHAVE); return tokenOk(t) ? t : ""; } catch (e) { return ""; } }
   function gravarToken(t) { try { if (t) localStorage.setItem(CHAVE, t); else localStorage.removeItem(CHAVE); } catch (e) { /* aba anônima: vale só nesta visita */ } }
 
   const texto = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max) : "");
@@ -177,12 +179,12 @@ const Ponte = (() => {
   function situar(s) { if (st.situacao !== s) { st.situacao = s; mostrar(); } }
   function conectar() {
     clearTimeout(st.timer); st.timer = 0;
-    if (!st.token || st.ws) return;
+    if (!podeDireto() || !st.token || st.ws) return;
     let ws;
     try { ws = new WebSocket(URL_PONTE, [PROTOCOLO, "token." + st.token]); } catch (e) { return religar(); }
     st.ws = ws; situar(st.falhas ? st.situacao : "conectando");
-    ws.onopen = () => { st.falhas = 0; st.servidor = false; st.srvLido = ""; esquecerPedidos(false); situar("ligada"); atender(); };   // o snapshot local vem a seguir
-    ws.onmessage = e => { if (typeof e.data === "string" && e.data.length < 4 << 20) { try { receber(JSON.parse(e.data)); } catch (x) { /* ignora */ } } };
+    ws.onopen = () => { if (st.ws !== ws || !podeDireto()) return; st.falhas = 0; st.servidor = false; st.srvLido = ""; esquecerPedidos(false); situar("ligada"); atender(); };   // o snapshot local vem a seguir
+    ws.onmessage = e => { if (st.ws === ws && podeDireto() && typeof e.data === "string" && e.data.length < 4 << 20) { try { receber(JSON.parse(e.data)); } catch (x) { /* ignora */ } } };
     ws.onclose = () => {
       if (st.ws !== ws) return;
       st.ws = null;
@@ -192,7 +194,7 @@ const Ponte = (() => {
     };
   }
   function religar() {
-    if (!st.token) return;
+    if (!podeDireto() || !st.token) return;
     st.falhas++; situar("sem-ponte");
     const espera = Math.min(ESPERA_MAX, ESPERA_MIN * 2 ** Math.min(st.falhas - 1, 5));
     st.timer = setTimeout(conectar, document.hidden ? Math.max(espera, 30000) : espera);
@@ -241,6 +243,7 @@ const Ponte = (() => {
   }
   async function lerServidor() {
     clearTimeout(st.srvTimer); st.srvTimer = 0;
+    if (coberta()) return;
     atender();   // a cada volta (no máximo 30 s): a ponte local conta 60 s
     let espera = SRV_PARADO;
     if (st.situacao !== "ligada" && !(window.Brincar && Brincar.demo)) {
@@ -252,10 +255,11 @@ const Ponte = (() => {
       } catch (e) { espera = SRV_ERRO; }
     }
     clearTimeout(st.srvTimer);
+    if (coberta()) return;
     st.srvTimer = setTimeout(lerServidor, document.hidden ? Math.max(espera, 30000) : espera);
   }
 
-  function ligar(token) { desligar(); st.token = token; gravarToken(token); conectar(); }
+  function ligar(token) { if (!podeDireto()) return; desligar(); st.token = token; gravarToken(token); conectar(); }
 
   // ---------- Personalizar > Ponte local ----------------------------------------------------------------------
   const $ = id => document.getElementById(id);
@@ -269,8 +273,10 @@ const Ponte = (() => {
   function mostrar() {
     const a = $("pt-estado"); if (!a) return;
     const s = situacao(), [t, tipo] = SITUACOES[s] || SITUACOES.desligada;
+    const direta = podeDireto();
+    for (const id of ["pt-token", "pt-ligar", "pt-desligar"]) $(id).disabled = !direta;
     const n = st.moradores.size;
-    a.textContent = (s === "ligada" || s === "servidor") && n ? `${t} Agora: ${n} ${n === 1 ? "terminal" : "terminais"}.` : t;
+    a.textContent = !direta && !st.servidor ? "Com o bloqueio ativo, os terminais usam o espelho autenticado." : (s === "ligada" || s === "servidor") && n ? `${t} Agora: ${n} ${n === 1 ? "terminal" : "terminais"}.` : t;
     a.className = "aviso-form" + (tipo ? ` ${tipo}` : "");
     $("pt-desligar").hidden = !st.token;
     $("pt-ligar").textContent = st.token ? "Trocar token" : "Ligar";
@@ -280,6 +286,7 @@ const Ponte = (() => {
     $("pt-comando").textContent = `ponte setup --aplicar --origem ${location.origin}`;
     form.addEventListener("submit", e => {
       e.preventDefault();
+      if (!podeDireto()) return;
       const t = $("pt-token").value.trim().toLowerCase();
       if (!tokenOk(t)) { const a = $("pt-estado"); a.textContent = "O token tem 64 letras e números (0 a 9, a a f). Copie de novo do terminal."; a.className = "aviso-form ruim"; $("pt-token").focus(); return; }
       $("pt-token").value = ""; ligar(t);
@@ -323,16 +330,31 @@ const Ponte = (() => {
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return;
+    if (document.hidden || coberta()) return;
     atender();
     if (st.token && !st.ws && st.falhas) { st.falhas = 1; conectar(); }
     if (st.servidor) lerServidor();
   });
+  function retomar() {
+    st.token = lerToken();
+    if (st.token) conectar();
+    else if (st.ws) desligar();
+    mostrar();
+    lerServidor();
+  }
   function iniciar() {
     montarCartao();
-    st.token = lerToken();   // também na demonstração: a ponte é deste computador, não o servidor
-    if (st.token) conectar();
-    lerServidor();
+    if (!window.AcessoSessao) return retomar();
+    window.addEventListener("acesso:suspender", () => {
+      st.token = "";
+      st.servidor = false;
+      st.srvLido = "";
+      esquecerPedidos(false);
+      if ($("pt-token")) $("pt-token").value = "";
+      desligar();
+    });
+    window.addEventListener("acesso:retomar", retomar);
+    if (!coberta()) retomar();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
 

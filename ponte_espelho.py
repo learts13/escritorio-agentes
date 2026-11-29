@@ -324,7 +324,7 @@ class Espelho:
                 del self._por_pessoa[u]
             return True
 
-    def decidir(self, id_, acao, texto_=None):
+    def decidir(self, id_, acao, texto_=None, revalidar=lambda: None):
         """Põe a decisão (ou a resposta da pergunta, com o texto) na fila da ponte e devolve o pedido (para o log).
         Encerrado: o id não existe, venceu ou já foi decidido. TipoErrado: texto para permissão ou permitir/negar uma
         pergunta. ForaDaPergunta: o terminal não está mais na pergunta (o pedido segue valendo)."""
@@ -346,6 +346,7 @@ class Espelho:
             if acao == RESPONDER and not any(m["id"] == p["morador_id"] and m["estado"] == "esperando_resposta"
                                              for m in self._dados["moradores"]):
                 raise ForaDaPergunta(id_)
+            revalidar()
             self._usados[id_] = p["expira"]
             self._fila.append({"id": id_, "acao": acao, **({"texto": texto_} if acao == RESPONDER else {})})
             del self._fila[:-MAX_PENDENTES]

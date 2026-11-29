@@ -154,12 +154,18 @@
     cena(ceu, 12, desenharCeu);
   }
 
-  /* ---------- Ruas (hero e rodapé à noite): os três tipos de morador na calçada, carros, van e o motoboy da pizza ---------- */
+  /* ---------- Ruas (hero e rodapé à noite): quatro famílias na calçada, carros, van e o motoboy da pizza ---------- */
   var S = window.Sprites, ruas = [];
-  var ESPECIES = ['bichinho', 'terminal', 'gente'];
+  var ESPECIES = ['bichinho', 'terminal', 'tucano', 'gente'];
+  var TUCANO = { provedor: 'Tucano' };
   function Rua(canvas, noite) {
-    this.c = canvas; this.ctx = canvas.getContext('2d'); this.noite = noite; this.coisas = []; this.proxima = 0; this.n = 0; this.medir();
-    for (var i = 0; i < 5; i++) { this.nova(); var o = this.coisas[this.coisas.length - 1]; o.x = (i + 0.3) * this.c.width / 5; }
+    this.c = canvas; this.ctx = canvas.getContext('2d'); this.noite = noite;
+    this.coisas = []; this.proxima = 0; this.n = 0; this.pedestres = 0; this.medir();
+    // As quatro famílias já aparecem no primeiro quadro, inclusive com movimento reduzido.
+    for (var i = 0; i < ESPECIES.length; i++) this.nova(ESPECIES[i]);
+    this.nova(Math.random() < 0.25 ? 'van' : 'carro');
+    var W = this.c.width, quantidade = this.coisas.length;
+    this.coisas.forEach(function (o, i) { o.x = (i + 0.3) * W / quantidade; });
   }
   Rua.prototype.medir = function () {
     this.c.width = Math.ceil(this.c.clientWidth / 3); this.c.height = Math.ceil(this.c.clientHeight / 3);
@@ -170,18 +176,18 @@
     var W = this.c.width, H = this.c.height, n = this.n++;
     if (tipo === 'pizza') { this.coisas.push({ tipo: 'moto', x: -20, esq: false, y: H - 2, v: 1.6, n: n, z: 2 }); return; }
     var esq = Math.random() < 0.5;
-    if (Math.random() < 0.5) {
-      var t = Math.random() < 0.25 ? 'van' : 'carro';
-      this.coisas.push({ tipo: t, x: esq ? W + 30 : -34, esq: esq, y: esq ? H - 13 : H - 2, v: 0.7 + Math.random() * 0.7, n: n, z: esq ? 1 : 2 });
+    if (!tipo) tipo = Math.random() < 0.5 ? (Math.random() < 0.25 ? 'van' : 'carro') : ESPECIES[this.pedestres++ % ESPECIES.length];
+    if (tipo === 'van' || tipo === 'carro') {
+      this.coisas.push({ tipo: tipo, x: esq ? W + 30 : -34, esq: esq, y: esq ? H - 13 : H - 2, v: 0.7 + Math.random() * 0.7, n: n, z: esq ? 1 : 2 });
     } else {
-      this.coisas.push({ tipo: ESPECIES[n % 3], x: esq ? W + 20 : -24, esq: esq, y: H - 25 + (esq ? 0 : 3), v: 0.22 + Math.random() * 0.12, n: n, z: esq ? 0 : 0.5, f: 0, acao: 'andar' });
+      this.coisas.push({ tipo: tipo, x: esq ? W + 20 : -24, esq: esq, y: H - 25 + (esq ? 0 : 3), v: 0.22 + Math.random() * 0.12, n: n, z: esq ? 0 : 0.5, f: 0, acao: 'andar' });
     }
   };
   // cada pedestre anda, às vezes para (olha em volta, mexe no celular, digita, toma café) e, quando cruza com alguém
   // vindo do outro lado, os dois param, acenam e soltam um balãozinho
-  var PARADAS = { gente: ['parar', 'celular', 'celular'], terminal: ['parar', 'parar', 'esperar'], bichinho: ['parar'] };
+  var PARADAS = { gente: ['parar', 'celular', 'celular'], terminal: ['parar', 'parar', 'esperar'], tucano: ['parar', 'ficar'], bichinho: ['parar'] };
   var BALOES = ['oi', 'oi', 'coracao', 'nota', 'cafe'];
-  var ALTURA = { gente: 30, terminal: 28, bichinho: 34 };
+  var ALTURA = { gente: 30, terminal: 28, tucano: 30, bichinho: 34 };
   Rua.prototype.viver = function (agora, k) {
     var gente = this.coisas.filter(function (o) { return o.f != null; });
     gente.forEach(function (o) {
@@ -234,7 +240,7 @@
       if (!parado && anda) { o.x += o.v * k * (o.esq ? -1 : 1); if (o.f != null) o.f += o.v * k; }
       var px = Math.round(o.x), passo = o.f != null ? Math.floor(o.f / 2.6) % 4 : 0, acao = parado ? 'andar' : o.acao || 'andar';
       if (o.tipo === 'gente') S.gente(c, px, o.y, passo, o.esq, o.n, acao, t);
-      else if (o.tipo === 'terminal') S.terminal(c, px, o.y, passo, o.esq, o.n, t, acao);
+      else if (o.tipo === 'terminal' || o.tipo === 'tucano') S.terminal(c, px, o.y, passo, o.esq, o.n, t, acao, o.tipo === 'tucano' ? TUCANO : undefined);
       else if (o.tipo === 'bichinho') S.bichinho(c, px, o.y, passo, o.esq, o.n, t, acao);
       else S.veiculo(c, o.tipo, px, o.y, o.esq, o.n, self.noite, t);
       if (o.balao && !parado) S.balao(c, o.balao, px + (o.esq ? -2 : 5), o.y - ALTURA[o.tipo] - 2 - (Math.floor(agora / 300) % 2));
@@ -285,7 +291,7 @@
 
   /* ---------- Quem mora aqui: cada espécie num ciclo de anda, acena e para; passar o mouse faz acenar ---------- */
   var ROTINA = { gente: [['andar', 3200], ['acenar', 1600], ['celular', 2400]], terminal: [['andar', 3200], ['acenar', 1600], ['parar', 2600], ['esperar', 1400]],
-    bichinho: [['andar', 3200], ['acenar', 1600], ['parar', 2400]] };
+    tucano: [['andar', 3200], ['acenar', 1600], ['parar', 2400]], bichinho: [['andar', 3200], ['acenar', 1600], ['parar', 2400]] };
   // o palco é uma faixa baixa em escala inteira (4 px por pixel, 3 no celular estreito): o morador anda de um lado ao outro
   // e o pixel continua nítido em qualquer largura de cartão
   document.querySelectorAll('[data-especie]').forEach(function (cv, i) {
@@ -320,7 +326,7 @@
       }
       var px = Math.round(x), passo = parado ? 0 : Math.floor(agora / 170) % 4, ag = parado ? 0 : agora;
       if (esp === 'gente') S.gente(cx, px, H - 3, passo, esq, 3, acao, ag);
-      else if (esp === 'terminal') S.terminal(cx, px, H - 3, passo, esq, i + 1, ag, acao);
+      else if (esp === 'terminal' || esp === 'tucano') S.terminal(cx, px, H - 3, passo, esq, i + 1, ag, acao, esp === 'tucano' ? TUCANO : undefined);
       else S.bichinho(cx, px - 4, H - 2, passo, esq, 7, ag, acao);
     };
     cena(cv, 30, loop);
@@ -406,12 +412,11 @@
   }
 
   /* ---------- Clima e folhinha: gravações do modo demonstração (paradas com movimento reduzido) ---------- */
-  // ?v=3: as gravações do prédio inteiro, sem o recorte antigo do cache
-  var gravacao = function (nome) { return 'img/tempo/' + nome + (parado ? '-parado' : '') + '.webp?v=3'; };
+  var gravacao = function (nome) { return 'img/tempo/' + nome + (parado ? '-parado' : '') + '.webp?v=18'; };
   // a variante mobile (590 px) entra no srcset; a de tela cheia fica para o desktop
   var gravacaoSrcset = function (nome) {
     var base = 'img/tempo/' + nome + (parado ? '-parado' : '');
-    return base + '-m.webp?v=3 590w, ' + base + '.webp?v=3 944w';
+    return base + '-m.webp?v=18 590w, ' + base + '.webp?v=18 944w';
   };
   var climaImg = document.querySelector('.clima-img'), climaLegenda = document.querySelector('.clima-legenda');
   var climaBotoes = document.querySelectorAll('[data-clima]');
@@ -434,15 +439,15 @@
   var mundoImg = document.querySelector('.mundo-img'), mundoLegenda = document.querySelector('.mundo-legenda');
   var lugares = document.querySelectorAll('[data-cidade]');
   var gravacaoMundo = function (id) {
-    if (id === 'brasil') return 'img/19-mundo-brasil.webp?v=3';
-    return 'img/mundo/' + (id === 'globo' ? 'mundo-globo' : 'cidade-' + id) + (parado ? '-parado' : '') + '.webp?v=3';
+    if (id === 'brasil') return 'img/19-mundo-brasil.webp?v=18';
+    return 'img/mundo/' + (id === 'globo' ? 'mundo-globo' : 'cidade-' + id) + (parado ? '-parado' : '') + '.webp?v=18';
   };
   var gravacaoMundoSrcset = function (id) {
-    if (id === 'brasil') return 'img/19-mundo-brasil-m.webp?v=3 640w, img/19-mundo-brasil.webp?v=3 760w';
+    if (id === 'brasil') return 'img/19-mundo-brasil-m.webp?v=18 640w, img/19-mundo-brasil.webp?v=18 760w';
     var base = 'img/mundo/' + (id === 'globo' ? 'mundo-globo' : 'cidade-' + id) + (parado ? '-parado' : '');
     // o globo ja tem 600 px: nao ha variante mobile que valha a pena
-    if (id === 'globo') return base + '.webp?v=3 600w';
-    return base + '-m.webp?v=3 640w, ' + base + '.webp?v=3 720w';
+    if (id === 'globo') return base + '.webp?v=18 600w';
+    return base + '-m.webp?v=18 640w, ' + base + '.webp?v=18 720w';
   };
   lugares.forEach(function (b) {
     b.addEventListener('click', function () {

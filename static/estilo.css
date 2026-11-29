@@ -453,6 +453,17 @@ body.travado { overflow: hidden; }
 .amz-barra.baixa > span { background: var(--ambar-texto); }
 .term-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .term-ajuda { margin: 0; color: var(--suave); font-size: 13px; }
+.tucano-resposta { display: grid; justify-items: start; gap: 8px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.tucano-resposta .botao { min-height: 44px; max-width: 100%; text-align: left; }
+.tucano-resposta :focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
+.tucano-resposta [hidden] { display: none; }
+.tucano-form { display: grid; width: 100%; gap: 8px; justify-items: start; }
+.tucano-form label, .tucano-retorno { color: var(--texto); font-size: 14px; font-weight: 700; }
+.tucano-form input { width: 100%; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--rotulo);
+  color: var(--texto); background: var(--cartao2); font: inherit; font-size: 16px; }
+.tucano-retorno { margin: 0; }
+.tucano-retorno:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+
 /* responder pelo escritório (app.js): o pedido, o prazo e Permitir/Negar com alvo de toque de 44 px */
 .decisao { display: grid; gap: 10px; padding: 10px 12px; border-radius: var(--r-botao); background: var(--ambar-fundo); }
 .decisao.compacta { margin: 0 8px 6px; padding: 8px 10px; }

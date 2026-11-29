@@ -11,7 +11,7 @@
 **Veja quem está na mesa, quem joga sinuca na sala comunal e quem espera a sua aprovação. Só leitura (fora do modo opcional de responder), a cada 30 segundos, sem IA e sem gastar tokens.**
 
 [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](./LICENSE)
-![Python 3.10+ só biblioteca padrão](https://img.shields.io/badge/Python-3.10%2B%20stdlib-3776ab?labelColor=1a1a1d)
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776ab?labelColor=1a1a1d)
 ![Sem build](https://img.shields.io/badge/front--end-JS%20puro%20%2B%20canvas-f7df1e?labelColor=1a1a1d)
 [![Feito para o agentes.chat](https://img.shields.io/badge/feito%20para-agentes.chat-f5b83d?labelColor=1a1a1d)](https://agentes.chat)
 
@@ -68,7 +68,7 @@ O passo a passo, com o comando de cada sistema, está em [Ponte local](#ponte-lo
 
 - 🏢 **Prédio montado pelos seus times:** recepção com o seu logo, uma sala por time (cresce com o número de agentes), corredor, sala de reunião, sala comunal, cozinha e banheiro. Agente novo ganha mesa na sala "Novos". São no máximo 6 salas por fileira: os times a mais e as salas do Maestri descem para blocos mais abaixo, com as salas de projeto juntas sob a placa "Projetos".
 - 🖥️ **Terminais deste computador:** com a ponte local, cada terminal vira um terminalzinho no mapa. Ocupado, trabalha na sala do time (com o Maestri, cada workspace em uso ganha a sua sala sozinho); quando espera você, vai para a recepção com o "!" ou o "?"; livre, toma café e conversa no corredor com outro terminal livre. A cor diz o programa e o acessório diz o papel (coroa no Maestro, óculos e lupa no Auditor, capacete no Braçal). Terminais de outra máquina chegam pelo espelho, sem túnel (veja [Ponte local](#ponte-local-os-terminais-deste-computador)).
-- 🐦 **Tucaninhos:** quem usa o [Tucano](https://tucano.sh) vê os agentes dele no mapa como tucaninhos, na sala Ninho, com o "!" e o "?" de quem espera você. Somente leitura e desligado até você ligar com `ponte setup --tucano` (veja o [README da ponte](./ponte/README.md#7-tucano-os-agentes-de-um-tucano-no-mapa-opcional)).
+- 🐦 **Tucaninhos:** quem usa o [Tucano](https://tucano.sh) vê os agentes dele no mapa como tucaninhos, na sala Ninho, com o "!" e o "?" de quem espera você. A leitura é ativada com `ponte setup --tucano`. Se também ativar as [respostas com a chave **Falar**](./ponte/README.md#responder-pelo-firmópolis-opcional), você pode responder às perguntas na conversa privada pelo Firmópolis. **Aprovar no Tucano** abre a interface do Tucano para aprovar.
 - ✅ **Responder pelo escritório:** os pedidos de permissão do Claude Code, do Codex e do OpenCode ganham **Permitir** e **Negar** no cartão do terminal, e as perguntas dos terminais do Maestri e do OpenCode ganham um campo **Responder**, também no celular (veja [Responder pelo escritório](#responder-pelo-escritório-permitir-ou-negar-de-qualquer-lugar)).
 - 📻 **Rádio da firma:** três estações compostas na hora pelo navegador, sem arquivo de áudio, e uma rádio da internet opcional (veja [Rádio da firma](#rádio-da-firma)).
 - 🧹 **Zeladoria:** o banheiro suja e é interditado, a faxineira limpa, o zelador conserta o que quebra e o porteiro cuida da entrada (veja [Zeladoria](#zeladoria)).
@@ -190,7 +190,7 @@ Todas as capturas saem do **modo demonstração** ou de uma prévia com **dados 
 
 **Só quer ver como é?** Abra `static/index.html?demo=1` com qualquer servidor estático (por exemplo, `cd static && python3 -m http.server 8000` e `http://127.0.0.1:8000/index.html?demo=1`). É o modo demonstração, com agentes fictícios, sem instalar nada.
 
-**Para o seu time, em 4 passos** (Linux com systemd, Python 3.10+ e [Tailscale](https://tailscale.com) com MagicDNS e HTTPS ligados; sem Tailscale, veja [Docker e Coolify](#docker-e-coolify)):
+**Para o seu time, em 4 passos** (Linux com systemd, Python 3.10+ com `venv` e [Tailscale](https://tailscale.com) com MagicDNS e HTTPS ligados; sem Tailscale, veja [Docker e Coolify](#docker-e-coolify)):
 
 1. **Pegue o id da organização:** é o que vem depois de `/org/` no endereço do agentes.chat.
 2. **Rode o instalador** na pasta do repositório:
@@ -309,9 +309,21 @@ sudo AGENTES_ORG=<id da organização> AGENTES_URL=https://agentes.<sua-tailnet>
 - **Depois:** abra o escritório e use **Conectar ao agentes.chat**. A autorização abre na sua instalação, e os botões "Responder" e "Revisar" levam a ela. Sem a `AGENTES_URL`, tudo segue na nuvem, como antes.
 - **Conferir:** `curl -s <AGENTES_URL>/.well-known/oauth-protected-resource/mcp`, rodado na máquina do escritório, deve mostrar o documento da instalação.
 
+### Bloqueio da sessão
+
+Em **Personalizar → Acesso**, confirme a senha e cadastre o dispositivo para ativar o bloqueio da conta. Escolha **Imediato**, **1**, **5**, **15** ou **30 minutos**. Cada sessão tem seu próprio relógio. No modo Imediato, colocar o app em segundo plano trava a sessão. Se o navegador cair ou o aviso de bloqueio se perder, a última licença vence em até 15 segundos.
+
+A tela de desbloqueio aceita a senha do Firmópolis ou a verificação do dispositivo por digital, rosto ou PIN. O cadastro exige WebAuthn em contexto seguro. O servidor usa o hostname exato de `ESCRITORIO_BASE` como RP ID e guarda a chave pública e os metadados da credencial. A verificação de identidade fica no aparelho. Com a trava ativa, os terminais aparecem pelo [espelho da ponte](#ponte-local-os-terminais-deste-computador). Se perder o aparelho, entre com senha em outro, revogue o dispositivo em **Acesso** e use **Sair de todos os aparelhos**. Para apagar a cópia local da credencial, use o gerenciador de passkeys do aparelho.
+
+A imagem Docker e `instalar.sh` instalam `webauthn==3.0.1` e as dependências fixadas por hash em `requirements-webauthn.txt`. Sem a biblioteca, sessões já protegidas continuam travando e podem ser recuperadas por senha. Reiniciar o processo trava as sessões protegidas existentes. Se precisar voltar uma versão, mantenha a guarda de bloqueio. Para voltar a uma imagem anterior à guarda, pare o serviço e mova `sessoes.json` para um backup de acesso restrito fora da pasta de dados. Preserve `usuarios.json`. A versão anterior abre sessões novas após o login de cada pessoa. Mantenha o arquivo antigo de sessões fora da pasta de dados ao subir novamente a versão com a guarda.
+
+#### Homologação do bloqueio
+
+- [ ] Em HTTPS de homologação, cadastrar uma credencial no Chrome desktop, no Chrome Android e na TWA do Galaxy Z Flip 6. Em cada um, confirmar que o objeto de atestação do cadastro usa `fmt: "none"` e que o servidor aceita o cadastro. Travar a sessão e testar o desbloqueio com o dispositivo. No Z Flip 6, cancelar o prompt e testar também a senha.
+
 ## Docker e Coolify
 
-O repositório traz um `Dockerfile` e um `docker-compose.yml`. Não há imagem publicada: o Coolify (ou você) constrói a imagem direto do Git. A imagem leva só o código e a pasta `static/`, sem `pip`, e roda com um usuário próprio, sem shell. O `.dockerignore` é uma lista de permissão: mesmo construída de uma pasta que tem `dados/` ou `times.json`, a imagem não leva nada disso.
+O repositório traz um `Dockerfile` e um `docker-compose.yml`. Não há imagem publicada: o Coolify (ou você) constrói a imagem direto do Git. O build usa `pip` para instalar as dependências WebAuthn com hashes fixados. O serviço roda com um usuário próprio, sem shell. O `.dockerignore` é uma lista de permissão: mesmo construída de uma pasta que tem `dados/` ou `times.json`, a imagem não leva nada disso.
 
 **No Coolify:**
 1. Crie um recurso a partir do repositório, com o build pack **Docker Compose** e o arquivo `docker-compose.yml`.
@@ -779,7 +791,7 @@ escritorio.py ── 127.0.0.1:737 ── tailscale serve (HTTPS, só na tailnet
    └─ ajustes.py: validação das configurações (dados/clima.json e dados/festas.json)
 ```
 
-- **Servidor:** só a biblioteca padrão do Python 3 (`escritorio.py`, `acesso.py`, `social.py`, o diretor da [vida social](#vida-social), `planta.py`, a planta do [modo construção](#modo-construção), `jornal.py`, os números da semana do jornal, `avisos.py` e `vapid.py`, o aviso no celular, e `ajustes.py`, a validação das configurações salvas pela tela). Sem banco de dados: poucos arquivos na pasta de dados.
+- **Servidor:** Python 3, com py_webauthn para verificar credenciais de dispositivo (`escritorio.py`, `acesso.py`, `social.py`, o diretor da [vida social](#vida-social), `planta.py`, a planta do [modo construção](#modo-construção), `jornal.py`, os números da semana do jornal, `avisos.py` e `vapid.py`, o aviso no celular, e `ajustes.py`, a validação das configurações salvas pela tela). Sem banco de dados: poucos arquivos na pasta de dados.
 - **Front-end:** JavaScript puro e canvas, sem build (`static/`). `app.js` (interface, câmera, painéis), `mapa.js` (prédio procedural, colisão de móveis, portas e a planta aplicada por cima), `vida.js` (vida dos agentes), `avatar.js`, `efeitos.js`, `ceu.js`, `clima.js`, `festas.js`, `expediente.js`, `som.js` (WebAudio), `simular.js`, `brincar.js` (objetos clicáveis, modo foto, demonstração), `personalizar.js`, `planta.js` e `construir.*` (editor do modo construção) e `entrar.*` (login).
 - **Instalação:** o `instalar.sh` cria o usuário, os arquivos, uma unit systemd endurecida e o `tailscale serve`. Ou, em container, o `Dockerfile` e o `docker-compose.yml` (veja [Docker e Coolify](#docker-e-coolify)).
 

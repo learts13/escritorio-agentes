@@ -114,6 +114,8 @@ func (l *leitor) reler() {
 	if !ok {
 		c = Config{}
 	}
+	// Mudanças do escritor não reiniciam a leitura nem levam a chave talk para o cliente leitor.
+	c.Responder = ConfigResposta{}
 	if c == l.config {
 		return
 	}

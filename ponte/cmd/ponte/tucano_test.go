@@ -177,3 +177,64 @@ func TestSetupTucanoRecusaUsoErrado(t *testing.T) {
 		t.Fatal("uso errado não grava")
 	}
 }
+
+func TestSetupTucanoResponderPlanoEDesligamento(t *testing.T) {
+	nivel, status := "read", 0
+	dir, endereco, _ := tucanoDeTeste(t, &nivel, &status)
+	chaveFalar := "tk_" + strings.Repeat("s", 43)
+	chaveRele := strings.Repeat("ab", 32)
+	leitor := tucano.Config{URL: endereco, Chave: chaveTucano}
+	if err := tucano.GravarConfig(dir, leitor); err != nil {
+		t.Fatal(err)
+	}
+	const origem = "https://firmopolis.test"
+	if err := servidor.GravarEspelho(dir, servidor.ConfigEspelho{URL: origem, Chave: strings.Repeat("cd", 32)}); err != nil {
+		t.Fatal(err)
+	}
+	fala := filepath.Join(t.TempDir(), "fala")
+	rele := filepath.Join(t.TempDir(), "rele")
+	for p, chave := range map[string]string{fala: chaveFalar, rele: chaveRele} {
+		if err := os.WriteFile(p, []byte(chave), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var saida bytes.Buffer
+	flags := []string{"--tucano-responder", "--tucano-talk-chave-arquivo", fala, "--tucano-rele-chave-arquivo", rele}
+	if err := setup(append([]string{"--plano"}, flags...), &saida); err != nil || !strings.Contains(saida.String(), origem) {
+		t.Fatal(err, saida.String())
+	}
+	for _, segredo := range []string{chaveTucano, chaveFalar, chaveRele, fala, rele} {
+		if strings.Contains(saida.String(), segredo) {
+			t.Fatal("plano mostrou credencial ou caminho")
+		}
+	}
+	if _, ok := servidor.LerTucanoRele(dir); ok {
+		t.Fatal("plano gravou relé")
+	}
+
+	// A mesma chave é recusada antes de qualquer chamada externa.
+	if err := os.WriteFile(fala, []byte(chaveTucano), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := setup(append([]string{"--aplicar"}, flags...), &saida); err == nil || !strings.Contains(err.Error(), "independentes") {
+		t.Fatal("config compartilhada não foi recusada")
+	}
+
+	escritor := leitor
+	escritor.Responder = tucano.ConfigResposta{Ligado: true, Chave: chaveFalar}
+	if err := tucano.GravarConfig(dir, escritor); err != nil {
+		t.Fatal(err)
+	}
+	if err := servidor.GravarTucanoRele(dir, servidor.ConfigTucanoRele{URL: origem, Chave: chaveRele}); err != nil {
+		t.Fatal(err)
+	}
+	if err := setup([]string{"--aplicar", "--sem-tucano-responder"}, &saida); err != nil {
+		t.Fatal(err)
+	}
+	if c, ok := tucano.LerConfig(dir); !ok || c != leitor {
+		t.Fatal("desligar a escrita alterou o leitor")
+	}
+	if _, ok := servidor.LerTucanoRele(dir); ok {
+		t.Fatal("desligar a escrita manteve o relé")
+	}
+}

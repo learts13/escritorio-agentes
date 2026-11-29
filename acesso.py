@@ -20,9 +20,11 @@
   navegador (2º cookie, de sessão do navegador) por 1 h, renovada a cada envio que deu certo, com teto de 8 h
   desde a senha. Fica só na memória (sha256 da sessão -> sha256 do cookie do modo): reiniciar fecha todos.
 """
+from dataclasses import dataclass, field
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -48,6 +50,34 @@ ANDAR_PRINCIPAL = "principal"
 ANDAR_OK = re.compile(r"[0-9a-f]{8}")   # o id de um andar extra (andares.py); a existência o escritório confere
 NOME_MAX = 40
 CONVITE_VALIDADE, CONVITES_MAX = 48 * 3600, 20
+PRAZOS_TRAVA = (0, 60, 300, 900, 1800)
+LICENCA_IMEDIATO = 15
+MAX_CREDENCIAIS = 10
+FINALIDADES = {
+    "atividade": "atividade", "travar": "travar", "preferencia": "preferencia", "revogar": "revogar",
+    "credencial/opcoes": "cadastro", "credencial/confirmar": "cadastro",
+    "desbloquear/opcoes": "dispositivo", "desbloquear/confirmar": "dispositivo", "desbloquear/senha": "senha",
+}
+
+
+class SessaoTravada(PermissionError):
+    """A guarda de bloqueio ou de geração recusou a sessão."""
+
+
+class SessaoAusente(PermissionError):
+    """O cookie não representa uma sessão válida."""
+
+
+@dataclass
+class EstadoSessao:
+    geracao: str
+    atividade: float | None
+    desafios: dict = field(default_factory=dict)
+
+
+def prazo_valido(valor):
+    return type(valor) is int and valor in PRAZOS_TRAVA
+
 
 
 class TentativasDemais(PermissionError):
@@ -144,15 +174,19 @@ def ler_codigo(caminho):
 
 
 class Acesso:
-    def __init__(self, pasta):
+    def __init__(self, pasta, relogio=time.monotonic):
         self.pasta = pasta
         self.arq_usuarios = os.path.join(pasta, ARQ_USUARIOS)
         self.arq_sessoes = os.path.join(pasta, "sessoes.json")
         self.arq_codigo = os.path.join(pasta, ARQ_CODIGO)
         self.arq_convites = os.path.join(pasta, "convites.json")
-        self.trava = threading.Lock()
+        self.trava = threading.RLock()
         self.usuarios = ler_usuarios(self.arq_usuarios)   # antes de tudo: ilegível não cria nem apaga nada
         self.sessoes = {k: v for k, v in _ler(self.arq_sessoes, {}).items() if v.get("expira", 0) > time.time()}
+        self.relogio = relogio
+        self.estados = {}
+        self.limites_webauthn = {}
+        self.chave_csrf = secrets.token_bytes(32)
         self.falhas = {}  # balde -> horários das tentativas que contam
         self.modos = {}   # sha256(token da sessão) -> {"cookie": sha256(token do modo), "inicio", "ate"}; nunca no disco
         convites = _ler(self.arq_convites, {})   # id -> {"sha", "nome", "andares", "criado", "expira"}; ilegível = nenhum
@@ -204,7 +238,7 @@ class Acesso:
                 self._devolver(PRIMEIRO, marca)
                 # recomeço do zero: nenhuma sessão de antes vale para o usuário novo (zera antes de criar,
                 # para uma falha no meio nunca deixar usuário novo com sessão velha)
-                self.sessoes, self.modos = {}, {}
+                self.sessoes, self.modos, self.estados = {}, {}, {}
                 _gravar(self.arq_sessoes, self.sessoes)
                 self._criar(usuario, senha)
                 os.unlink(self.arq_codigo)
@@ -230,6 +264,7 @@ class Acesso:
         novas = {k: v for k, v in self.sessoes.items() if k not in derrubadas}
         self._gravar_sessoes(novas)
         self.modos = {k: v for k, v in self.modos.items() if k in novas}
+        self.estados = {k: v for k, v in self.estados.items() if k in novas}
         return len(derrubadas)
 
     def _derrubar_sessoes_de(self, nome_u):
@@ -445,7 +480,7 @@ class Acesso:
             _, c = self._achar_convite(token, agora)
         return {"nome": c["nome"], "expira": _iso(c["expira"])}
 
-    def aceitar_convite(self, token, usuario, senha, nome, avatar, agora=None):
+    def aceitar_convite(self, token, usuario, senha, nome, avatar, agora=None, anterior=None):
         """Cria a conta de membro com a senha que a própria pessoa escolheu e devolve o token da sessão já aberta.
         O convite é gasto antes da conta ser gravada, sob a trava: dois aceites ao mesmo tempo criam uma conta só, e uma
         falha de disco no meio nunca deixa o convite valendo para uma segunda conta."""
@@ -470,7 +505,8 @@ class Acesso:
             self._gravar_usuarios({**self.usuarios, nome_u: {
                 "sal": sal.hex(), "hash": h.hex(), "n": N, "r": R, "p": P, "criado": int(agora), "nome": nome_limpo,
                 "avatar": avatar_limpo, "andares": {a: "membro" for a in c["andares"]}}})
-            return self._nova_sessao(nome_u)
+            chave = _sha(anterior) if anterior and self.sessao(anterior) else None
+            return self._nova_sessao(nome_u, chave, renovar_expiracao=True)
 
     def _gravar_convites(self, novos):
         try:
@@ -500,18 +536,185 @@ class Acesso:
             self._devolver(balde, marca)
         return nome
 
-    def entrar(self, usuario, senha):
+    def entrar(self, usuario, senha, anterior=None):
         """Devolve o token da sessão ou levanta PermissionError."""
         nome = self.conferir(usuario, senha)
         with self.trava:
-            return self._nova_sessao(nome)
+            chave = _sha(anterior) if anterior and self.sessao(anterior) else None
+            return self._nova_sessao(nome, chave, renovar_expiracao=True)
 
-    def _nova_sessao(self, nome):
-        """Abre uma sessão para a conta (chamar com a trava) e devolve o token do cookie."""
+    def _nova_sessao(self, nome, anterior=None, renovar_expiracao=False):
+        """Abre ou gira uma sessão em uma gravação atômica (com a trava adquirida)."""
+        if nome not in self.usuarios:
+            raise SessaoAusente()
         token = secrets.token_urlsafe(32)
-        self.sessoes[_sha(token)] = {"usuario": nome, "expira": time.time() + DURACAO}
-        _gravar(self.arq_sessoes, self.sessoes)
+        chave = _sha(token)
+        expira = time.time() + DURACAO
+        if anterior and not renovar_expiracao:
+            expira = self.sessoes[anterior]["expira"]
+        novas = {**self.sessoes, chave: {"usuario": nome, "expira": expira}}
+        if anterior:
+            del novas[anterior]
+        self._gravar_sessoes(novas)
+        if anterior:
+            self.modos.pop(anterior, None)
+            self.estados.pop(anterior, None)
+        self._novo_estado(chave, self.relogio())
         return token
+
+    def _novo_estado(self, chave, atividade=None):
+        estado = EstadoSessao(secrets.token_urlsafe(24), atividade)
+        self.estados[chave] = estado
+        return estado
+
+    def _prazo(self, usuario):
+        trava = self.usuarios[usuario].get("trava")
+        valor = trava.get("timeout_s") if isinstance(trava, dict) else None
+        return valor if prazo_valido(valor) else None
+
+    def _bloquear(self, chave, estado):
+        estado.atividade = None
+        estado.desafios.clear()
+        self.modos.pop(chave, None)
+
+    def _estado(self, token):
+        """Identidade, geração e tempo restante. Chamar com a trava adquirida."""
+        usuario = self.sessao(token)
+        if usuario is None:
+            raise SessaoAusente()
+        chave = _sha(token)
+        estado = self.estados.get(chave) or self._novo_estado(chave)
+        prazo = self._prazo(usuario)
+        restante = None
+        if prazo is not None:
+            agora = self.relogio()
+            restante = (estado.atividade + (prazo or LICENCA_IMEDIATO) - agora
+                        if estado.atividade is not None else 0)
+            if restante <= 0:
+                if estado.atividade is not None:
+                    self._bloquear(chave, estado)
+                restante = 0
+        return usuario, chave, estado, prazo, restante
+
+    def estado(self, token):
+        with self.trava:
+            _, chave, estado, prazo, restante = self._estado(token)
+            travada = restante == 0
+            finalidades = ("dispositivo", "senha", "travar") if travada else (
+                "atividade", "travar", "cadastro", "preferencia", "revogar")
+            return {"estado": "travada" if travada else "ativa", "timeout_s": prazo,
+                    "restante_s": restante, "geracao": estado.geracao,
+                    "csrf": {f: self._csrf(chave, estado, f) for f in finalidades}}
+
+    def _csrf(self, chave, estado, finalidade):
+        mensagem = f"{chave}:{estado.geracao}:{finalidade}".encode("ascii")
+        return hmac.digest(self.chave_csrf, mensagem, "sha256").hex()
+
+    def conferir_csrf(self, token, finalidade, csrf):
+        with self.trava:
+            _, chave, estado, _, _ = self._estado(token)
+            if not isinstance(csrf, str) or len(csrf) != 64 or not csrf.isascii() or not hmac.compare_digest(
+                    self._csrf(chave, estado, finalidade), csrf):
+                raise PermissionError("CSRF inválido.")
+            return estado.geracao
+
+    def sessao_ativa(self, token, geracao=None):
+        with self.trava:
+            usuario, _, estado, _, restante = self._estado(token)
+            if restante == 0 or (geracao is not None and geracao != estado.geracao):
+                raise SessaoTravada()
+            return usuario, estado.geracao
+
+    def sinal(self, token, geracao, acao):
+        with self.trava:
+            _, chave, estado, prazo, restante = self._estado(token)
+            if geracao != estado.geracao:
+                raise SessaoTravada()
+            if acao == "travar":
+                if prazo is not None and estado.atividade is not None:
+                    self._bloquear(chave, estado)
+                return
+            if restante == 0:
+                raise SessaoTravada()
+            if prazo is not None:
+                estado.atividade = self.relogio()
+
+    def _conferir_estado(self, token, geracao, travada):
+        usuario, chave, estado, prazo, restante = self._estado(token)
+        if estado.geracao != geracao or (restante == 0) != travada:
+            if restante == 0 or estado.geracao != geracao:
+                raise SessaoTravada()
+            raise PermissionError("A sessão já está ativa.")
+        return usuario, chave, estado, prazo
+
+    def conferir_senha_sessao(self, token, geracao, senha, travada=False):
+        with self.trava:
+            usuario, _, _, _ = self._conferir_estado(token, geracao, travada)
+        self.conferir(usuario, senha)
+
+    def desbloquear_senha(self, token, geracao, senha):
+        self.conferir_senha_sessao(token, geracao, senha, travada=True)
+        with self.trava:
+            usuario, chave, _, _ = self._conferir_estado(token, geracao, True)
+            return self._nova_sessao(usuario, chave)
+
+    def _atualizar_trava(self, usuario, chave, config):
+        """Só muda gerações depois de persistir a nova política."""
+        self._gravar_usuarios({**self.usuarios, usuario: {**self.usuarios[usuario], "trava": config}})
+        for outro, sessao in self.sessoes.items():
+            if sessao["usuario"] == usuario:
+                self.estados.pop(outro, None)
+                self.modos.pop(outro, None)
+        self._novo_estado(chave, self.relogio())
+
+    def mudar_trava(self, token, geracao, senha, timeout=None, revogar=None):
+        self.conferir_senha_sessao(token, geracao, senha)
+        with self.trava:
+            usuario, chave, _, prazo = self._conferir_estado(token, geracao, False)
+            if prazo is None:
+                if timeout is None and revogar is None:
+                    return
+                raise ValueError("Cadastre um dispositivo para ativar o bloqueio.")
+            config = self.usuarios[usuario]["trava"]
+            if revogar is not None:
+                anteriores = config.get("credenciais")
+                if not isinstance(anteriores, list):
+                    raise ValueError("Dispositivo não encontrado.")
+                credenciais = [c for c in anteriores if not isinstance(c, dict) or c.get("id") != revogar]
+                if len(credenciais) == len(anteriores):
+                    raise ValueError("Dispositivo não encontrado.")
+                config = {**config, "credenciais": credenciais}
+            elif timeout is None:
+                config = {"user_handle": config.get("user_handle")}
+            elif prazo_valido(timeout):
+                config = {**config, "timeout_s": timeout}
+            else:
+                raise ValueError("Tempo de bloqueio inválido.")
+            self._atualizar_trava(usuario, chave, config)
+
+    def limitar_webauthn(self, token, origem, etapa):
+        with self.trava:
+            usuario, chave, _, _, _ = self._estado(token)
+            agora = self.relogio()
+            # Limpa origens e sessões abandonadas mesmo se nunca voltarem a chamar a API.
+            self.limites_webauthn = {k: v for k, v in self.limites_webauthn.items() if v[-1] > agora - 60}
+            chaves = [("conta", usuario, etapa, 5), ("sessao", chave, etapa, 5), ("ip", origem, etapa, 30)]
+            for chave_balde in chaves:
+                vivas = [t for t in self.limites_webauthn.get(chave_balde, []) if t > agora - 60]
+                if len(vivas) >= chave_balde[-1]:
+                    raise TentativasDemais(math.ceil(vivas[0] + 60 - agora))
+            for chave_balde in chaves:
+                self.limites_webauthn.setdefault(chave_balde, []).append(agora)
+                self.limites_webauthn[chave_balde] = [
+                    t for t in self.limites_webauthn[chave_balde] if t > agora - 60]
+
+    def varrer_estados(self):
+        agora = time.time()
+        with self.trava:
+            for chave in list(self.estados):
+                if self.sessoes.get(chave, {}).get("expira", 0) <= agora:
+                    self.estados.pop(chave, None)
+                    self.modos.pop(chave, None)
 
     def sessao(self, token):
         if not token or len(token) > 100:
@@ -530,18 +733,18 @@ class Acesso:
             raise PermissionError("entre de novo")
         self.conferir(usuario, senha)
         with self.trava:   # grava antes de trocar a memória: se o disco falhar, nada muda
+            if self.sessao(token) != usuario:
+                raise SessaoAusente()
             derrubadas = {k for k, v in self.sessoes.items() if v.get("usuario") == usuario}
             return self._derrubar_sessoes(derrubadas)
 
     def sair(self, token):
         with self.trava:
-            if token:
-                self.modos.pop(_sha(token), None)
-            if token and self.sessoes.pop(_sha(token), None):
-                _gravar(self.arq_sessoes, self.sessoes)
+            if token and _sha(token) in self.sessoes:
+                self._derrubar_sessoes({_sha(token)})
 
     # --- modo resposta (fase R): por sessão e por navegador, só na memória
-    def abrir_modo(self, token, senha, agora=None):
+    def abrir_modo(self, token, senha, agora=None, geracao=None):
         """Confere a senha do usuário da sessão e abre um modo novo (inicio e ate zerados). Devolve o token do cookie
         do modo; no servidor fica só o hash. Sem sessão ou com a senha errada, levanta PermissionError."""
         usuario = self.sessao(token)
@@ -551,6 +754,8 @@ class Acesso:
         agora = time.time() if agora is None else agora
         cookie = secrets.token_urlsafe(32)
         with self.trava:
+            if geracao is not None:
+                self._conferir_estado(token, geracao, False)
             self.modos[_sha(token)] = {"cookie": _sha(cookie), "inicio": agora, "ate": agora + MODO_INATIVO}
         return cookie
 

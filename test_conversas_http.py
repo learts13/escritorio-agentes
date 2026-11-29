@@ -185,6 +185,10 @@ class AcessoSemContas:
     def sessao(self, token):
         return "equipe" if token == "sessao-antiga" else None
 
+    def sessao_ativa(self, token, geracao=None):
+        return self.sessao(token), "legada"
+
+
 
 class Desligado(Http):
     """Condição (3): sem conta e sem andares.json, as rotas novas dão 404 e o config e o ao-vivo ficam como antes."""
