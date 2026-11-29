@@ -99,7 +99,7 @@ Cada morador e cada workspace levam o campo `projeto`, o nome legível do projet
 Se um terminal "desligado" segue no prédio, o processo dele ainda está vivo. Confira com `Get-Process -Id <pid>`, usando o `pid` do `~/.claude/sessions/<pid>.json`. Um `/exit` enviado com o diálogo de fim de turno aberto pode ser engolido pelo diálogo, e o Claude continua rodando.
 
 ### Clima e datas do dia
-A ponte manda ao jogo o tempo de agora na cidade configurada e as datas festivas do dia. É a única saída de rede da ponte.
+A ponte manda ao jogo o tempo de agora na cidade configurada e as datas festivas do dia. É a única saída da ponte para um serviço de fora (o espelho e o [Tucano](#7-tucano-os-agentes-de-um-tucano-no-mapa-opcional) só vão aos endereços que você configurar).
 
 ```powershell
 & $ponte setup --plano --cidade "Nome da cidade"                 # procura no Open-Meteo e lista; não grava
@@ -205,6 +205,30 @@ Com a espera aceitando texto, a ponte abre um pedido `{"tipo":"pergunta","via":"
 - **OpenCode:** no `question.asked` com uma questão só e `custom` diferente de `false`, o plugin manda `{sessionID,id,pergunta,cwd,pai?}` a `POST /pendente/opencode-pergunta` (assinado como o `/pendente`) e espera até 5 min e 10 s. A ponte mascara e corta a pergunta e responde `{"acao":"responder","texto","assinatura"}` com HMAC(token, nonce‖"responder"‖texto); o plugin confere e chama `POST /question/{requestID}/reply` com `answers: [[texto]]` pelo cliente HTTP do SDK (o v1 não tem o método). `question.replied` e `question.rejected` fazem o plugin desistir.
 - **Fora disso** (Claude, Codex e agy soltos, sem o Maestri): sem pergunta. O `tmux send-keys` ficou para depois.
 - **Teste com o Maestri de verdade** (desligado por padrão; só num terminal de teste criado para isso, nunca num que alguém usa): `PONTE_TESTE_MAESTRI="<id>|<nome>" PONTE_TESTE_MAESTRI_DE=<id de um conectado> env -u MAESTRI_SOCKET -u MAESTRI_TERMINAL_ID go test ./internal/maestri -run Real`.
+
+## 7. Tucano: os agentes de um Tucano no mapa (opcional)
+A ponte lê o time de um [Tucano](https://github.com/eduwxyz/tucano) pelo servidor MCP dele (`POST /mcp`) e o mostra no mapa como a sala **Ninho**. Só leitura: a ponte não envia mensagem, não aprova nada e não lê conversas.
+
+**Vem desligado.** Sem um `tucano.json` válido (chave no formato certo, de nível Ler), a ponte não tenta conectar, não registra nada no log e o Ninho não existe no mapa. O arquivo é gravado pelo `ponte setup` na pasta da ponte: `~/.config/Firmopolis/tucano.json` no Linux (ou em `$XDG_CONFIG_HOME`), `%APPDATA%\Firmopolis\tucano.json` no Windows e `~/Library/Application Support/Firmopolis/tucano.json` no macOS.
+
+1. No Tucano, em Configurações > Harnesses, gere uma chave com o nível **Ler** (o padrão é Configurar: troque antes de gerar).
+2. Guarde a chave num arquivo só seu (`umask 077; cat > ~/tucano-chave.txt`, cole e Ctrl-D). Ela não vai em argumento de comando.
+3. Rode e depois apague o arquivo:
+
+```sh
+ponte setup --plano   --tucano http://127.0.0.1:7337/mcp --tucano-chave-arquivo ~/tucano-chave.txt
+ponte setup --aplicar --tucano http://127.0.0.1:7337/mcp --tucano-chave-arquivo ~/tucano-chave.txt
+rm ~/tucano-chave.txt
+```
+
+`--sem-tucano` desliga. Vale em até 60 s, sem reiniciar uma ponte que já seja desta versão. Revogar no Tucano (Tirar) corta na hora.
+
+- **Chave:** fica só em `tucano.json` (0600) na pasta da ponte. Não vai a log, WebSocket, espelho nem histórico; o `--plano` mostra `tk_…` e os 4 últimos caracteres.
+- **Nível:** a ponte confere duas vezes (o `tools/list` sem `send_message` e `key_level: read` em cada `get_state`). Com outro nível, o setup não grava; se mudar depois, a ponte para de chamar e tira os tucaninhos. Detectar não desfaz a exposição: tire a chave errada no Tucano.
+- **Chamadas:** só `initialize`, `tools/list`, `get_state` (a cada 60 s) e `list_runs` com `limit: 100` (a cada 5 s), cerca de 13 por minuto. Sem redirect, 5 s de prazo, resposta de até 4 MiB. `http` só em `127.0.0.1`, `localhost` ou `::1`; fora do PC, `https`.
+- **O que sai da ponte** (para o navegador e, pelo espelho, para o servidor e quem é do andar): nome e papel de cada agente (até 40), o nome do workspace do Tucano, o setor ("Setor de <chefe>"), o estado e as horas. Instruções, skills, conectores, canais, pessoas, custos e textos de erro não são lidos.
+- **No mapa:** um morador por agente não arquivado (até 24, por nome). O setor sai do organograma, por nome: nome repetido fica sem setor e sem estado. Estados: aprovação pendente, pergunta, trabalhando (os três só se a execução começou há menos de 24 h), erro (até 10 min depois do fim) e livre. Um tucaninho nunca vira pedido de aprovação: aprove no Tucano.
+- **Falhas:** 429 e 503 esperam o `retry-after` (5 s a 5 min); rede e respostas inesperadas recuam de 5 s a 5 min, e depois de 3 min sem resposta boa o Ninho sai do mapa. Com 401, sai na hora e a ponte só volta a chamar quando o `tucano.json` mudar. O motivo vai para o log.
 
 ## Testes
 ```powershell

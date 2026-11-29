@@ -20,6 +20,7 @@ const usoSetup = `uso: ponte setup --plano | --aplicar | --desfazer [--autostart
      ponte setup --plano | --aplicar --origem URL | --sem-origem URL
      ponte setup --plano | --aplicar --espelho URL --chave-espelho CHAVE [--decidir-remoto] | --sem-espelho
      ponte setup --plano | --aplicar --decidir-remoto | --sem-decidir-remoto
+     ponte setup --plano | --aplicar --tucano URL --tucano-chave-arquivo ARQUIVO | --sem-tucano
 
   --plano      mostra o que muda em cada arquivo, sem mudar nada
   --aplicar    mostra o plano e instala (backup com data de cada arquivo de terceiros)
@@ -50,6 +51,13 @@ const usoSetup = `uso: ponte setup --plano | --aplicar | --desfazer [--autostart
                arquivo, comando ou alvo. Vale na hora, sem reiniciar a ponte.
   --sem-espelho para de enviar e apaga o espelho.json
 
+  --tucano     o endereço do MCP de um Tucano (como http://127.0.0.1:7337/mcp; fora do
+               PC, só https), para os agentes dele aparecerem no mapa. A chave, de
+               nível Ler (Configurações > Harnesses; o padrão é Configurar: troque), vem
+               na 1ª linha do --tucano-chave-arquivo. Com --aplicar, a ponte confere o
+               nível e grava em tucano.json (só você lê); apague o arquivo da chave.
+  --sem-tucano para de ler o Tucano e apaga o tucano.json
+
 Para fazer tudo de uma vez (hooks, espelho e teste): ponte conectar URL CHAVE
 `
 
@@ -76,7 +84,26 @@ func setup(args []string, saida io.Writer) error {
 	semEspelho := fs.Bool("sem-espelho", false, "")
 	decidirRemoto := fs.Bool("decidir-remoto", false, "")
 	semDecidirRemoto := fs.Bool("sem-decidir-remoto", false, "")
+	enderecoTucano := fs.String("tucano", "", "")
+	arquivoTucano := fs.String("tucano-chave-arquivo", "", "")
+	semTucano := fs.Bool("sem-tucano", false, "")
 	err := fs.Parse(args)
+	if err == nil && (*enderecoTucano != "" || *arquivoTucano != "" || *semTucano) {
+		// o Tucano não combina com mais nada: além do --plano ou --aplicar, só as flags dele
+		outras := false
+		fs.Visit(func(f *flag.Flag) {
+			outras = outras || !slices.Contains([]string{"plano", "aplicar", "tucano", "tucano-chave-arquivo", "sem-tucano"}, f.Name)
+		})
+		if fs.NArg() > 0 || contar(*plano, *aplicar) != 1 || outras || *semTucano == (*enderecoTucano != "") ||
+			(*enderecoTucano != "") != (*arquivoTucano != "") {
+			return errors.New(usoSetup)
+		}
+		dir, err := servidor.DirConfig()
+		if err != nil {
+			return err
+		}
+		return setupTucano(dir, *enderecoTucano, *arquivoTucano, *aplicar, saida)
+	}
 	if err == nil && *espelho == "" && *chaveEspelho == "" && !*semEspelho && (*decidirRemoto || *semDecidirRemoto) {
 		if fs.NArg() > 0 || contar(*plano, *aplicar) != 1 || *desfazer || *autostart || *home != "" || *cidade != "" || *semCidade ||
 			*escolha != 0 || *pais != "" || *origem != "" || *semOrigem != "" || *decidirRemoto == *semDecidirRemoto {

@@ -498,7 +498,23 @@ class Push(Predio):
         self.assertEqual(self.avisos_de("carlos")["corpo"], "")
 
 
-class Anexos(Predio):
+class LimitesZerados:
+    """Os limitadores do servidor, que a classe inteira divide, zerados a cada teste: baldes cheios e com o relógio
+    parado (sob carga a ficha não volta no meio do teste) e nenhum envio da rodada anterior ainda contando."""
+    def setUp(self):
+        prazo = time.monotonic() + 10
+        while sum(self.srv.envios.values()) and time.monotonic() < prazo:   # a conexão do teste anterior fechando
+            time.sleep(0.01)
+        self.assertEqual(sum(self.srv.envios.values()), 0, "um envio do teste anterior não terminou")
+        agora = time.monotonic()
+        with self.srv.baldes.trava:
+            self.srv.baldes.baldes.clear()
+            self.srv.baldes.relogio = lambda: agora
+        self.addCleanup(setattr, self.srv.baldes, "relogio", time.monotonic)
+
+
+class Anexos(LimitesZerados, Predio):
+
     def test_imagem_sem_gps_e_resposta_com_attachment_nosniff_sandbox(self):
         st, r = self.anexo(f"/api/anexo?andar={self.B}&canal=geral", "ana", PNG_GPS, "foto.png", "olha a foto")
         self.assertEqual(st, 200, r)
@@ -543,7 +559,7 @@ class Anexos(Predio):
 
     def test_auditor_baixa_o_anexo_da_dm_com_registro(self):
         canal = self.dm("ana", "bia")
-        st, r = self.anexo(f"/api/anexo?andar={self.B}&canal={canal}", "bia", b"contrato", "c.txt")   # ana já gastou o balde
+        st, r = self.anexo(f"/api/anexo?andar={self.B}&canal={canal}", "bia", b"contrato", "c.txt")
         rota = f"/api/anexo?andar={self.B}&id={r['mensagem']['anexo']['id']}&auditoria=1"
         registro = lambda: self.eq(self.B).con.execute("SELECT admin, u1, u2, quantas FROM acesso_dm").fetchall()
         self.assertEqual(self.req(rota, self.cab["dono"])[0], 404)   # o admin do prédio não lê DM
@@ -639,6 +655,64 @@ class Anexos(Predio):
         st, corpo, h = self.req(f"/api/anexo?andar={self.B}&id={r['mensagem']['anexo']['id']}", self.cab["ana"])
         self.assertEqual((st, int(h["Content-Length"])), (200, e.ANEXO_MAX))
         self.assertEqual(hashlib.sha256(corpo).hexdigest(), hashlib.sha256(dados).hexdigest())
+
+
+class EnvioUnico(LimitesZerados, Predio):
+    """Um envio de anexo por conta de cada vez: o 2º simultâneo da mesma conta leva 429, outra conta passa, e a vaga
+    volta no fim (resposta, conexão que cai ou recusa)."""
+    def esperar_envios(self, quem, quantos):
+        prazo = time.monotonic() + 10
+        while self.srv.envios[quem] != quantos and time.monotonic() < prazo:
+            time.sleep(0.01)
+        self.assertEqual(self.srv.envios[quem], quantos)
+
+    def abrir_lento(self, quem, tam):
+        host, porta = self.srv.server_address
+        s = socket.create_connection((host, porta), timeout=10)
+        cab = {**self.cab[quem], "Content-Type": "application/octet-stream", "Origin": self.base,
+               "X-Nome": "lento.txt", "Content-Length": str(tam)}
+        linhas = [f"POST /api/anexo?andar={self.B}&canal=geral HTTP/1.1", f"Host: {host}:{porta}",
+                  *(f"{k}: {v}" for k, v in cab.items())]
+        s.sendall(("\r\n".join(linhas) + "\r\n\r\n").encode())
+        self.addCleanup(s.close)
+        return s
+
+    def test_um_envio_por_conta_e_sem_429_logo_depois(self):
+        rota, tam = f"/api/anexo?andar={self.B}&canal=geral", 400 * 1024
+        s = self.abrir_lento("ana", tam)
+        s.sendall(b"a" * (tam // 2))
+        self.esperar_envios("ana", 1)
+        st, r = self.anexo(rota, "ana", b"oi", "b.txt")
+        self.assertEqual((st, r["erro"]), (429, "limite"), r)   # 2º envio simultâneo da mesma conta: barrado
+        self.assertEqual(self.anexo(rota, "bia", b"oi", "b.txt")[0], 200)   # outra conta passa
+        s.sendall(b"a" * (tam - tam // 2))
+        resposta = b""
+        while b"\r\n\r\n" not in resposta:
+            pedaco = s.recv(65536)
+            self.assertTrue(pedaco, "o servidor fechou sem responder")
+            resposta += pedaco
+        self.assertIn(b" 200 ", resposta.split(b"\r\n")[0])
+        self.esperar_envios("ana", 0)
+        for i in range(7):   # 1 lento + 1 barrado (também gasta o balde) + 7 + 1 = os 10 do balde
+            st, r = self.anexo(rota, "ana", b"x%d" % i, "c.txt")
+            self.assertEqual(st, 200, (i, r))
+        self.assertEqual(sum(self.srv.envios.values()), 0)
+        st, _ = self.anexo(rota, "ana", b"x", "c.txt")
+        st2, r2 = self.anexo(rota, "ana", b"x", "c.txt")
+        self.assertEqual((st, st2, r2["erro"]), (200, 429, "limite"))   # o balde de 10 por minuto segue valendo
+
+    def test_conexao_que_cai_libera_a_vaga(self):
+        s = self.abrir_lento("beto", 400 * 1024)
+        s.sendall(b"a" * 1000)
+        self.esperar_envios("beto", 1)
+        s.close()
+        self.esperar_envios("beto", 0)
+        self.assertEqual(self.anexo(f"/api/anexo?andar={self.B}&canal=geral", "beto", b"oi", "d.txt")[0], 200)
+
+    def test_recusa_libera_a_vaga(self):
+        st, r = self.anexo(f"/api/anexo?andar={self.B}&canal=geral", "bia", b"MZ\x90\x00" + b"\x00" * 60, "x.exe")
+        self.assertIn(st, (400, 415), r)
+        self.assertEqual(self.srv.envios["bia"], 0)
 
 
 CORPO_ANTES_MAIS = e.CORPO_ANTES + 1000   # acima do que o do_POST lê antes: a rota lê em blocos

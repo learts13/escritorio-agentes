@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -251,7 +252,13 @@ func (s *Servidor) fecharClientes() {
 
 // snapshot e dia montam as mensagens da conexão. Chamar com s.mu.
 func (s *Servidor) snapshot() msgSnapshot {
-	return msgSnapshot{V: 1, Tipo: "snapshot", GeradoEm: time.Now(), Workspaces: s.workspaces, Moradores: s.reg.Snapshot(),
+	// o Ninho vem depois: o teto de 48 do navegador e do espelho corta pelo fim, e os terminais
+	// ficam com a prioridade
+	workspaces := s.workspaces
+	if s.tucano.Workspace != nil {
+		workspaces = append(slices.Clip(workspaces), *s.tucano.Workspace)
+	}
+	return msgSnapshot{V: 1, Tipo: "snapshot", GeradoEm: time.Now(), Workspaces: workspaces, Moradores: append(s.reg.Snapshot(), s.tucano.Moradores...),
 		Clima: s.ambiente.Clima, DatasHoje: datas(s.ambiente.DatasHoje)}
 }
 

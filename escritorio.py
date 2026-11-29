@@ -12,7 +12,8 @@ Rotas: /entrar /primeiro-acesso /sair /logo  /  /<estático>  /api/estado /api/c
        /api/logo /api/conversa/modo /api/conversa/modo/fechar /api/conversa/responder /api/social /api/social/briga
        /api/social/greve/atender /api/social/placar /api/planta /api/clima /api/clima/andar /api/clima/busca /api/festas
        /api/equipe /api/sair-todos /api/jornal /api/novidades /api/push/chave /api/push/assinar /api/push/sair /api/avisos
-       /oauth/conectar /oauth/retorno
+       /api/conta/excluir /oauth/conectar /oauth/retorno
+       /privacidade /excluir-conta /.well-known/assetlinks.json (públicas: a política, a exclusão e o app Android)
        (as quatro primeiras e os estáticos do login sem sessão)
 Uso: python3 -I escritorio.py           serviço (variáveis no /etc/escritorio.env)
      python3 -I escritorio.py codigo    mostra o código de primeiro acesso, só lendo (sudo escritorio-codigo)
@@ -36,6 +37,7 @@ import signal
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -65,7 +67,7 @@ from visitas_sala import Salas, LimiteRequisicoes  # noqa: E402
 from presenca import Limite as LimitePresenca, Presenca  # noqa: E402
 import ponte_espelho  # noqa: E402
 
-VERSAO = "2.3.0"
+VERSAO = "2.4.0"
 AGENTES_PADRAO = "https://app.agentes.chat"
 # a nuvem ou a sua instalação self-host (o PUBLIC_URL dela): o main() confere (erro_agentes)
 AGENTES = os.environ.get("AGENTES_URL", "").strip().rstrip("/") or AGENTES_PADRAO
@@ -106,6 +108,33 @@ PONTE_ANDAR = os.environ.get("ESCRITORIO_PONTE_ANDAR", "").strip()
 # responder pelo escritório (Permitir/Negar dos pedidos de permissão da ponte): o admin do prédio e, além dele, os logins
 # desta lista (separados por vírgula). Só no andar da ponte, nunca no saguão nem na prévia
 PONTE_DECISORES = frozenset(_normalizar_usuario(u) for u in os.environ.get("ESCRITORIO_PONTE_DECISORES", "").split(",") if u.strip())
+# app Android (TWA, android/): o /.well-known/assetlinks.json que deixa o Chrome abrir o app em tela cheia. As impressões
+# SHA-256 dos certificados que assinam o app (a chave de upload e a de assinatura da Play, que fica no Play Console),
+# separadas por vírgula, no formato do keytool (AA:BB:...). Trocar é só mudar a variável e reiniciar; sem nenhuma, 404
+ANDROID_PACOTE = os.environ.get("ESCRITORIO_ANDROID_PACOTE", "br.com.devmaniacs.firmopolis").strip()
+IMPRESSAO_OK = re.compile(r"[0-9A-F]{2}(?::[0-9A-F]{2}){31}")
+
+
+def impressoes_android(bruto):
+    """As impressões válidas da variável, em maiúsculas, sem repetir e na ordem dada; o resto é ignorado."""
+    vistas = []
+    for item in (bruto or "").split(","):
+        item = item.strip().upper()
+        if IMPRESSAO_OK.fullmatch(item) and item not in vistas:
+            vistas.append(item)
+    return vistas
+
+
+def assetlinks(pacote, impressoes):
+    """O corpo do /.well-known/assetlinks.json, ou None (sem pacote válido ou sem impressão): a rota dá 404."""
+    if not impressoes or not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", pacote or ""):
+        return None
+    return json.dumps([{"relation": ["delegate_permission/common.handle_all_urls"],
+                        "target": {"namespace": "android_app", "package_name": pacote,
+                                   "sha256_cert_fingerprints": impressoes}}], indent=2).encode()
+
+
+ASSETLINKS = assetlinks(ANDROID_PACOTE, impressoes_android(os.environ.get("ESCRITORIO_ANDROID_SHA256")))
 ROTAS_ADMIN_VISITAS = ("/api/visitas/criar", "/api/visitas/revogar", "/api/visitas/anfitrioes",
                        "/api/visitas/recepcionista")
 ORG = os.environ.get("AGENTES_ORG", "").strip().lower()  # id da organização no agentes.chat; obrigatório no main()
@@ -162,7 +191,7 @@ ARQUIVOS = {  # estáticos servidos (lista fechada)
     "visitas-admin.js": "text/javascript; charset=utf-8", "recepcionista.html": "text/html; charset=utf-8",
     "recepcionista.js": "text/javascript; charset=utf-8",
     "mundo.html": "text/html; charset=utf-8", "mundo.js": "text/javascript; charset=utf-8",
-    "mundo_bairro.js": "text/javascript; charset=utf-8", "mundo_mapa.js": "text/javascript; charset=utf-8",
+    "mundo_bairro.js": "text/javascript; charset=utf-8", "regiao.js": "text/javascript; charset=utf-8", "mundo_mapa.js": "text/javascript; charset=utf-8",
     "mundo_mapa_arte.js": "text/javascript; charset=utf-8", "mundo_mapa_perto.js": "text/javascript; charset=utf-8",
     "mundo_globo.js": "text/javascript; charset=utf-8", "mundo_cidade.js": "text/javascript; charset=utf-8",
     "mundo_cidade_planta.js": "text/javascript; charset=utf-8", "mundo_festa.js": "text/javascript; charset=utf-8",
@@ -198,14 +227,27 @@ ARQUIVOS = {  # estáticos servidos (lista fechada)
     "linha_tempo.js": "text/javascript; charset=utf-8", "linha_tempo.css": "text/css; charset=utf-8",
     "apresentacao.js": "text/javascript; charset=utf-8",
     "abertura.js": "text/javascript; charset=utf-8", "times_auto.js": "text/javascript; charset=utf-8",
+    "recepcao.js": "text/javascript; charset=utf-8",
     "manifest.webmanifest": "application/manifest+json", "icone-180.png": "image/png", "icone-192.png": "image/png",
     "icone-512.png": "image/png", "icone-mascara-512.png": "image/png",
+    "captura-estreita.png": "image/png", "captura-larga.png": "image/png",   # as capturas do manifesto (instalar o PWA)
+    "privacidade.html": "text/html; charset=utf-8", "excluir-conta.html": "text/html; charset=utf-8",
+    "legal.css": "text/css; charset=utf-8",
 }
 # os níveis de perto do mapa do Brasil, pedidos conforme a vista: 4x4 azulejos a 2x (e o mapa das UFs nessa grade) e 8x8 a 4x
 # (só existem os que tocam o Brasil; os outros dão 404, e o mapa nem os pede)
 AZULEJOS_PERTO = ({f"mundo/perto/{i}-{j}.png" for i in range(4) for j in range(4)}
                   | {f"mundo/perto4x/{i}-{j}.png" for i in range(8) for j in range(8)})
 ARQUIVOS.update(dict.fromkeys(sorted(AZULEJOS_PERTO), "image/png"), **{"mundo/perto/ufs.json": "application/json"})
+# as cenas integrais das cidades (a arte e a geometria de cada uma) e o manifesto delas: a lista fechada sai do disco na
+# partida, só com nomes <id>.png e <id>.json que sejam arquivos de verdade
+_CENA = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.(?:png|json)")
+_DIR_CENAS = os.path.join(ESTATICO, "mundo", "cenas")
+CENAS_CIDADE = frozenset(
+    "mundo/cenas/" + n for n in (sorted(os.listdir(_DIR_CENAS)) if os.path.isdir(_DIR_CENAS) else ())
+    if _CENA.fullmatch(n) and os.path.isfile(os.path.join(_DIR_CENAS, n)) and not os.path.islink(os.path.join(_DIR_CENAS, n)))
+ARQUIVOS.update({n: "image/png" if n.endswith(".png") else "application/json" for n in sorted(CENAS_CIDADE)})
+ARQUIVOS["mundo_cidade_cenas.js"] = "text/javascript; charset=utf-8"
 TIMEOUT = 20
 
 
@@ -2561,11 +2603,11 @@ def equipe_ligada(srv):
 class Baldes:
     """Balde de fichas por (tipo, chave): taxa por segundo e rajada. Só na memória."""
 
-    def __init__(self):
-        self.trava, self.baldes = threading.Lock(), {}
+    def __init__(self, relogio=time.monotonic):
+        self.trava, self.baldes, self.relogio = threading.Lock(), {}, relogio   # o relógio é trocável só nos testes
 
     def gastar(self, chave, taxa, rajada, agora=None):
-        agora = time.monotonic() if agora is None else agora
+        agora = self.relogio() if agora is None else agora
         with self.trava:
             fichas, antes = self.baldes.get(chave, (rajada, agora))
             fichas = min(rajada, fichas + (agora - antes) * taxa)
@@ -2902,11 +2944,16 @@ PUBLICOS = {"entrar.css", "entrar.js", "avatar.js", "sprites.js", "convite.html"
             # mapa do mundo: imagens, cidades e código de desenho, sem dados do escritório
             "mundo/terra.png", "mundo/brasil.png", "mundo/mundo.json", "mundo/atlas.png", "mundo/atlas.json", "mundo/bairro.png", "mundo/bairro.json",
             "mundo_globo.js", "mundo_mapa.js", "mundo_mapa_arte.js", "mundo_cidade.js", "mundo_cidade_planta.js", "mundo_bairro.js",
+            "regiao.js",  # a região da cidade (chalé do bairro e vaso da fachada): só conta, sem dados
             "mundo_festa.js", "mundo_cidade_chao.js", "mundo_cidade_letreiro.js", "mundo_mapa_perto.js", *AZULEJOS_PERTO, "mundo/perto/ufs.json",
+            "mundo_cidade_cenas.js", *CENAS_CIDADE,
             "festas.js",  # o calendário embutido; as datas próprias só chegam pelo /api/config
             "fontes/PixeloidSans.woff2", "logo.png",  # liberados na tela de login
             # PWA: o navegador busca o manifesto sem cookie; nenhum deles tem segredo. O sw.js fica na raiz (escopo /)
-            "manifest.webmanifest", "sw.js", "icone-180.png", "icone-192.png", "icone-512.png", "icone-mascara-512.png"}
+            "manifest.webmanifest", "sw.js", "icone-180.png", "icone-192.png", "icone-512.png", "icone-mascara-512.png",
+            "captura-estreita.png", "captura-larga.png",
+            # a política de privacidade e o pedido de exclusão de conta: páginas públicas (a Play exige os dois endereços)
+            "privacidade.html", "excluir-conta.html", "legal.css"}
 
 # Contas de membro: o que uma sessão de membro pode pedir, além dos estáticos. Todo o resto é só de quem administra o
 # prédio (negar por padrão, conferido num lugar só: Pagina._permitido). Rota nova entra aqui só de propósito.
@@ -2927,14 +2974,15 @@ MEMBRO_GET = frozenset({"/", "", "/api/estado", "/api/config", "/api/social", "/
                         "/api/ponte"}) | EQUIPE_GET
 # o /api/ponte/decidir passa pela guarda para quem é do andar: a rota confere se a pessoa decide (admin do prédio ou
 # ESCRITORIO_PONTE_DECISORES); membro comum só vê
-MEMBRO_POST = frozenset({"/sair", "/api/sair-todos", "/api/push/assinar", "/api/push/sair", "/api/perfil",
+MEMBRO_POST = frozenset({"/sair", "/api/sair-todos", "/api/conta/excluir", "/api/push/assinar", "/api/push/sair", "/api/perfil",
                          "/api/presenca", "/api/sala/enviar", "/api/ponte/decidir"}) | EQUIPE_POST
 # 1.6: a guarda decide pelo papel NO ANDAR do pedido (?andar=). Do prédio, para toda conta com pelo menos 1 andar: a
 # própria conta, o push e as novidades. O admin da empresa, só no andar dele: o do membro, mais marca, logo, times,
 # planta, membros e convites, a conexão OAuth, as conversas e o modo resposta. A pessoa do prédio (modo saguão), só no
 # saguão. Nada do prédio (andares, clima, datas, visitas) passa para quem não administra o prédio.
 PREDIO_GET = frozenset({"/", "", "/api/novidades", "/api/avisos", "/api/push/chave", "/api/perfil"})
-PREDIO_POST = frozenset({"/sair", "/api/sair-todos", "/api/push/assinar", "/api/push/sair", "/api/perfil"})
+PREDIO_POST = frozenset({"/sair", "/api/sair-todos", "/api/conta/excluir", "/api/push/assinar", "/api/push/sair",
+                         "/api/perfil"})
 ADMIN_EMPRESA_GET = MEMBRO_GET | {"/api/membros", "/api/conversa", "/oauth/conectar", "/api/clima/busca"} | AUDITORIA_GET
 ADMIN_EMPRESA_POST = MEMBRO_POST | {"/api/membros", "/api/planta", "/api/equipe", "/api/marca", "/api/logo",
                                     "/api/logo/remover", "/api/social/briga", "/api/social/greve/atender",
@@ -3179,6 +3227,20 @@ class Visitantes:
             outros = [k for k in self.visto if k != eu]
         ids = sorted(hmac.new(self.chave, k.encode(), "sha256").hexdigest()[:8] for k in outros)
         return [{"id": i, "cor": CORES_VISITANTE[int(i, 16) % len(CORES_VISITANTE)]} for i in ids]
+
+
+def nao_mudou(if_none_match, if_modified_since, etag, mtime):
+    """O pedido condicional já tem este arquivo? Com If-None-Match, só ele conta (comparação fraca: o W/ não vale; "*"
+    vale para qualquer uma); sem ele, o If-Modified-Since, em segundos e só com a data igual, como no nginx (num
+    rollback o arquivo volta com mtime mais antigo e sai inteiro). O servidor fala HTTP/1.0, e o Chrome só usa a ETag
+    como validador a partir do 1.1: no navegador quem valida é o Last-Modified."""
+    if if_none_match:
+        pedidas = {p.strip().removeprefix("W/") for p in if_none_match.split(",")}
+        return etag in pedidas or "*" in pedidas
+    try:
+        return int(mtime) == int(email.utils.parsedate_to_datetime(if_modified_since).timestamp())
+    except (TypeError, ValueError, IndexError, OverflowError):   # sem o cabeçalho ou data inválida: manda o arquivo
+        return False
 
 
 class Pagina(BaseHTTPRequestHandler):
@@ -3652,6 +3714,12 @@ class Pagina(BaseHTTPRequestHandler):
             return self._envia(200, pagina_login(primeiro=primeiro), "text/html; charset=utf-8")
         if nome in PUBLICOS:
             return self._estatico(nome)
+        if rota in ("/privacidade", "/excluir-conta"):   # públicas: a ficha da Play aponta para elas
+            return self._estatico(nome + ".html")
+        if rota == "/.well-known/assetlinks.json":   # o app Android (TWA) em tela cheia; sem impressão configurada, 404
+            if ASSETLINKS is None:
+                return self._envia(404, b"")
+            return self._envia(200, ASSETLINKS, "application/json", cache="public, max-age=3600")
         if rota == "/convite":   # o link do convite: a página lê o token do fragmento, que nunca chega ao servidor
             return self._estatico("convite.html")
         if rota == "/logo":   # público: a tela de entrar mostra a marca. Só PNG, JPEG ou WEBP pelos bytes; o resto vira o padrão
@@ -3897,15 +3965,38 @@ class Pagina(BaseHTTPRequestHandler):
     def _estatico(self, nome):
         if nome not in ARQUIVOS:
             return self._envia(404, b"")
-        try:
-            with open(os.path.join(ESTATICO, nome), "rb") as f:
-                corpo = f.read()
-        except FileNotFoundError:   # da lista, mas ainda fora da pasta (um script novo que chega em outro land)
-            return self._envia(404, b"")
         cache = ("no-store" if nome in ("visita.html", "visitas-admin.html", "recepcionista.html", "mundo.html") else
                  "public, max-age=3600" if nome.endswith((".png", ".ttf", ".woff2")) else "no-cache")
         midia = self._radios() if nome == "index.html" else ()
-        return self._envia(200, corpo, ARQUIVOS[nome], cache=cache, moldura=nome == "mundo.html", midia=midia)
+        try:
+            with open(os.path.join(ESTATICO, nome), "rb") as f:
+                # A validação do cache (o fetch das cenas vai com cache: "no-cache"): o mesmo arquivo responde 304 sem
+                # corpo, e o navegador reusa os bytes que já tem, que o SRI confere como sempre. A ETag (instante e
+                # tamanho, como no nginx) e o Last-Modified saem do arquivo aberto; a página no-store não tem o que validar.
+                st = os.fstat(f.fileno())
+                validadores = {"ETag": f'"{st.st_mtime_ns:x}-{st.st_size:x}"',
+                               "Last-Modified": email.utils.formatdate(int(st.st_mtime), usegmt=True)}
+                if cache != "no-store" and nao_mudou(self.headers.get("If-None-Match"),
+                                                     self.headers.get("If-Modified-Since"), validadores["ETag"], st.st_mtime):
+                    return self._nao_mudou(validadores, cache, midia)
+                corpo = f.read()
+        except FileNotFoundError:   # da lista, mas ainda fora da pasta (um script novo que chega em outro land)
+            return self._envia(404, b"")
+        extra = validadores if cache != "no-store" else None
+        return self._envia(200, corpo, ARQUIVOS[nome], extra=extra, cache=cache, moldura=nome == "mundo.html", midia=midia)
+
+    def _nao_mudou(self, validadores, cache, midia):
+        """304 do estático: sem corpo e sem Content-Length (o cache guarda o tamanho da resposta inteira). Os cabeçalhos
+        de segurança são os do 200: o navegador troca os guardados pelos do 304 (a CSP com as rádios, no index.html)."""
+        self.send_response(304)
+        for k, v in validadores.items():
+            self.send_header(k, v)
+        self.send_header("Cache-Control", cache)
+        self._cabecalhos_seguranca(midia=midia)
+        try:
+            self.end_headers()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
 
     def _radios(self):
         """As origens das rádios da internet dos andares que esta sessão vê: a página é uma só e troca de andar sem
@@ -4395,7 +4486,9 @@ class Pagina(BaseHTTPRequestHandler):
         except NaoGravou as x:
             log(evento="convite", resultado="nao_gravou", detalhe=str(x))
             return self._json(*erro(500, "gravar", "Não deu para criar a conta agora; tente de novo."))
-        log(evento="convite", resultado="aceito", usuario=acesso.sessao(token))
+        conta = acesso.sessao(token)
+        self._depois_de_remover(conta)   # antes do cookie sair: a conta antiga com esse nome nunca deixa DM nem aviso para a nova
+        log(evento="convite", resultado="aceito", usuario=conta)
         return self._json(200, {"ok": True}, {"Set-Cookie": self._cookie(token, 30 * 86400)})
 
     def _post_presenca(self, rota):
@@ -4566,13 +4659,10 @@ class Pagina(BaseHTTPRequestHandler):
                 self._esquecer_na_equipe(conta, antes - set(acesso.andares_da_conta(conta)))
             else:
                 # some do mapa dos outros na hora, pelo nome normalizado ("Ana " e "ANA" são a conta "ana")
-                removida = acesso.remover(dados["usuario"])
-                self.server.presenca.sair(removida)
-                self._esquecer_na_equipe(removida, [ANDAR_PRINCIPAL, *self.server.andares])
-                if getattr(self.server, "avisos", None):   # e o celular dela para de receber os avisos do prédio
-                    self.server.avisos.esquecer(removida)
-        except UltimoAdmin:
-            return self._json(*erro(409, "ultimo_admin", "O escritório precisa de pelo menos uma pessoa que administra."))
+                removida = acesso.remover(dados["usuario"], getattr(self.server, "andares", {}))
+                self._depois_de_remover(removida)
+        except UltimoAdmin as x:
+            return self._json(*erro(409, "ultimo_admin", self._texto_ultimo_admin(x, "Essa conta é a única que administra")))
         except ConvitesDemais as x:
             return self._json(*erro(409, "convites_demais", str(x)))
         except KeyError:
@@ -4714,6 +4804,46 @@ class Pagina(BaseHTTPRequestHandler):
         # e o membro apaga só os aparelhos que ele assinou (a assinatura guarda a conta; a de antes, sem conta, fica)
         if getattr(self.server, "avisos", None):
             self.server.avisos.limpar(None if self._papel_de(usuario) == "admin" else usuario)
+        return self._json(200, {"ok": True}, {"Set-Cookie": [self._cookie("", 0), self._cookie_modo("")]})
+
+    def _post_excluir_conta(self, rota):
+        """Excluir a própria conta (a Play exige o caminho dentro do app): Origin igual à BASE, sessão e JSON exato
+        {"senha", "confirmar": "EXCLUIR"} de até 1 KB; a senha conta no balde do login. Sai tudo o que é da conta, como no
+        remover da aba Membros: login, sessões, perfil, presença e aparelhos do push; nas conversas, as mensagens ficam
+        como ex-membro e o resto dela (reações, leituras, status, DMs) sai. O último admin do prédio não se exclui (409)."""
+        acesso = self.server.acesso
+        if self.headers.get("Origin") != BASE:
+            log(evento="http", rota=rota[:40], resultado="origem_recusada")
+            return self._json(*erro(403, "origem", "Origem não permitida."))
+        if self._previa():
+            return self._json(*erro(403, "previa", "Na prévia não há contas."))
+        usuario = acesso.sessao(self._token())
+        if not usuario:
+            return self._json(401, {"erro": "entre de novo"})
+        dados = self._json_pedido(1024)
+        if dados is False:
+            return self._json(*erro(415, "formato", "Envie JSON (application/json)."))
+        senha = dados.get("senha") if isinstance(dados, dict) and set(dados) == {"senha", "confirmar"} else None
+        if not isinstance(senha, str) or not 0 < len(senha) <= 256 or dados.get("confirmar") != "EXCLUIR":
+            return self._json(*erro(400, "pedido", "Pedido inválido."))
+        try:
+            acesso.conferir(usuario, senha)
+            removida = acesso.remover(usuario, getattr(self.server, "andares", {}))
+        except PermissionError as x:
+            if isinstance(x, UltimoAdmin):
+                return self._json(*erro(409, "ultimo_admin", self._texto_ultimo_admin(x, "Você é a única pessoa que administra")
+                                        + " Passe a administração a outra conta antes de excluir a sua."))
+            log(evento="acesso", resultado="excluir_recusado", usuario=usuario)
+            if isinstance(x, TentativasDemais):
+                return self._json(*erro(429, "tentativas_demais", "Tentativas demais; espere alguns minutos."))
+            return self._json(*erro(403, "senha_incorreta", "Senha incorreta."))
+        except KeyError:
+            return self._json(401, {"erro": "entre de novo"})
+        except NaoGravou as x:
+            log(evento="acesso", resultado="excluir_nao_gravou", detalhe=str(x))
+            return self._json(*erro(500, "gravar", "Não deu para excluir a conta agora. Tente de novo."))
+        self._depois_de_remover(removida)
+        log(evento="acesso", resultado="conta_excluida")
         return self._json(200, {"ok": True}, {"Set-Cookie": [self._cookie("", 0), self._cookie_modo("")]})
 
     # ------------------------------------------------------------ conversas da equipe (1.6 Onda 2)
@@ -5274,22 +5404,33 @@ class Pagina(BaseHTTPRequestHandler):
             if sum(self.server.envios.values()) >= ENVIOS_MAX or self.server.envios[usuario]:
                 return self._json(*erro(429, "limite", "Outro envio está em andamento; espere ele terminar."))
             self.server.envios[usuario] += 1
+        # a vaga de "um envio por vez" sai antes da resposta: quem manda o próximo arquivo assim que ela chega não leva 429
+        try:
+            resposta = self._receber_anexo(andar, eq, usuario, canal, tam, nome, texto)
+        finally:
+            with self.server.trava_anexos:
+                self.server.envios[usuario] -= 1
+        if resposta:
+            return self._json(*resposta)
+
+    def _receber_anexo(self, andar, eq, usuario, canal, tam, nome, texto):
+        """Grava o corpo do envio e publica a mensagem: (status, objeto) da resposta, ou None se a conexão caiu."""
         token = None
         try:
             disco = shutil.disk_usage(andar.pasta)
             if disco.free - tam < (PISO_DISCO if PISO_DISCO is not None else max(2 * 1024 ** 3, disco.total // 10)):
                 log(evento="anexo", resultado="piso_de_disco", andar=andar.id)
-                return self._json(*erro(507, "disco", "O disco do escritório está quase cheio; avise quem administra."))
+                return erro(507, "disco", "O disco do escritório está quase cheio; avise quem administra.")
             try:
                 token = eq.reservar(usuario, tam)
             except CotaCheia:
-                return self._json(*erro(507, "cota", "A empresa usou toda a cota de 5 GB de anexos. Apague arquivos antigos."))
+                return erro(507, "cota", "A empresa usou toda a cota de 5 GB de anexos. Apague arquivos antigos.")
             temporario = eq.temporario(token)
             with os.fdopen(os.open(temporario, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600),
                            "wb") as f:
                 if self.lido is not None:   # até 128 KB o do_POST já leu
                     if len(self.lido) != tam:
-                        return self._json(*erro(400, "pedido", "O arquivo chegou pela metade."))
+                        return erro(400, "pedido", "O arquivo chegou pela metade.")
                     f.write(self.lido)
                 else:
                     prazo, falta = time.monotonic() + PRAZO_ANEXO, tam
@@ -5305,7 +5446,7 @@ class Pagina(BaseHTTPRequestHandler):
             try:
                 tipo, arquivo = anexos.validar(temporario, nome)
             except anexos.Recusado as x:
-                return self._json(*erro(415, "tipo", str(x)))
+                return erro(415, "tipo", str(x))
             soma = hashlib.sha256()
             with open(temporario, "rb") as f:
                 for bloco in iter(lambda: f.read(BLOCO_ANEXO), b""):
@@ -5316,23 +5457,40 @@ class Pagina(BaseHTTPRequestHandler):
                             texto, mencoes)
             token = None
             self._depois_de_enviar(andar, eq, usuario, nome_pub, msg, mencoes)
-            return self._json(200, {"mensagem": self._publicas(andar, [msg])[0]})
+            return 200, {"mensagem": self._publicas(andar, [msg])[0]}
         except TimeoutError:   # o prazo total ou 15 s parado num bloco
             self.close_connection = True
-            return self._json(*erro(408, "prazo", "O envio demorou demais. Tente de novo numa conexão melhor."))
+            return erro(408, "prazo", "O envio demorou demais. Tente de novo numa conexão melhor.")
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
             self.close_connection = True
         except SemAcesso:
-            return self._nao_existe()
+            return erro(404, "nao_existe", "Isso não existe mais.")
         except ValueError as x:
             if "não está mais no andar" in str(x):
-                return self._json(*erro(409, "outro_saiu", "A outra pessoa não está mais no andar."))
-            return self._json(*erro(400, "pedido", "Pedido inválido."))
+                return erro(409, "outro_saiu", "A outra pessoa não está mais no andar.")
+            return erro(400, "pedido", "Pedido inválido.")
         finally:
             if token:
                 eq.liberar(token)
-            with self.server.trava_anexos:
-                self.server.envios[usuario] -= 1
+
+    def _texto_ultimo_admin(self, x, comeco):
+        """A recusa de UltimoAdmin dizendo qual andar ficaria sem quem administra."""
+        andar = getattr(self.server, "andares", {}).get(x.andar) if x.andar != ANDAR_PRINCIPAL else None
+        return f"{comeco} o andar {andar.nome}." if andar else f"{comeco} o escritório."
+
+    def _depois_de_remover(self, removida):
+        """A conta já saiu do disco: some do mapa, vira ex-membro nas conversas e o celular para de receber avisos. Cada
+        passo falha sozinho e só vai ao log (a resposta segue 200); o aceite de um convite com o mesmo nome limpa de
+        novo."""
+        avisos = getattr(self.server, "avisos", None)
+        for passo, limpar in (
+                ("presenca", lambda: self.server.presenca.sair(removida)),
+                ("equipe", lambda: self._esquecer_na_equipe(removida, [ANDAR_PRINCIPAL, *getattr(self.server, "andares", {})])),
+                ("avisos", lambda: avisos and avisos.esquecer(removida))):
+            try:
+                limpar()
+            except Exception as x:
+                log(evento="acesso", resultado=f"remover_depois_{passo}_erro", detalhe=type(x).__name__)
 
     def _esquecer_na_equipe(self, usuario, ids):
         """A conta saiu destes andares: nas conversas deles ela vira ex-membro (D8 a). Só abre o store que já existe."""
@@ -5389,6 +5547,8 @@ class Pagina(BaseHTTPRequestHandler):
             return self._post_ajustes(rota)
         if rota == "/api/sair-todos":
             return self._post_sair_todos(rota)
+        if rota == "/api/conta/excluir":
+            return self._post_excluir_conta(rota)
         if rota == "/api/andares":
             return self._post_andares(rota)
         if rota in ("/api/push/assinar", "/api/push/sair"):
@@ -5654,7 +5814,7 @@ def main():
     if PONTE_CHAVE_BRUTA and not ponte_espelho.chave_valida(PONTE_CHAVE_BRUTA):
         sys.exit("ESCRITORIO_PONTE_CHAVE precisa ter 64 letras hexadecimais (0 a 9, a a f); gere com: openssl rand -hex 32")
     # o docker stop (e o systemctl stop) mandam SIGTERM; como PID 1 num container, o Python o ignoraria até o SIGKILL.
-    # Toda gravação é atômica, então sair na hora não deixa arquivo pela metade
+    # Com o servidor criado, a saída passa pelo encerrar()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:  # antes de ler o agentes.chat e de abrir a porta: usuarios.json ilegível não sobe nada
         contas = Acesso(DADOS)
@@ -5673,8 +5833,25 @@ def main():
     motivo = motivo_da_migracao(DADOS)
     if motivo:
         sys.exit(motivo)
+    if varrer_temporarios(DADOS):   # com a trava presa: nenhum outro processo grava na pasta
+        log(evento="inicio", aviso="temporários de uma gravação interrompida apagados")
     srv = Servidor((BIND, PORTA), Pagina)  # 127.0.0.1: a Tailscale (serve) publica só na rede privada
     srv.trava_servico, srv.acesso, srv.registro_andares = trava, contas, registro
+    codigo = 1
+    try:
+        servir(srv)
+        codigo = 0
+    except (KeyboardInterrupt, SystemExit) as x:
+        codigo = codigo_de_saida(x)
+    except BaseException:
+        traceback.print_exc()
+    finally:
+        encerrar(srv, codigo)
+
+
+def servir(srv):
+    """Sobe as threads do prédio e atende até o serviço parar."""
+    contas, registro = srv.acesso, srv.registro_andares
     # nasce sempre: a cidade pode chegar pela tela depois. As cidades próprias dos andares entram no mesmo Clima
     clima = Clima(lambda: clima_vigente()[0],
                   lambda: [c for c in map(clima_proprio, list(getattr(srv, "andares", {}).values())) if c])
@@ -5737,6 +5914,58 @@ def main():
     log(evento="inicio", versao=VERSAO, onde=f"{BIND}:{PORTA}", base=BASE, terreo="saguao" if registro.saguao else "classico",
         espelho_ponte=srv.espelho_ponte.origem() or "desligado", ponte_decisores=len(PONTE_DECISORES))   # a chave nunca vai ao log
     srv.serve_forever()
+
+
+def codigo_de_saida(x):
+    """O código de saída de um SystemExit como o Python o daria: None é 0, número é ele mesmo e texto vai ao stderr e
+    vale 1. O Ctrl+C (KeyboardInterrupt, sem .code) vale 0."""
+    codigo = getattr(x, "code", None)
+    if codigo is None or isinstance(codigo, int):
+        return codigo or 0
+    print(codigo, file=sys.stderr)
+    return 1
+
+
+ENCERRAR_PRAZO = 8   # segundos, somando todas as travas do encerrar()
+
+
+def varrer_temporarios(dados):
+    """Apaga os temporários do gravar() (.grava-*) que uma queda deixou na pasta de dados e nas subpastas. Só no boot,
+    com a trava do serviço presa: nenhuma gravação está em andamento. Devolve quantos apagou."""
+    apagados = 0
+    for pasta, _, nomes in os.walk(dados):
+        for nome in nomes:
+            if nome.startswith(".grava-"):
+                try:
+                    os.unlink(os.path.join(pasta, nome))
+                    apagados += 1
+                except FileNotFoundError:
+                    pass
+    return apagados
+
+
+def encerrar(srv, codigo):
+    """Termina o processo sem a finalização do Python: uma thread daemon parada no meio de um print segura a trava do
+    stdout, e a finalização aborta ("_enter_buffered_busy"). Antes, espera a gravação em andamento nas contas, na linha
+    do tempo e nos bancos das conversas, com prazo total de ENCERRAR_PRAZO segundos (o systemd e o docker matam aos 10),
+    e não solta as travas: nenhuma outra começa. Os demais arquivos de dados saem pelo gravar(), atômico e com fsync."""
+    limite = time.monotonic() + ENCERRAR_PRAZO
+    resta = lambda: max(0.0, limite - time.monotonic())
+    try:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)   # um segundo SIGTERM não interrompe a saída
+        srv.acesso.trava.acquire(timeout=resta())
+        for andar in (srv, *srv.andares.values()):
+            linha = getattr(andar, "linha", None)
+            if linha:
+                linha.trava.acquire(timeout=resta())
+        srv.trava_equipes.acquire(timeout=resta())
+        for equipe in list(srv.equipes.values()):
+            if equipe.trava.acquire(timeout=resta()):
+                equipe.con.close()   # o último fechamento leva o -wal para o banco
+        sys.stdout.flush()
+        sys.stderr.flush()
+    finally:
+        os._exit(codigo)
 
 
 def motivo_da_migracao(dados):

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 CIDADES = os.path.join(RAIZ, "arte", "mundo", "cidades.json")
@@ -38,6 +39,17 @@ DESENHADOS = {"onibus-cima-1": [44, 17], "onibus-cima-2": [44, 17], "bici-1": [1
 # peças de festa que podem faltar na arte: entram no atlas quando existem, na metade como o mobiliário
 OPCIONAIS = {"festa-arvore-natal", "festa-fogueira", "festa-barraca-junina", "festa-abobora", "festa-ovo-pascoa",
              "festa-carro-alegorico", "festa-palco-anonovo"}
+# as peças das festas da fase 3 (arte/festas, 1x) e o maior tamanho de cada uma, [L, A] (spec F3.2 b.1; os bois de Parintins
+# cabem no vão de 17 px ao lado da fonte de Manaus, até 23 de altura)
+FESTAS_1X = {"festa-berlinda": (20, 28), "festa-boi-garantido": (16, 14), "festa-boi-caprichoso": (16, 14),
+             "festa-boi-bumba": (24, 20), "festa-barril": (22, 20), "festa-uva": (20, 20), "festa-balaio-iemanja": (22, 16),
+             "festa-altar-muertos": (28, 24), "festa-sakura": (28, 30)}
+PASTA_FESTAS = os.path.join(RAIZ, "arte", "festas")
+TETO_ATLAS = 819_772   # 778 812 bytes da fase 2 mais 40 KB
+# a arte de cidade (Recife, Manaus e a serra de BH): opcional; a serra entra no atlas reduzida a 96x36 (o original fica 128x48)
+ARTES_CIDADE = {"cidade-recife", "cidade-manaus", "cidade-bh-serra-curral", "recife-frente", "recife-pedra"}
+TAM_CIDADE = {"cidade-recife": (78, 55), "cidade-manaus": (90, 58), "cidade-bh-serra-curral": (96, 36),
+              "recife-frente": (121, 62), "recife-pedra": (40, 10)}
 METADE = ({"carro-1", "carro-2", "carro-3", "carro-4", "carro-5", "banca-1", "ponto-onibus-1", "carrinho-1", "banco-poste-1",
            "rua-1", "rua-2", "rua-3", "rua-4", "canteiro-1", "canteiro-2", "praia-1", "praia-2"} | OPCIONAIS)
 # o porte de cada cidade (pela população da capital) e as capitais de praia (Belém e Macapá ficam no rio)
@@ -211,6 +223,69 @@ class Rodovia(unittest.TestCase):
         self.assertIn("faixa", [nomes[c] for c in cor])
 
 
+class ConteudoPng(unittest.TestCase):
+    def png(self, cor, bits, w, linhas, filtros):
+        """Um PNG com as `linhas` de pixels gravadas com o filtro de cada uma (0 a 4, como no padrão PNG)."""
+        bpp = max(1, {3: 1, 6: 4}[cor] * bits // 8)
+        corpo, antes = b"", bytes(len(linhas[0]))
+        for linha, f in zip(linhas, filtros):
+            saida = bytearray([f])
+            for x, v in enumerate(linha):
+                a, c = (linha[x - bpp], antes[x - bpp]) if x >= bpp else (0, 0)
+                b = antes[x]
+                paeth = min((a, b, c), key=lambda n: abs(a + b - c - n))   # no empate, a, depois b
+                saida.append((v - (0, a, b, (a + b) // 2, paeth)[f]) % 256)
+            corpo, antes = corpo + saida, linha
+
+        def bloco(tipo, dados):
+            return len(dados).to_bytes(4, "big") + tipo + dados + zlib.crc32(tipo + dados).to_bytes(4, "big")
+        cabeca = w.to_bytes(4, "big") + len(linhas).to_bytes(4, "big") + bytes([bits, cor, 0, 0, 0])
+        return (b"\x89PNG\r\n\x1a\n" + bloco(b"IHDR", cabeca) + bloco(b"IDAT", zlib.compress(corpo))
+                + bloco(b"IEND", b""))
+
+    def test_filtro_de_linha_nao_muda_o_conteudo(self):
+        """O Pillow do Ubuntu grava o PNG de paleta com filtros adaptativos, e o do pip (o do CI) com o filtro 0: os
+        mesmos pixels dão o mesmo conteúdo, e um pixel diferente, outro."""
+        import montar_mundo as mm
+        for cor, bits, w, passo in ((3, 4, 13, 7), (3, 8, 9, 9), (6, 8, 5, 20)):   # paleta de 4 e 8 bits e RGBA
+            linhas = [bytes((x * x * 37 + y * 91 + x * y) % 256 for x in range(passo)) for y in range(10)]
+            zero = mm.conteudo_png(self.png(cor, bits, w, linhas, [0] * 10))
+            for filtros in ([1, 2, 3, 4, 0] * 2, [4] * 10, [3, 1, 4, 2, 2, 4, 1, 3, 4, 4]):
+                self.assertEqual(mm.conteudo_png(self.png(cor, bits, w, linhas, filtros)), zero, (cor, bits, filtros))
+            outras = linhas[:-1] + [bytes([linhas[-1][0] ^ 1]) + linhas[-1][1:]]
+            self.assertNotEqual(mm.conteudo_png(self.png(cor, bits, w, outras, [4] * 10)), zero, (cor, bits))
+
+
+class FestasFase3(unittest.TestCase):
+    """As 9 peças da fase 3: a fonte .aseprite e o PNG em arte/festas, a proveniência com o sha256, o tamanho no atlas e o
+    teto do atlas."""
+
+    def test_lista_igual_a_do_montar(self):
+        import montar_mundo as mm
+        self.assertEqual(set(mm.FESTAS_1X), set(FESTAS_1X))
+
+    def test_fonte_png_e_proveniencia(self):
+        with open(os.path.join(PASTA_FESTAS, "PROVENIENCIA.md"), encoding="utf-8") as f:
+            linhas = {c[1]: c for c in ([x.strip() for x in l.split("|")] for l in f if l.startswith("| festa-"))}
+        for nome in FESTAS_1X:
+            for ext in (".png", ".aseprite"):
+                self.assertTrue(os.path.exists(os.path.join(PASTA_FESTAS, nome + ext)), nome + ext)
+            self.assertIn(nome, linhas)
+            with open(os.path.join(PASTA_FESTAS, nome + ".png"), "rb") as f:
+                self.assertEqual(linhas[nome][5], hashlib.sha256(f.read()).hexdigest(), nome)
+
+    def test_tamanho_no_atlas_e_teto(self):
+        with open(os.path.join(RAIZ, "static", "mundo", "atlas.json"), encoding="utf-8") as f:
+            quadros = json.load(f)["quadros"]
+        for nome, (largura, altura) in FESTAS_1X.items():
+            self.assertIn(nome, quadros)
+            self.assertLessEqual(quadros[nome][2], largura, nome)
+            self.assertLessEqual(quadros[nome][3], altura, nome)
+        for boi in ("festa-boi-garantido", "festa-boi-caprichoso"):
+            self.assertLessEqual(quadros[boi][2], 17); self.assertLessEqual(quadros[boi][3], 23)
+        self.assertLessEqual(os.path.getsize(os.path.join(RAIZ, "static", "mundo", "atlas.png")), TETO_ATLAS)
+
+
 class Montagem(unittest.TestCase):
     """Roda ferramentas/montar_mundo.py como processo, igual ao uso real. Com -I o teste não vê o Pillow
     do site-packages do usuário; o processo filho (sem -I) vê."""
@@ -266,8 +341,12 @@ class Montagem(unittest.TestCase):
             raise AssertionError(r.stderr)
 
     def sha(self, pasta, nome):
+        """O hash do conteúdo; no PNG, sem a compressão nem os filtros (montar_mundo.conteudo_png): eles mudam de uma
+        máquina para outra sem mudar um pixel nem a paleta."""
+        import montar_mundo as mm
         with open(os.path.join(pasta, nome), "rb") as f:
-            return hashlib.sha256(f.read()).hexdigest()
+            dados = f.read()
+        return hashlib.sha256(mm.conteudo_png(dados) if nome.endswith(".png") else dados).hexdigest()
 
     def gerados(self):
         """Todos os arquivos que a montagem escreve (os três níveis, o mapa das UFs de 2x e o atlas)."""
@@ -276,7 +355,7 @@ class Montagem(unittest.TestCase):
             f"perto4x/{k % 8}-{k // 8}.png" for k, c in enumerate(mascara) if c == "1")
 
     def test_deterministico(self):
-        """A montagem desta execução sai igual, byte a byte, à que foi versionada em static/mundo/ (outra execução, em
+        """A montagem desta execução sai igual, byte a byte (no PNG, os pixels e a paleta), à que foi versionada em static/mundo/ (outra execução, em
         outro momento): o mesmo dado dá sempre os mesmos arquivos. Uma montagem só por execução do teste (os três níveis
         levam ~1 min); os arquivos que sobram em static/mundo/perto4x/ (de uma máscara antiga) também contam."""
         for nome in self.gerados():
@@ -297,6 +376,21 @@ class Montagem(unittest.TestCase):
         with open(os.path.join(pasta, "atlas.json"), encoding="utf-8") as f:
             return json.load(f)
 
+    def test_festas_1x(self):
+        """As peças de arte/festas (FESTAS_1X) entram no atlas no tamanho original; sem o PNG, ficam de fora."""
+        base = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, base, True)
+        montar = ("import json, os, sys\nsys.path.insert(0, sys.argv[1])\nimport montar_mundo as mm\nfrom PIL import Image\n"
+                  "mm.PASTA_FESTAS, mm.FESTAS_1X = sys.argv[4], ['festa-teste', 'festa-sem-arte']\n"
+                  "Image.new('RGBA', (17, 21), (200, 30, 30, 255)).save(os.path.join(sys.argv[4], 'festa-teste.png'))\n"
+                  "mm.montar_atlas(sys.argv[2], mm.ler(sys.argv[3]) + mm.exterior(os.path.dirname(sys.argv[3])), sys.argv[4])")
+        subprocess.run([sys.executable, "-B", "-c", montar, os.path.join(RAIZ, "ferramentas"), ARTE, CIDADES, base],
+                       check=True, capture_output=True, timeout=120)
+        with open(os.path.join(base, "atlas.json"), encoding="utf-8") as f:
+            quadros = json.load(f)["quadros"]
+        self.assertEqual(quadros["festa-teste"][2:], [17, 21])
+        self.assertNotIn("festa-sem-arte", quadros)
+
     def test_atlas_deterministico(self):
         """O atlas sai igual a cada montagem, com as peças pedidas, cada uma dentro da imagem e sem sobrepor outra."""
         pasta = tempfile.mkdtemp()
@@ -309,8 +403,14 @@ class Montagem(unittest.TestCase):
         marcos |= {"marco-" + m for m in MARCOS_FORA}
         self.assertEqual(set(atlas), {"versao", "quadros", "janelas"})
         self.assertIsInstance(atlas["versao"], int)
-        presentes = {n for n in OPCIONAIS if os.path.exists(os.path.join(ARTE, n + ".png"))}
+        presentes = {n for n in OPCIONAIS | ARTES_CIDADE if os.path.exists(os.path.join(ARTE, n + ".png"))}
+        presentes |= {n for n in FESTAS_1X if os.path.exists(os.path.join(PASTA_FESTAS, n + ".png"))}
         self.assertEqual(set(atlas["quadros"]), marcos | GENERICOS | set(DESENHADOS) | presentes | MINIS)
+        for nome in ARTES_CIDADE & presentes:   # a arte de cidade entra no tamanho combinado (a serra, derivada a 96x36)
+            self.assertEqual(atlas["quadros"][nome][2:], list(TAM_CIDADE[nome]), nome)
+        from PIL import Image
+        with Image.open(os.path.join(ARTE, "cidade-bh-serra-curral.png")) as im:
+            self.assertEqual(im.size, (128, 48), "o original da serra fica 128x48 no repo")
         for nome, tam in DESENHADOS.items():
             self.assertEqual(atlas["quadros"][nome][2:], tam, nome)
         self.assertFalse(any(n.startswith("bicho-") for n in atlas["quadros"]), "os bichos ficam fora")
@@ -341,6 +441,27 @@ class Montagem(unittest.TestCase):
                 x, y, jw, jh = lista[i:i + 4]
                 self.assertTrue(x >= 0 and y >= 0 and x + jw <= w and y + jh <= h * 0.88 and 0 < jw <= 10 and 0 < jh <= 12,
                                 (nome, lista[i:i + 4]))
+
+    def test_janelas_da_frente_do_recife(self):
+        from PIL import Image
+        with open(os.path.join(self.pastas[0], "atlas.json"), encoding="utf-8") as f:
+            atlas = json.load(f)
+        u, v, _, _ = atlas["quadros"]["recife-frente"]
+        lista = atlas["janelas"]["recife-frente"]
+        janelas = [lista[i:i + 4] for i in range(0, len(lista), 4)]
+        # A altura da fachada varia por imóvel. Só os dois vãos dos frontões podem acender acima dela.
+        fachadas = [(0, 25, 36), (25, 48, 35), (48, 72, 31), (72, 96, 30), (96, 121, 38)]
+        frontoes = [(58, 62, 24), (82, 86, 22)]
+        with Image.open(os.path.join(self.pastas[0], "atlas.png")) as imagem:
+            for x, y, w, h in janelas:
+                self.assertTrue(any(a <= x and x + w <= b and y >= topo for a, b, topo in fachadas + frontoes),
+                                [x, y, w, h])
+                alfa = imagem.crop((u + x, v + y, u + x + w, v + y + h)).getchannel("A")
+                self.assertEqual(alfa.getextrema(), (255, 255), [x, y, w, h])
+        for a, b, _ in fachadas:
+            self.assertTrue(any(a <= x < b for x, _, _, _ in janelas), (a, b))
+        self.assertTrue(any(58 <= x <= 60 and 24 <= y <= 28 for x, y, _, _ in janelas))
+        self.assertTrue(any(82 <= x <= 84 and 22 <= y <= 26 for x, y, _, _ in janelas))
 
     def test_predio_11_sem_sombra_solta(self):
         """A sombra cinza solta do predios-11 (#404040, ligada ao fundo) sai no atlas."""

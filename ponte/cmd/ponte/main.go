@@ -6,6 +6,7 @@
 //	ponte setup --plano | --aplicar --sem-cidade
 //	ponte setup --plano | --aplicar --origem URL | --sem-origem URL
 //	ponte setup --plano | --aplicar --espelho URL --chave-espelho CHAVE | --sem-espelho
+//	ponte setup --plano | --aplicar --tucano URL --tucano-chave-arquivo ARQUIVO | --sem-tucano
 //	ponte conectar URL CHAVE [--servico]
 //	ponte hook <claude|agy|codex|mcode>
 //	ponte decidir <claude|codex>
@@ -35,6 +36,7 @@ import (
 	"syscall"
 
 	"firmopolis/ponte/internal/clima"
+	"firmopolis/ponte/internal/fontes/tucano"
 	"firmopolis/ponte/internal/historico"
 	"firmopolis/ponte/internal/servidor"
 )
@@ -158,6 +160,10 @@ func rodar(porta int, demo bool) error {
 			log.Print("clima: desligado (sem cidade; ponte setup --cidade)")
 		}
 		op.Clima = clima.NovaFonte(cfg, config)
+		op.Tucano = func() (tucano.Config, bool) { return tucano.LerConfig(config) }
+		if c, ok := tucano.LerConfig(config); ok {
+			log.Printf("tucano: ligado em %s (ponte setup --sem-tucano desliga)", c.URL) // nunca a chave
+		}
 	}
 
 	ctx, parar := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

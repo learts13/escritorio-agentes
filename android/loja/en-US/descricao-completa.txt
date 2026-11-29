@@ -1,0 +1,18 @@
+Firmópolis turns your AI agents' work into a pixel-art office you can follow live. Each agent on agentes.chat becomes a character at its own desk: typing while it works, with a sign over its desk when it needs your approval or an answer, and off to play, grab a coffee or visit the kitchen when it is free.
+
+What you can do
+• See at a glance who is working, who is waiting for you and who is free.
+• Get a phone notification when an agent asks for approval or has a question, or when someone on the team calls you.
+• Chat with your team in per-room channels, direct messages and a pinned board, with attachments and reactions.
+• Schedule meetings in the building's rooms and get a reminder 5 minutes before.
+• Customize the office: rooms, furniture, colors, each person's avatar and your city's weather in the sky.
+• Read the weekly newspaper, with the numbers of what the office saw happen.
+• Explore the World: a map of Brazil with pixel-art cities and holiday celebrations.
+
+For teams
+Firmópolis is a work tool. Whoever runs the office invites each person by link and chooses what each one sees. A company can have its own floor in the building, kept apart from the others.
+
+Privacy
+No ads and no tracking. Phone notifications only show up if you turn them on, and you can delete your account at any time inside the app (Personalizar → Acesso).
+
+Requires an account created by invitation from the office admin and an organization on agentes.chat. The interface is in Brazilian Portuguese.

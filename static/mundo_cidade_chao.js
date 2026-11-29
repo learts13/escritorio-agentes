@@ -1,4 +1,6 @@
-// O chão do nível Cidade (a planta vem de mundo_cidade_planta.js; as peças e a vida da rua, de mundo_cidade.js):
+// O chão do nível Cidade na planta de reserva (a planta vem de mundo_cidade_planta.js; as peças e a vida da rua, de
+// mundo_cidade.js). Com a cena integral (mundo/cenas/<id>.png), o PNG é o chão e nada daqui se pinta; este chão é o da
+// cidade sem cena e o de antes de a cena chegar (ou quando ela não passa no integrity):
 // - grama com manchas de tom e tufos (ruído pelo ponto do mundo, sem ladrilho repetido), asfalto com grão, calçada com
 //   meio-fio e juntas, o piso de praça (marco e feira), o concreto das filas de prédios, os caminhos do parque, a cerca ou
 //   a sebe de cada lote e o caminho de pedra até a porta, a faixa do meio, as faixas de pedestre, bueiros e setas;
@@ -6,6 +8,9 @@
 //   espuma na beira);
 // - a sombra de cada peça no chão, para o lado oposto ao sol: mais longa no fim da tarde, mais fraca com céu fechado e
 //   nenhuma à noite. A sombra é o desenho da peça projetado coluna a coluna a partir do pé dela, lido do atlas uma vez.
+// - a malha urbana das cidades que têm uma (MALHAS, em mundo_cidade_planta.js: Recife, Manaus e Belo Horizonte): as
+//   quadras e os pisos, o relevo, a água (canal, estuário, rio ou lagoa) com as pontes, o cais e as ruas da própria
+//   malha, no lugar da grade sorteada (e sem as ondas do alto-mar);
 // Tudo o que não anda é pintado uma vez em ladrilhos de T×T px do mundo, guardados (e refeitos quando o sol muda de
 // faixa, a neve chega ou a casa aparece); por quadro, só se copiam os ladrilhos da vista. A partir de 2x (perto), por
 // cima: tampas de bueiro, as linhas do estacionamento e flores nos lotes.
@@ -24,6 +29,20 @@ const CidadeChao = (() => {
     concreto: ["#c9c1ae", "#ada592"], concretoJunta: "#bcb4a1", quintal: "#8fca6c", caminho: "#c7b89c", caminhoJunta: "#a99a7e", terra: "#a98a5e",
     sebe: "#2f6a2c", sebeClara: "#4d8f40", cerca: "#e8e1cd", cercaSombra: "#7f7a6c", bueiro: "#202026", grelha: "#5c5c66",
   };
+  const RECIFE = { ...DIA,
+    grama: ["#648456", "#6b8a5c", "#739262"], quintal: "#78965c",
+    asfalto: ["#3d3944", "#423d49", "#48424e"], meiofio: "#9b8d78", calcada: "#cbbf9f",
+    praca: "#d4c7a9", pracaJunta: "#b7a383", pracaBorda: "#a69579",
+    concreto: ["#c6b89c", "#ab9b81"], concretoJunta: "#ae9c81", caminho: "#baa17d",
+  };
+  const ACABAMENTOS = {
+    porto: { ...DIA, grama: ["#567e51", "#608958", "#6b935e"], quintal: "#759254",
+      praca: "#d3c1a1", pracaJunta: "#bba888", pracaBorda: "#a59879",
+      concreto: ["#c4b79d", "#b3a185"], concretoJunta: "#b4a68c", calcada: "#c8bda5", caminho: "#baa382" },
+    pampulha: { ...DIA, grama: ["#557b57", "#60865c", "#6b9063"], quintal: "#819e65",
+      praca: "#d0c7ad", pracaJunta: "#bdb198", pracaBorda: "#a69c7d",
+      concreto: ["#c3bba2", "#a99f88"], concretoJunta: "#b1a78d", calcada: "#c7bda3", caminho: "#b7ac8c" },
+  };
   const NEVE = { ...DIA, grama: ["#dfe7ef", "#e6edf4", "#eef3f8"], tufo: "#c9d4df", tufoClaro: "#f8fbfd", calcada: "#d6dde7",
     junta: "#c8d0db", meiofio: "#9aa3b0", praca: "#dfe5ee", pracaJunta: "#d0d8e3", concreto: ["#d8dee6", "#bfc7d1"],
     concretoJunta: "#cdd4dd", quintal: "#ffffff", remendo: "#41434c",
@@ -32,6 +51,164 @@ const CidadeChao = (() => {
   // o mar da cidade fala a língua do mar do mapa (mundo_terreno.CORES): do raso claro na beira ao fundo com ondas
   const MAR = { raso_claro: "#3a7a99", raso: "#2a5a7c", mar: "#1d3b5c", fundo: "#1a3452", espuma: "#e8f3f6", brilho: "#9fd0e0" };
   const SOMBRA = [22, 30, 40];
+
+  const AGUAS = {
+    canal: ["#285d6d", "#649898", "#3c7580"],
+    estuário: ["#23445f", "#507d90", "#315a75"],
+    rio: ["#20374a", "#63828a", "#365568"],
+    lagoa: ["#2b617b", "#6e9d9f", "#3f7d94"],
+  };
+  function traco(g, pontos, fechado = false) {
+    g.beginPath();
+    g.moveTo(pontos[0][0], pontos[0][1]);
+    for (let i = 1; i < pontos.length; i++) g.lineTo(pontos[i][0], pontos[i][1]);
+    if (fechado) g.closePath();
+  }
+  function poligono(g, pontos, cor) {
+    traco(g, pontos, true);
+    g.fillStyle = cor; g.fill();
+  }
+  function trecho(g, a, b) {
+    g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
+  }
+  function faixa(g, x, y, ux, uy, metade) {
+    g.moveTo(x - ux * metade, y - uy * metade); g.lineTo(x + ux * metade, y + uy * metade);
+  }
+
+  function lajes(g, pedra, pontos, x0, y0, x1, y1) {
+    const xs = pontos.map(p => p[0]), ys = pontos.map(p => p[1]);
+    const xmin = max(x0, min(...xs)), xmax = min(x1, max(...xs));
+    const ymin = max(y0, min(...ys)), ymax = min(y1, max(...ys));
+    if (xmin >= xmax || ymin >= ymax) return;
+    const { imagem, quadro } = pedra;
+    const [u, v, w, h] = quadro;
+    g.globalAlpha = 0.58;
+    for (let y = floor(ymin / h) * h; y < ymax; y += h) {
+      const deslocamento = ((y / h) & 1) * (w / 2);
+      for (let x = floor((xmin - deslocamento) / w) * w + deslocamento; x < xmax; x += w) {
+        g.drawImage(imagem, u, v, w, h, x, y, w, h);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  // O esboço e os ladrilhos compartilham a planta. Sombras, cercas e a granulação são acrescentadas no ladrilho.
+  function desenharMalha(g, p, cor, x0, y0, x1, y1, pedra) {
+    const m = p.malha;
+    g.save();
+    g.lineJoin = "round";
+    for (let i = 0; i < m.relevo.length; i++) poligono(g, m.relevo[i], i ? "#547765" : "#6d8a6c");
+    for (const q of p.quadras) {
+      const jardim = q.piso === "jardim", praca = q.piso === "praca";
+      const passeio = q.piso === "passeio";
+      poligono(g, q.pontos, jardim ? cor.quintal : praca ? cor.praca : passeio ? cor.caminho : cor.concreto[0]);
+      g.save(); g.clip();
+      if (jardim) {
+        g.fillStyle = cor.grama[0];
+        for (let y = floor(y0 / 6) * 6; y < y1; y += 6) for (let x = floor(x0 / 7) * 7; x < x1; x += 7) {
+          if (hash(x, y, 91) > 0.45) g.fillRect(x, y, 3, 1);
+        }
+      } else if (pedra) lajes(g, pedra, q.pontos, x0, y0, x1, y1);
+      else {
+        g.fillStyle = praca ? cor.pracaJunta : cor.concretoJunta;
+        for (let y = floor(y0 / 8) * 8; y < y1; y += 8) {
+          g.fillRect(x0, y, x1 - x0, 1);
+          for (let x = floor(x0 / 12) * 12 + (y % 16 ? 6 : 0); x < x1; x += 12) g.fillRect(x, y, 1, 8);
+        }
+      }
+      g.restore();
+      if (!passeio) { g.strokeStyle = cor.pracaBorda; g.lineWidth = 2; g.stroke(); }
+    }
+    for (const a of m.agua) {
+      const paleta = AGUAS[a.tipo];
+      traco(g, a.pontos, true);
+      if (a.tipo === "lagoa") {
+        // Só a metade seca da faixa aparece. A água e a avenida são pintadas sobre o bordo.
+        g.strokeStyle = cor.pracaBorda; g.lineWidth = 34; g.stroke();
+        g.strokeStyle = cor.praca; g.lineWidth = 30; g.stroke();
+        g.strokeStyle = cor.quintal; g.lineWidth = 8; g.stroke();
+      }
+      g.fillStyle = paleta[0]; g.fill();
+      g.save(); g.clip();
+      g.strokeStyle = paleta[2]; g.lineWidth = 14; g.stroke();
+      g.strokeStyle = paleta[1]; g.lineWidth = 3; g.stroke();
+      g.fillStyle = paleta[2];
+      for (let y = floor(y0 / 18) * 18; y < y1; y += 18) for (let x = floor(x0 / 34) * 34; x < x1; x += 34) {
+        const k = hash(x, y, 87), desvio = floor(k * 16);
+        if (k > 0.24) g.fillRect(x + desvio, y + floor(k * 6), 7 + floor(k * 11), 1);
+      }
+      if (m.pontes.length) {
+        g.beginPath();
+        for (const t of m.pontes) trecho(g, t.a, t.b);
+        g.strokeStyle = "#1c3a49"; g.lineWidth = m.calcada * 2 + 18; g.stroke();
+        g.strokeStyle = "#a89475"; g.lineWidth = m.calcada * 2 + 12; g.stroke();
+      }
+      g.restore();
+    }
+    for (const [i, c] of m.cais.entries()) {
+      const porto = m.acabamento === "porto", esplanada = porto && i === 0;
+      poligono(g, c, esplanada || m.pedra ? cor.concreto[1] : "#a18560");
+      g.save(); g.clip();
+      if (pedra) lajes(g, pedra, c, x0, y0, x1, y1);
+      else {
+        g.fillStyle = esplanada || m.pedra ? cor.concretoJunta : "#806448";
+        const altura = esplanada ? 7 : 5;
+        for (let y = floor(y0 / altura) * altura; y < y1; y += altura) {
+          g.fillRect(x0, y, x1 - x0, 1);
+          if (esplanada) for (let x = floor(x0 / 15) * 15 + (y % 14 ? 7 : 0); x < x1; x += 15) g.fillRect(x, y, 1, altura);
+        }
+      }
+      if (porto) {
+        g.strokeStyle = esplanada ? cor.calcada : "#c2a47b"; g.lineWidth = 5; g.stroke();
+      }
+      g.restore();
+      g.strokeStyle = m.pedra ? cor.meiofio : "#6d5b49"; g.lineWidth = 2; g.stroke();
+    }
+    g.lineCap = "round";
+    g.beginPath();
+    for (const [a, b] of m.caminhos) trecho(g, a, b);
+    for (const t of m.ruas) for (const [a, b] of t.lados) trecho(g, a, b);
+    g.lineWidth = 7; g.strokeStyle = cor.calcada; g.stroke();
+    g.beginPath();
+    for (const t of m.ruas) trecho(g, t.a, t.b);
+    g.lineWidth = m.calcada * 2 + 1; g.strokeStyle = cor.calcada; g.stroke();
+    g.lineWidth = m.largura * 2 + 2; g.strokeStyle = cor.meiofio; g.stroke();
+    g.lineWidth = m.largura * 2; g.strokeStyle = cor.asfalto[1]; g.stroke();
+
+    // O guarda-corpo termina na margem. As marcas usam o mesmo eixo e a mesma normal da travessia.
+    for (const a of m.agua) {
+      if (!m.pontes.length) break;
+      g.save();
+      traco(g, a.pontos, true); g.clip();
+      g.beginPath();
+      for (const t of m.pontes) for (const lado of [-1, 1]) {
+        const dx = t.n[0] * lado * (m.calcada + 2), dy = t.n[1] * lado * (m.calcada + 2);
+        g.moveTo(t.a[0] + dx, t.a[1] + dy); g.lineTo(t.b[0] + dx, t.b[1] + dy);
+      }
+      g.strokeStyle = "#eee0bd"; g.lineWidth = 2; g.stroke();
+      g.beginPath();
+      for (const t of m.pontes) for (let s = 6; s < t.L; s += 10) {
+        const x = t.a[0] + s * t.u[0], y = t.a[1] + s * t.u[1], d = m.calcada + 3;
+        faixa(g, x + t.n[0] * d, y + t.n[1] * d, t.n[0], t.n[1], 2);
+        faixa(g, x - t.n[0] * d, y - t.n[1] * d, t.n[0], t.n[1], 2);
+      }
+      g.strokeStyle = "#e9d6af"; g.lineWidth = 3; g.stroke();
+      g.restore();
+    }
+    g.lineCap = "butt";
+    g.beginPath();
+    for (const t of m.ruas) for (let s = 28; s < t.L - 26; s += 15) {
+      if (Math.abs(s - t.L / 2) < 12) continue;
+      faixa(g, t.a[0] + t.u[0] * s, t.a[1] + t.u[1] * s, t.u[0], t.u[1], 3.5);
+    }
+    g.strokeStyle = cor.faixa; g.lineWidth = 1; g.stroke();
+    g.beginPath();
+    for (const f of m.travessias) for (let s = -12; s <= 12; s += 4) {
+      faixa(g, f.centro[0] + f.n[0] * s, f.centro[1] + f.n[1] * s, f.u[0], f.u[1], 4);
+    }
+    g.strokeStyle = cor.zebra; g.lineWidth = 2; g.stroke();
+    g.restore();
+  }
 
   // ruído pelo ponto do mundo: hash inteiro, e o de valor (bilinear e suavizado) em células de cw×ch
   function hash(x, y, s) {
@@ -272,6 +449,7 @@ const CidadeChao = (() => {
           ret(cor.cercaSombra, fx + 1, fim - lado, 1, lado); ret(cor.cercaSombra, fx + w, fim - lado, 1, lado);
         }
       }
+      if (p.malha) return;
       if (o && x1 > o.mar) {   // as ondas do alto-mar, as mesmas do mapa (MapaArte.ladrilhoMar), só na parte funda
         if (!onda && window.MapaArte) onda = MapaArte.ladrilhoMar();
         if (onda) {
@@ -317,6 +495,16 @@ const CidadeChao = (() => {
     function sombrear(g, X0, Y0, s0) {
       if (!s0.forca) return 0;
       let n = 0;
+      if (p.malha) {
+        g.save();
+        g.beginPath(); g.rect(X0, Y0, T, T);
+        for (const a of p.malha.agua) {
+          g.moveTo(a.pontos[0][0], a.pontos[0][1]);
+          for (let i = 1; i < a.pontos.length; i++) g.lineTo(a.pontos[i][0], a.pontos[i][1]);
+          g.closePath();
+        }
+        g.clip("evenodd");
+      }
       g.globalAlpha = 0.34 * s0.forca;
       for (const s of pecas) {
         const nm = nome(s), r = nm && recorte(nm);
@@ -328,6 +516,7 @@ const CidadeChao = (() => {
         if (sm) { g.drawImage(sm.c, x0 - sm.esq, y0); n++; }
       }
       g.globalAlpha = 1;
+      if (p.malha) g.restore();
       return n;
     }
     // o ladrilho (tx, ty) pintado com a chave de agora, ou null se ainda não deu a vez dele (NOVOS por quadro)
@@ -343,8 +532,19 @@ const CidadeChao = (() => {
       if (l.chave !== chave && (l.chave === null || estado.refeitos < REFAZER)) {
         const g = l.c.getContext("2d"), X0 = tx * T, Y0 = ty * T;
         g.setTransform(1, 0, 0, 1, 0, 0);
-        pixels(g, X0, Y0, cor);
+        if (p.malha) {
+          g.fillStyle = cor.grama[1]; g.fillRect(0, 0, T, T);
+          for (let y = 1; y < T; y += 4) for (let x = 0; x < T; x += 5) {
+            const k = hash(X0 + x, Y0 + y, 78);
+            if (k > 0.6) { g.fillStyle = cor.grama[k > 0.87 ? 2 : 0]; g.fillRect(x, y, 3, 1); }
+          }
+        } else pixels(g, X0, Y0, cor);
         g.setTransform(1, 0, 0, 1, -X0, -Y0);
+        if (p.malha) {
+          const quadro = cor === RECIFE && recorte(p.malha.pedra);
+          const pedra = quadro && quadro[2] > 0 && quadro[3] > 0 ? { imagem: atlas(), quadro } : null;
+          desenharMalha(g, p, cor, X0, Y0, X0 + T, Y0 + T, pedra);
+        }
         desenhos(g, X0, Y0, cor);
         estado.sombras += sombrear(g, X0, Y0, s0);
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -407,9 +607,22 @@ const CidadeChao = (() => {
 
     // o chão da vista: ladrilhos (feitos ou refeitos aqui), o mar e, perto, os detalhes. ceu: Ceu.agora(); tipo: do Clima
     // antes do atlas (um instante, na primeira entrada): só a grama e as ruas lisas, sem pintar ladrilho nenhum
+    function detalhesMalha(ctx, vista, cor) {
+      let n = 0;
+      for (const f of p.malha.travessias) {
+        const x = round(f.centro[0] + 9 * f.u[0] + 12 * f.n[0]), y = round(f.centro[1] + 9 * f.u[1] + 12 * f.n[1]);
+        if (x < vista[0] || x > vista[2] || y < vista[1] || y > vista[3]) continue;
+        tampa(ctx, x, y);
+        ctx.fillStyle = cor.grelha; ctx.fillRect(x + 1, y + 1, 2, 1);
+        n++;
+      }
+      return n;
+    }
     function esboco(ctx, vista, cor) {
-      const { v, h } = p.ruas, x0 = floor(vista[0]), y0 = floor(vista[1]), w = ceil(vista[2] - vista[0]) + 1, hh = ceil(vista[3] - vista[1]) + 1;
+      const x0 = floor(vista[0]), y0 = floor(vista[1]), w = ceil(vista[2] - vista[0]) + 1, hh = ceil(vista[3] - vista[1]) + 1;
       ctx.fillStyle = cor.grama[1]; ctx.fillRect(x0, y0, w, hh);
+      if (p.malha) { desenharMalha(ctx, p, cor, x0, y0, x0 + w, y0 + hh); return; }
+      const { v, h } = p.ruas;
       ctx.fillStyle = cor.calcada;
       for (const x of v) ctx.fillRect(x - B, y0, 2 * B, hh);
       for (const y of h) ctx.fillRect(x0, y - B, p.orla ? p.orla.x - x0 : w, 2 * B);
@@ -435,7 +648,7 @@ const CidadeChao = (() => {
     }
     function desenhar(ctx, vista, op) {
       if (!p) return;
-      const cor = op.neve ? NEVE : DIA;
+      const cor = op.neve ? NEVE : p.malha?.pedra ? RECIFE : ACABAMENTOS[p.malha?.acabamento] || DIA;
       if (!atlas()) { esboco(ctx, vista, cor); estado.forca = estado.detalhes = estado.novos = 0; estado.faltam = 1; return; }
       const k = chaveDe(op.neve, op.ceu, op.tipo, op.casa, op.desvio || 0);
       if (k !== estado.chave) { estado.chave = k; estado.sombras = 0; }
@@ -456,7 +669,7 @@ const CidadeChao = (() => {
       for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++, i++) if (prontos[i]) { ctx.drawImage(prontos[i], tx * T, ty * T); n++; }
       estado.ladrilhos = n; estado.faltam = faltam;
       mar(ctx, vista, op.t);
-      estado.detalhes = op.perto ? detalhes(ctx, vista) : 0;
+      estado.detalhes = op.perto ? (p.malha ? detalhesMalha(ctx, vista, cor) : detalhes(ctx, vista)) : 0;
       estado.forca = s0.forca;
     }
 

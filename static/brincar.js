@@ -260,7 +260,7 @@ const Brincar = (() => {
       foto = { ligouCheio: !cartao.classList.contains("cheio"), moldura: false };
       corpo.classList.add("modo-foto"); if (foto.ligouCheio) telaCheia(true);
       const barra = el("div", "barra-foto"); barra.setAttribute("role", "toolbar"); barra.setAttribute("aria-label", "Modo foto");
-      const bMol = el("button", null, "Moldura"), bSalvar = el("button", "primario", "Salvar PNG"), bSair = el("button", null, "Sair (Esc)");
+      const bMol = el("button", null, "Cartão-postal"), bSalvar = el("button", "primario", "Salvar PNG"), bSair = el("button", null, "Sair (Esc)");
       for (const b of [bMol, bSalvar, bSair]) b.type = "button";
       bMol.setAttribute("aria-pressed", "false");
       bMol.addEventListener("click", () => { foto.moldura = !foto.moldura; bMol.setAttribute("aria-pressed", String(foto.moldura)); corpo.classList.toggle("moldura", foto.moldura); });
@@ -275,16 +275,82 @@ const Brincar = (() => {
       foto = null; const bt = document.getElementById("modo-foto"); if (window.focarOuMenu) focarOuMenu(bt); else bt?.focus();
     }
   }
+  // ---------------- cartão-postal (capricho F5): a foto 1:1 num cartão de papel, tudo em pixel inteiro (u), sem
+  // suavizar. Embaixo: "Saudações de <cidade>", a empresa e a data em Silkscreen (8 px por u/2: nítida), o selo com a
+  // paisagem da região da cidade (regiao.js) e o carimbo com a data. Sem cidade, "Lembrança de <empresa>".
+  const SELO = {   // a paisagem do selo, 14x16 células: céu, chão (a partir da linha), sol e o elemento da região
+    litoral: { ceu: "#8fd3f0", chao: ["#3f8fc4", 11], onda: "#a8dcf0", sol: [10, 3, "#ffd45a"], x: 2, cores: { f: "#2f6b2e", F: "#74b44c", c: "#6b4a2a", b: "#8a6238" },
+      px: ["ff..ff....", "fFFfFFf...", "F..FF..F..", "..f.cc.f..", "....b.....", "....b.....", ".....b....", ".....b....", ".....b...."] },
+    sertao: { ceu: "#ffd08a", chao: ["#d9a15a", 12], sol: [9, 4, "#ff9a3c"], x: 2, cores: { g: "#2f5a2a", G: "#6fae4a" },
+      px: ["...gGg....", ".g.gGg.g..", "gGggGggGg.", "gGggGggGg.", ".gggGggg..", "...gGg....", "...gGg....", "...gGg....", "...gGg...."] },
+    serra: { ceu: "#bcd8ee", chao: ["#4f7a46", 13], serras: ["#6f8fa8", "#4f6f88"], x: 3, cores: { a: "#2f6b3a", A: "#1f4a2c", t: "#6b4a32" },
+      px: ["aaaaaaaaa", ".AaaaaaA.", "..aaaaa..", "...AAA...", "....t....", "....t....", "....t....", "....t....", "....t...."] },
+    cidade: { ceu: "#9fc8ea", chao: ["#8f8c84", 13], sol: [11, 3, "#ffd45a"], x: 3, cores: { d: "#7d766b", p: "#e6cfa6", j: "#2f6f73", P: "#4f8fb8" },
+      px: ["dddddddd", "dpjpjpjd", "dppppppd", "dpjpjpjd", "dppppppd", "dpjpjpjd", "dppppppd", "dppPPppd", "dppPPppd"] },
+  };
+  function cartaoPostal(foto, { empresa = "", cidade = "", regiao = null, data = new Date(), destaque = "#f5b83d", dpr = 1 } = {}) {
+    const u = 2 * Math.max(1, Math.round(Math.max(dpr, foto.width / 520))), m = 10 * u, rodape = 30 * u;   // u par: o pixel do cartão acompanha a foto
+    const out = document.createElement("canvas"); out.width = foto.width + 2 * m; out.height = foto.height + m + rodape;
+    const c = out.getContext("2d"); c.imageSmoothingEnabled = false;
+    const q = (x, y, w, h, cor) => { c.fillStyle = cor; c.fillRect(x, y, w, h); };
+    const W = out.width, H = out.height;
+    q(0, 0, W, H, "#f4efe6");                                                                  // o papel
+    q(2 * u, 2 * u, W - 4 * u, u, "#ded3bf"); q(2 * u, H - 3 * u, W - 4 * u, u, "#ded3bf");   // o fio da borda
+    q(2 * u, 2 * u, u, H - 4 * u, "#ded3bf"); q(W - 3 * u, 2 * u, u, H - 4 * u, "#ded3bf");
+    q(m - u, m - u, foto.width + 2 * u, foto.height + 2 * u, "#3a3040");                       // o filete da foto
+    c.drawImage(foto, m, m);
+    q(m, m + foto.height + u, foto.width, u, destaque);                                        // a cor da marca embaixo da foto
+    // o texto: Silkscreen em múltiplos de 8 px (u par), alinhado ao pixel
+    const topo = m + foto.height + 2 * u, txt = (t, tam, cor, x, y) => {
+      c.font = `${tam}px Silkscreen, monospace`; c.textAlign = "left"; c.textBaseline = "top"; c.fillStyle = cor; c.fillText(t, Math.round(x), Math.round(y));
+    };
+    const dia = data.toLocaleDateString("pt-BR");
+    const nomeEmp = String(empresa || "Escritório").toUpperCase(), nomeCid = String(cidade || "").toUpperCase();
+    const sw = 18 * u, sh = 22 * u, sx = W - m - sw, sy = topo + 3 * u;
+    // o texto acaba antes das ondas do carimbo (sx - 38u): o nome longo cai de 8u para 4u e, se ainda passar, é cortado com
+    // "…"; o fim (" · data") nunca é cortado: sai o fim do nome da empresa
+    const limite = sx - 38 * u - m, cabe = (t, tam) => { c.font = `${tam}px Silkscreen, monospace`; return c.measureText(t).width <= limite; };
+    const ajustar = (t, tams, fim = "") => {
+      for (const tam of tams) if (cabe(t + fim, tam)) return [t + fim, tam];
+      const tam = tams[tams.length - 1]; let s = t;
+      while (s.length > 1 && !cabe(s.trimEnd() + "…" + fim, tam)) s = s.slice(0, -1);
+      return [s.trimEnd() + "…" + fim, tam];
+    };
+    txt(nomeCid ? "SAUDAÇÕES DE" : "LEMBRANÇA DE", 4 * u, "#7a6a5a", m, topo + 5 * u);
+    const [titulo, tamTitulo] = ajustar(nomeCid || nomeEmp, [8 * u, 4 * u]);
+    txt(titulo, tamTitulo, "#3a3040", m, topo + (tamTitulo === 8 * u ? 10 : 12) * u);
+    txt(...(nomeCid ? ajustar(nomeEmp, [4 * u], ` · ${dia}`) : ajustar(dia, [4 * u])), "#7a6a5a", m, topo + 20 * u);
+    // o selo: 18x22 u, serrilhado, com a paisagem da região
+    const cena = SELO[regiao] || SELO.cidade;
+    q(sx, sy, sw, sh, "#fffaf0");
+    for (let k = 0; k < sw; k += 2 * u) { q(sx + k, sy, u, u, "#f4efe6"); q(sx + k, sy + sh - u, u, u, "#f4efe6"); }
+    for (let k = 0; k < sh; k += 2 * u) { q(sx, sy + k, u, u, "#f4efe6"); q(sx + sw - u, sy + k, u, u, "#f4efe6"); }
+    const ox = sx + 2 * u, oy = sy + 2 * u, cel = (x, y, cor) => q(ox + x * u, oy + y * u, u, u, cor);
+    q(ox, oy, 14 * u, 16 * u, cena.ceu);
+    if (cena.sol) { const [x, y, cor] = cena.sol; for (const [dx, dy] of [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]]) if (Math.abs(dx) + Math.abs(dy) < 2 || regiao === "sertao") cel(x + dx, y + dy, cor); }
+    if (cena.serras) for (let x = 0; x < 14; x++) { const h1 = 6 - Math.abs(x - 4), h2 = 5 - Math.abs(x - 11); for (let y = 0; y < 14; y++) { if (y >= 13 - Math.max(0, h2)) cel(x, y, cena.serras[1]); else if (y >= 13 - Math.max(0, h1)) cel(x, y, cena.serras[0]); } }
+    q(ox, oy + cena.chao[1] * u, 14 * u, (16 - cena.chao[1]) * u, cena.chao[0]);
+    if (cena.onda) for (let x = 0; x < 14; x += 3) cel(x + 1, cena.chao[1] + 1, cena.onda);
+    const base = cena.chao[1] - cena.px.length + (regiao === "litoral" ? 2 : 0);
+    cena.px.forEach((linha, y) => { for (let x = 0; x < linha.length; x++) { const cor = cena.cores[linha[x]]; if (cor) cel(cena.x + x, base + y, cor); } });
+    q(ox, oy + 16 * u, 14 * u, u, destaque);                                                    // a faixa da marca no pé do selo
+    // o carimbo: um anel de pixel com o dia e o mês, encostando na borda do selo, e as ondas para a esquerda
+    const cx = sx - 9 * u, cy = sy + sh / 2, r = 11, tinta = "rgba(90,74,128,.85)";
+    c.fillStyle = tinta;
+    for (let a = 0; a < 64; a++) { const x = Math.round(Math.cos(a / 64 * 2 * Math.PI) * r), y = Math.round(Math.sin(a / 64 * 2 * Math.PI) * r); c.fillRect(cx + x * u, cy + y * u, u, u); }
+    for (let k = 0; k < 3; k++) for (let x = 0; x < 16; x++) c.fillRect(cx - (14 + x) * u, cy + (k * 4 - 4 + (Math.floor(x / 2) % 2)) * u, u, u);
+    const mes = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"][data.getMonth()];
+    c.font = `${4 * u}px Silkscreen, monospace`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = tinta;
+    c.fillText(`${data.getDate()} ${mes}`, cx + u / 2, cy - 2 * u); c.fillText(String(data.getFullYear()), cx + u / 2, cy + 3 * u);
+    return out;
+  }
   function salvarFoto() {
     hover = focado = null; desenharCena(agora());   // quadro limpo, sem o contorno de foco
     let saida = tela;
-    if (foto && foto.moldura) { // moldura de foto instantânea com o nome da empresa e a data
-      const b = Math.round(18 * dpr), rodape = Math.round(46 * dpr);
-      saida = document.createElement("canvas"); saida.width = tela.width + 2 * b; saida.height = tela.height + b + rodape;
-      const c = saida.getContext("2d");
-      c.fillStyle = "#f4efe6"; c.fillRect(0, 0, saida.width, saida.height); c.drawImage(tela, b, b);
-      c.fillStyle = "#3a3040"; c.font = `${Math.round(10 * dpr)}px Silkscreen, monospace`; c.textAlign = "center";
-      c.fillText(`${(config.empresa || "Escritório").toUpperCase()} · ${new Date().toLocaleDateString("pt-BR")}`, saida.width / 2, tela.height + b + rodape * 0.62);
+    if (foto && foto.moldura) {   // o cartão-postal com a cidade do andar, a empresa e a data
+      const clima = config.clima || null;
+      saida = cartaoPostal(tela, { empresa: config.empresa, cidade: clima && clima.cidade, dpr,
+        regiao: clima && window.Regiao ? Regiao.de(clima.lat, clima.lon) : null, destaque: window.Mapa ? Mapa.cor("destaque") : undefined });
     }
     const a = document.createElement("a");
     a.href = saida.toDataURL("image/png"); a.download = `escritorio-${new Date().toISOString().slice(0, 10)}.png`;
@@ -416,6 +482,6 @@ const Brincar = (() => {
     });
   }
 
-  return { demo, iniciar, montar, desenhar, sobre, tocar, configDemo, estadoDemo, brigaDemo, atenderDemo, placarDemo, surpresa, modoFoto };
+  return { demo, iniciar, montar, desenhar, sobre, tocar, configDemo, estadoDemo, brigaDemo, atenderDemo, placarDemo, surpresa, modoFoto, cartaoPostal };
 })();
 window.Brincar = Brincar;

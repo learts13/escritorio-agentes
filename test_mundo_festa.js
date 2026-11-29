@@ -11,8 +11,9 @@ const cruza = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 // a cidade numa data, carregada e rodando alguns quadros; devolve o estado dos enfeites do último quadro e as cores pintadas
 async function cidade(data, opcoes = {}, quadros = 40) {
   const m = await abrir("#cidade=sao-paulo", { busca: data ? "?data=" + data : "", opaco: true, passo: 100, ...opcoes });
+  m.contexto.cores = new Set();   // desde a carga: os vãos (linha e bandeirinhas) são pintados uma vez e depois copiados
   await carregar(m);
-  m.contexto.cores = new Set(); m.contexto.gravar = [];
+  m.contexto.gravar = [];
   let fogos = 0, confete = 0, serpentina = 0, morcegos = 0;
   for (let i = 0; i < quadros; i++) {
     m.rodar();
@@ -79,11 +80,14 @@ async function principal() {
                      pascoa: ["festa-ovo-pascoa"], carnaval: ["festa-carro-alegorico"], anonovo: ["festa-palco-anonovo"] };
   const DATAS = { natal: "2026-12-25", junina: "2026-06-24", halloween: "2026-10-31", pascoa: "2026-04-05", carnaval: "2027-02-07",
                   anonovo: "2026-12-31" };
-  const faltas = [], vistas = [];
+  // a cidade com regional no dia (fase 3) sai do laço: a festa dela é outra
+  const faltas = [], vistas = [], regionais = [];
   for (const [chave, pecas] of Object.entries(DA_PRACA)) {
     const v = await abrir("#cidade=" + MUNDO.cidades[0].id, { busca: "?data=" + DATAS[chave], reduzido: true });
     await carregar(v);
     for (const cc of MUNDO.cidades) {
+      const daCidade = v.contexto.window.Festas.naCidade({ id: cc.id, uf: cc.uf });
+      if (!daCidade || daCidade.chave !== chave) { regionais.push(`${cc.id}/${chave}`); continue; }
       v.M.ir("cidade", { cidade: cc.id }); v.rodar(3);
       const e = v.M.niveis.cidade.enfeites, desenhadas = e.pecas.map(([n]) => n);
       assert.equal(e.chave, chave, cc.id);
@@ -92,6 +96,7 @@ async function principal() {
     }
   }
   assert.equal(faltas.join(", "), "", "peças sem lugar");
+  assert.deepEqual(regionais, ["sao-luis/junina"], "só São Luís tem regional nas datas do laço");
   for (const [onde, fila, pecas, fonte] of vistas) {
     assert.ok(fonte[0] >= fila[0] && fonte[2] <= fila[2], `${onde}: a fonte fora da fila da praça`);
     for (const [n, ...r] of pecas) {
@@ -153,9 +158,28 @@ async function principal() {
   const bd = await abrir("#brasil", { busca: "?data=2026-12-31" });   // de dia: sem fogos
   bd.rodar(300);
   assert.equal(bd.M.niveis.brasil.fogos, 0);
-  // no globo, nada da festa
+  // no globo, o status diz a festa do dia (o rótulo do canvas segue o de sempre)
   const gl = await abrir("#globo", { busca: "?data=2026-12-25" });
   gl.rodar(5);
-  assert.doesNotMatch(gl.elementos["mundo-estado"].textContent + gl.canvas["aria-label"], /Natal/);
+  assert.match(gl.elementos["mundo-estado"].textContent, /Hoje é Natal\./);
+  assert.doesNotMatch(gl.canvas["aria-label"], /Natal/);
+
+  // a festa é a da cidade (data local, regionais por cima); o mapa e o globo seguem a de Brasília. A regional de teste
+  // traz os enfeites novos por código: fitas nos cordões, velas e flores na praça
+  const reg = await abrir("#brasil", { busca: "?data=2026-12-25", passo: 100 });
+  await carregar(reg);
+  reg.contexto.window.Festas.LOCAIS.push({ chave: "teste", cidades: ["sao-paulo"], janela: () => [0, Infinity], base: null,
+    nome: "Festa da Cidade", cores: ["#123456", "#abcdef"], enfeites: ["fitas", "velas", "flores"], chapeu: null, falas: [] });
+  reg.contexto.cores = new Set();
+  reg.M.ir("cidade", { cidade: "sao-paulo" }); reg.rodar(10); await carregar(reg); reg.rodar(30);
+  const re = reg.M.niveis.cidade.enfeites;
+  assert.equal(re.chave, "teste");
+  assert.ok(re.cordoes > 0 && re.fitas > 0 && re.formas.includes("velas") && re.formas.includes("flores"), JSON.stringify(re));
+  assert.equal(re.bandeirinhas, 0);
+  assert.ok(pintou(reg.contexto.cores, ["#123456", "#abcdef"]));
+  assert.match(reg.canvas["aria-label"], /Hoje é Festa da Cidade/);
+  assert.match(reg.elementos["mundo-estado"].textContent, /Hoje é Festa da Cidade\./);
+  reg.M.ir("brasil"); reg.rodar(40);
+  assert.match(reg.elementos["mundo-estado"].textContent, /Hoje é Natal\./);
 }
 principal().catch(e => { console.error(e); process.exitCode = 1; });

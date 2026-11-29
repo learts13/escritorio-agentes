@@ -14,6 +14,11 @@ const Mundo = (() => {
   // dobro da resolução cair em pixel inteiro) até o teto, e no teto pode ser fracionária (com múltiplo, não: o teto
   // desce ao múltiplo de baixo). A origem cai sempre em pixel inteiro. O nível pode baixar o teto com camera.teto() (o z
   // máximo agora; a cidade: o que ainda mostra uma quadra inteira); camera.maximo() diz o teto valendo.
+  // Cena cheia (opcoes.inteira), sem tarja e sempre em pixel inteiro: "cobrir" (a cidade) usa, na tela em retrato (o
+  // celular, onde a cena virava uma faixa no meio do vazio), a menor escala inteira que cobre a tela toda; em paisagem a
+  // cidade segue inteira a 1x, como antes. Nesse retrato, o centro pode descer além da caixa até a altura que os botões
+  // cobrem embaixo (camera.cobertos): o que está no pé da cena sobe para cima deles. "ceu" (o bairro) usa uns 85% da altura da tela em escala inteira (e pelo menos
+  // a largura toda) e estica a caixa para cima até o topo da tela, onde o nível pinta o céu.
   function Camera(caixa, opcoes = {}) {
     const MIN = 1, MAX = opcoes.max || 4, M = opcoes.multiplo || 1;
     const teto = () => {
@@ -35,13 +40,23 @@ const Mundo = (() => {
       // prende o zoom (1x a 4x) e o centro, para a vista não sair da caixa; maior que a caixa, a vista fica no meio
       limitar(nova) {
         if (nova) c.caixa = nova;
-        const [x0, y0, x1, y1] = c.caixa;
-        c.base = Math.max(0.05, Math.min(c.W / (x1 - x0), c.H / (y1 - y0)));   // a 1x a caixa cabe inteira, na maior escala
+        const [x0, y0c, x1, y1] = c.caixa, w = x1 - x0, h = y1 - y0c;
+        let y0 = y0c;
+        if (opcoes.inteira === "cobrir" && c.H > c.W) c.base = Math.max(1, Math.ceil(Math.max(c.W / w, c.H / h) - 1e-6));
+        else if (opcoes.inteira === "ceu") {
+          c.base = Math.max(1, Math.ceil(c.W / w - 1e-6), Math.round(c.H / h * 0.85));
+          y0 = Math.min(y0c, y1 - c.H / c.base);   // o céu que sobra em cima entra na caixa: nada de tarja
+        } else c.base = Math.max(0.05, Math.min(c.W / w, c.H / h));   // a 1x a caixa cabe inteira, na maior escala
         c.z = prender(Number.isFinite(c.z) ? c.z : 1); c.alvoZ = prender(Number.isFinite(c.alvoZ) ? c.alvoZ : 1);
-        const mw = c.W / 2 / c.P, mh = c.H / 2 / c.P;
+        const mw = c.W / 2 / c.P, mh = c.H / 2 / c.P, pe = y1 + c.margem();
         c.x = mw * 2 >= x1 - x0 || !Number.isFinite(c.x) ? (x0 + x1) / 2 : Math.min(x1 - mw, Math.max(x0 + mw, c.x));
-        c.y = mh * 2 >= y1 - y0 || !Number.isFinite(c.y) ? (y0 + y1) / 2 : Math.min(y1 - mh, Math.max(y0 + mh, c.y));
+        c.y = mh * 2 >= pe - y0 || !Number.isFinite(c.y) ? (y0 + pe) / 2 : Math.min(pe - mh, Math.max(y0 + mh, c.y));
         return c;
+      },
+      // a altura, em unidades do mundo, do pé da tela até o topo do botão mais alto; 0 fora do retrato de "cobrir"
+      margem() {
+        if (opcoes.inteira !== "cobrir" || c.H <= c.W || !c.cobertos || !c.cobertos.length) return 0;
+        return Math.max(0, c.H - Math.min(...c.cobertos.map(o => o.y))) / c.P;
       },
       origem() { return [Math.round(c.W / 2 - c.x * c.P), Math.round(c.H / 2 - c.y * c.P)]; },
       tela(x, y) { const [ox, oy] = c.origem(); return [ox + x * c.P, oy + y * c.P]; },
@@ -77,15 +92,37 @@ const Mundo = (() => {
     return c;
   }
 
+  // rótulos curtos da vista atual (o mesmo nível que o painel descreve por extenso), reaproveitados no celular
+  const NOME_NIVEL = { globo: "o globo", brasil: "o Brasil", cidade: "a cidade", bairro: "o bairro" };
+  function rotuloVista(n, c) {
+    if (n === "cidade") return c ? `${c.nome}${c.uf ? " · " + c.uf : ""}` : "Cidade";
+    return { globo: "Globo", brasil: "Brasil", cidade: "Cidade", bairro: "Bairro" }[n] || "Globo";
+  }
+  function rotuloVoltar(n, c) {   // a cidade estrangeira sobe direto ao globo, como o subir()
+    const acima = n === "cidade" && c && c.fora ? "globo" : ACIMA_NIVEL[n];
+    return acima ? `Voltar para ${NOME_NIVEL[acima]}` : "Voltar";
+  }
+  const ACIMA_NIVEL = { bairro: "cidade", cidade: "brasil", brasil: "globo" };
   const canvas = document.getElementById("mundo");
-  if (!canvas) return { Camera };
+  if (!canvas) return { Camera, rotuloVista, rotuloVoltar };
   const ctx = canvas.getContext("2d"), $ = id => document.getElementById(id);
   const estado = $("mundo-estado"), botaoEntrar = $("entrar"), voltar = $("mundo-voltar"), caixaAlvos = $("mundo-alvos"), dica = $("mundo-dica");
+  const vista = $("mundo-vista"), cena = $("mundo-cena");
+  const mundoEl = document.querySelector ? document.querySelector(".mundo") : null;
+  const textoLongo = $("mundo-texto"), textoBairro = $("mundo-texto-bairro");
   const menos = $("mundo-menos");
   const reduzido = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const tv = new URLSearchParams(location.search).get("tv") === "1";   // passeio sozinho (passear), sem painel nem botões
   if (tv) document.querySelector(".mundo").classList.add("tv");
-  const ORDEM = ["globo", "brasil", "cidade", "bairro"], ACIMA = { bairro: "cidade", cidade: "brasil", brasil: "globo" };
+  const ORDEM = ["globo", "brasil", "cidade", "bairro"], ACIMA = ACIMA_NIVEL;
+  // a vista e o tempo junto da cena, o rótulo do Voltar e o enquadramento do bairro: tudo derivado do nível atual
+  function indicar() {
+    const c = atualCidade && mapa && mapa.porId.get(atualCidade);
+    if (vista) vista.textContent = rotuloVista(nome, c);
+    if (cena) cena.textContent = `${Ceu.agora().hora} · ${Clima.texto()}${c ? " · " + c.nome : ""}`;
+    if (voltar) voltar.setAttribute("aria-label", rotuloVoltar(nome, c));
+    if (mundoEl) mundoEl.classList.toggle("no-bairro", nome === "bairro");
+  }
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], FUNDO = "#0b0d12";
 
   // o convite, se veio no link, sai da barra já e segue só pela porta do chalé
@@ -97,32 +134,62 @@ const Mundo = (() => {
   botaoEntrar.textContent = convite ? "Entrar com convite" : "Entrar na recepção";
 
   let W = 0, H = 0, dpr = 1, mapa = null, nome = null, nivel = null, atualCidade = null, ultimaCidade = null, trans = null;
+  const MARGEM = 8;   // a folga da dica até a borda do palco, em px CSS
+  const BORDA_ALVO = 34;   // metade do maior botão de alvo (a porta, 56 px) com o anel do foco (3 + 2 px) e folga
   let botoes = [], chaveAlvos = "", dicaAlvo = null, anterior = performance.now(), pedido_ = false, gesto = null, roda = 0;
   let toque = null;   // o último toque solto (tempo e ponto): o segundo, logo depois e perto, aproxima no ponto
   // a festa do dia (festas.js): só depois da resposta do clima, que traz as festas desligadas (antes dela, nada de
-  // enfeite). Só o calendário embutido: as datas próprias da empresa nunca chegam à página pública
-  let festa = null, restoChuva = 0;
+  // enfeite). Só o calendário embutido: as datas próprias da empresa nunca chegam à página pública. O mapa e o globo
+  // usam a de Brasília; cada cidade, a dela (data local e regionais), calculada uma vez até a resposta seguinte
+  let festa = null, festas = null, restoChuva = 0;
   function definirFesta(resp) {
     if (!window.Festas) return;
     const d = resp && Array.isArray(resp.festas_desligadas) ? resp.festas_desligadas : [];
     Festas.configurar({ desligadas: d.filter(k => typeof k === "string") });
     festa = Festas.ativa();
+    festas = new Map();
   }
-  const hojeE = () => (festa ? ` Hoje é ${festa.nome}.` : "");
+  function festaDaCidade(id) {
+    if (!festas) return null;
+    if (!festas.has(id)) {
+      const c = mapa && mapa.porId.get(id);
+      festas.set(id, c ? Festas.naCidade({ id, uf: c.fora ? "" : c.uf }) : null);
+    }
+    return festas.get(id);
+  }
+  const hojeE = (f = festa) => (f ? ` Hoje é ${f.nome}.` : "");
   const niveis = { bairro: nivelBairro() }, toques = new Map();
 
-  // o bairro de hoje, desenhado 1:1 num quadro de 320x180 e ampliado pela câmera (a 1x, na escala fracionária que enche
-  // o palco, com uma pequena irregularidade de pixel; acima de 1x, em escala inteira)
+  // a região da cidade (regiao.js) pela posição dela no mapa do Brasil (a caixa do mundo.json diz os graus de cada px);
+  // o "litoral" vem das cidades médias, e nas capitais sai da costa (o mesmo do mundo.json). Fora do Brasil: null
+  let brasil = null;
+  function regiaoDa(c) {
+    const b = brasil;
+    if (!c || c.fora || !window.Regiao || !b || !Array.isArray(b.caixa) || !(b.w > 0) || !(b.h > 0)) return null;
+    const [x0, y0, x1, y1] = b.caixa;
+    return Regiao.de(y1 - c.y * (y1 - y0) / b.h, x0 + c.x * (x1 - x0) / b.w, c.media ? c.litoral : undefined);
+  }
+
+  // o bairro de hoje, desenhado 1:1 num quadro de 320x180 e ampliado pela câmera sempre em escala inteira; o céu
+  // que sobra em cima da tela é a cor do topo da cena, esticada
   function nivelBairro() {
-    const cena = MundoBairro.cena(entrar, { reduzido }), camera = Camera([0, 0, MundoBairro.W, MundoBairro.H]), p = cena.porta;
+    const cena = MundoBairro.cena(entrar, { reduzido, destaque: !tv }), p = cena.porta;
+    const camera = Camera([0, 0, MundoBairro.W, MundoBairro.H], { inteira: "ceu" });
     const quadro = document.createElement("canvas"); quadro.width = MundoBairro.W; quadro.height = MundoBairro.H;
     const qctx = quadro.getContext("2d");
+    let regiaoDe;   // a casa da última região calculada
     const porta = { id: "porta", x: p.x + p.w / 2, y: p.y + p.h / 2, alto: 0, titulo: "Recepção",
       texto: convite ? "Entrar com convite" : "Entrar na recepção", rotulo: "Porta do chalé com a placa: entrar na recepção" };
     return {
       nome: "bairro", camera,
-      entrar() { climaDaCidade(); }, sair() {},
-      quadro(c, dt, t) { qctx.imageSmoothingEnabled = false; cena.quadro(qctx, dt, t); c.drawImage(quadro, 0, 0); },
+      // entra com o recorte na porta da firma e o chão encostado embaixo
+      entrar() { climaDaCidade(); camera.x = porta.x; camera.y = MundoBairro.H; camera.limitar(); }, sair() {},
+      quadro(c, dt, t) {
+        const casa = mapa && mapa.casa ? mapa.porId.get(mapa.casa) : null;   // o chalé e a planta da região da casa (regiao.js)
+        if (casa !== regiaoDe) { regiaoDe = casa; cena.definirRegiao(regiaoDa(casa)); }
+        qctx.imageSmoothingEnabled = false; cena.quadro(qctx, dt, t); c.drawImage(quadro, 0, 0);
+        c.fillStyle = cena.corDoTopo(); c.fillRect(-MundoBairro.W, -4 * MundoBairro.H, 3 * MundoBairro.W, 4 * MundoBairro.H);   // o céu esticado
+      },
       clique(x, y) { cena.clique(x, y); return null; },
       sobre(x, y) { return cena.sobre(x, y) ? porta : null; },
       alvos() { return [porta]; },
@@ -171,13 +238,15 @@ const Mundo = (() => {
     if (nivel) nivel.sair();
     etiquetaAte = 0;   // o tempo da etiqueta de uma construção não passa para o nível seguinte
     nome = a.ir; nivel = niveis[nome]; atualCidade = a.cidade || null;
+    botaoEntrar.classList.toggle("destaque", nome === "bairro");   // no bairro, a entrada da firma é o caminho principal
+    if (textoLongo && textoBairro) { textoLongo.hidden = nome === "bairro"; textoBairro.hidden = nome !== "bairro"; }
     if (atualCidade) ultimaCidade = atualCidade;
     cobrir(nivel.camera.tamanho(W, H, dpr));
     nivel.entrar({ cidade: atualCidade, de: deCidade, nivel: deNivel });
     endereco(a, opcoes.substituir);
     voltar.disabled = !niveis[ACIMA[nome]];   // sem o nível de cima (o globo que não abriu), nada a subir
     menos.disabled = nome === "globo";        // o globo não se afasta: o − ficaria mudo
-    anunciado = null; rotular(); montarAlvos(); destacar(null); mostrar();
+    anunciado = null; rotular(); montarAlvos(); destacar(null); mostrar(); indicar();
   }
   // o rótulo do canvas; o da cidade vem dela (marco, chalé da casa) e é refeito quando a casa ou o atlas chegam
   const ROTULOS = {
@@ -219,29 +288,33 @@ const Mundo = (() => {
     const hora = Ceu.agora().hora, c = atualCidade && mapa && mapa.porId.get(atualCidade);
     if (!mapa) estado.textContent = `${hora} · ${Clima.texto()} · O mapa não abriu agora; o bairro e a recepção seguem aqui.`;
     else if (nome === "globo") estado.textContent = `Terra, ${hora} em Brasília. Clique no Brasil ou aproxime para descer ao mapa; ` +
-      "os pontos dourados são cidades de outros países.";
+      "os pontos dourados são cidades de outros países." + hojeE();
     else if (nome === "brasil") {
       const casa = mapa.casa && mapa.porId.get(mapa.casa);
       estado.textContent = `Brasil, ${hora}.${hojeE()} Escolha uma cidade no mapa.${casa ? ` O escritório fica em ${casa.nome}.` : ""}`;
     } else if (nome === "cidade") {
       const casa = mapa.casa && mapa.porId.get(mapa.casa);
-      estado.textContent = `${c.nome} (${c.uf}), ${mapa.texto(c)}.${hojeE()} ` +
-        (casa === c ? "O chalé com a placa é o escritório: clique nele para descer ao bairro."
+      estado.textContent = `${c.nome} (${c.uf}), ${mapa.texto(c)}.${hojeE(festaDaCidade(c.id))} ` +
+        (casa === c ? (nivel.planta.cena ? `A portaria do escritório fica ${nivel.planta.cena.texto.portaria}. Selecione-a para descer ao bairro.`
+                                         : "O chalé com a placa é o escritório: clique nele para descer ao bairro.")
         : casa ? `O escritório fica em ${casa.nome}; Esc volta ${c.fora ? "ao globo" : "ao mapa"}.` : `Esc volta ${c.fora ? "ao globo" : "ao mapa"}.`);
     }
     else estado.textContent = `${hora} · ${Clima.texto()}${c ? " · " + c.nome : ""}`;
+    indicar();
   }
 
-  // botões invisíveis sobre as cidades (e a porta): Tab passa por eles, Enter escolhe, o foco mostra a dica
+  // botões invisíveis sobre as cidades (e a porta): Tab passa por eles, Enter escolhe, o foco mostra a dica.
+  // O alvo maior da porta é só no bairro da firma; nas outras vistas vale o de sempre.
+  const classeAlvo = a => "mundo-alvo" + (nome === "bairro" && a.id === "porta" ? " mundo-alvo-porta" : "");
   function montarAlvos() {
     const lista = nivel && nivel.alvos ? nivel.alvos() : [];
     if (botoes.length === lista.length && botoes.every(([, a], i) => a.id === lista[i].id)) {
-      botoes.forEach((b, i) => { b[1] = lista[i]; b[0].setAttribute("aria-label", lista[i].rotulo); });
+      botoes.forEach((b, i) => { b[1] = lista[i]; b[0].setAttribute("aria-label", lista[i].rotulo); b[0].className = classeAlvo(lista[i]); });
     } else {
       caixaAlvos.replaceChildren();
       botoes = lista.map(a => {
         const b = document.createElement("button"), par = [b, a];
-        b.type = "button"; b.className = "mundo-alvo"; b.setAttribute("aria-label", a.rotulo);
+        b.type = "button"; b.className = classeAlvo(a); b.setAttribute("aria-label", a.rotulo);
         b.addEventListener("click", () => {   // Enter: a ação do alvo, a etiqueta dele ou, por último, o clique no ponto
           if (trans) return;
           const a = par[1];
@@ -272,9 +345,21 @@ const Mundo = (() => {
     const cam = nivel.camera, chave = cam.origem().join() + "," + cam.P + "," + W + "," + H + "," + (nivel.assinatura ? nivel.assinatura() : "");
     if (chave === chaveAlvos) return;
     chaveAlvos = chave;
-    for (const [b, a] of botoes) { const [x, y] = cam.tela(a.x, a.y); b.style.transform = `translate(${x / dpr}px, ${y / dpr - a.alto / 2}px)`; }
-    if (dicaAlvo) { const [x, y] = cam.tela(dicaAlvo.x, dicaAlvo.y); dica.style.transform = `translate(${x / dpr}px, ${y / dpr - dicaAlvo.alto}px)`; }
+    // O botão fica sempre inteiro dentro do palco (com o anel do foco): o Tab num alvo fora da vista não rola a página;
+    // o foco leva a câmera até ele (verAlvo) e o botão volta para cima do alvo. Os botões não pegam clique.
+    const Wc = W / dpr, Hc = H / dpr, M = BORDA_ALVO;
+    for (const [b, a] of botoes) {
+      const [x, y] = cam.tela(a.x, a.y);
+      b.style.transform = `translate(${prender(x / dpr, M, Wc - M)}px, ${prender(y / dpr - a.alto / 2, M, Hc - M)}px)`;
+    }
+    if (dicaAlvo) {   // a dica ocupa [cx - w/2, cx + w/2] x [by - h, by] (o translate do visita.css) e não sai do palco
+      const [x, y] = cam.tela(dicaAlvo.x, dicaAlvo.y), w = dica.offsetWidth, h = dica.offsetHeight, Wc = W / dpr, Hc = H / dpr;
+      const cx = w > Wc - 2 * MARGEM ? Math.round(Wc / 2) : prender(x / dpr, MARGEM + w / 2, Wc - MARGEM - w / 2);
+      dica.style.transform = `translate(${cx}px, ${prender(y / dpr - dicaAlvo.alto, MARGEM + h, Hc - MARGEM)}px)`;
+    }
   }
+  // em px CSS: o valor que cabe fica como está; o que passa para no limite, em pixel inteiro e para dentro
+  function prender(v, min, max) { return Math.min(Math.max(v, Math.ceil(min)), Math.floor(max)); }
 
   function medir() {
     const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
@@ -295,7 +380,7 @@ const Mundo = (() => {
         w: Math.round((b.width + 2 * f) * dpr), h: Math.round((b.height + 2 * f) * dpr) }));
     return cam;
   }
-  function cortina(k) {   // transição em pontilhado (Bayer 4x4) de blocos inteiros: fecha e abre sem borrão
+  function cortina(k) {   // transição em pontilhado (Bayer 4x4) de blocos inteiros, em 6 degraus: fecha e abre sem borrão
     if (k <= 0) return;
     const b = Math.max(4, Math.round(8 * dpr)), limite = k * 16;
     ctx.fillStyle = FUNDO; ctx.beginPath();
@@ -311,7 +396,7 @@ const Mundo = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = FUNDO; ctx.fillRect(0, 0, W, H);
     if (nivel) {
-      if (trans && (trans.k += dt / 0.24) >= 1) {
+      if (trans && (trans.k += Math.min(dt, 0.05) / 0.3) >= 1) {   // cada metade da cortina: 6 quadros de 50 ms (depois de um travão da carga, nenhum degrau é pulado)
         if (trans.fase === 0) { const { a, opcoes } = trans; trans = null; trocar(a, opcoes); trans = { fase: 1, k: 0 }; } else trans = null;
       }
       const cam = nivel.camera;
@@ -325,7 +410,7 @@ const Mundo = (() => {
       // nenhuma, para não criar o áudio sem nada tocando
       if (nome === "cidade" || nome === "bairro") restoChuva = 360;
       else if (restoChuva > 0) { restoChuva--; if (window.Som && Som.ligado) Som.chuva(0); }
-      if (trans) cortina(trans.fase === 0 ? trans.k : 1 - trans.k);
+      if (trans) { const k = Math.ceil(Math.min(1, trans.k) * 6) / 6; cortina(trans.fase === 0 ? k : 1 - k); }   // em degraus, não contínua
       posicionar();
       if (acao && !trans) executar(acao);
     }
@@ -451,12 +536,25 @@ const Mundo = (() => {
   fetch("/mundo/mundo.json", { credentials: "omit", cache: "no-cache" })
     .then(r => r.ok ? r.json() : Promise.reject(new Error("mundo.json " + r.status)))
     .then(dados => {
+      brasil = dados && dados.niveis && dados.niveis.brasil || null;
       mapa = MundoMapa.criar({ dados, Camera, reduzido, festa: () => festa });
       Object.assign(niveis, mapa.niveis, {
-        cidade: MundoCidade.criar({ dados, Camera, reduzido, mapa, clima: climaDaCidade, festa: () => festa,
-          avisar: () => { if (nome === "cidade") { rotular(); montarAlvos(); } } }) });   // o atlas chegou: placa, porta e marco
+        cidade: MundoCidade.criar({ dados, Camera, reduzido, mapa, clima: climaDaCidade, festa: festaDaCidade,
+          avisar: cena => {
+            if (nome !== "cidade") return;
+            // a cena integral troca os alvos: o foco do teclado fica no mesmo alvo (ou no primeiro, se ele saiu)
+            const focado = cena && botoes.find(([b]) => b === document.activeElement);
+            rotular(); montarAlvos();
+            if (cena) {
+              const novo = focado && (botoes.find(([, a]) => a.id === focado[1].id) || botoes[0]);
+              if (novo) novo[0].focus({ preventScroll: true });   // o focus mostra o alvo (verAlvo) sem rolar o palco
+              if (nivel.destaque) destacar(nivel.alvos().find(a => a.id === nivel.destaque));
+              if (!etiquetaAte) mostrar();
+            }
+          } }) });
       // sem o globo, a página abre no Brasil; a falha fica no console
-      try { niveis.globo = Globo.criar({ dados, Camera, reduzido }); } catch (e) { console.error("Globo não abriu:", e); }
+      try { niveis.globo = Globo.criar({ dados, Camera, reduzido, festa: () => festa, festaEm: festaDaCidade }); }
+      catch (e) { console.error("Globo não abriu:", e); }
     })
     .catch(() => { mapa = null; })   // sem o mapa, a página segue com o bairro, como antes
     .then(() => {
@@ -487,7 +585,7 @@ const Mundo = (() => {
     }, 500);
   }
 
-  return { ir: (alvo, params) => ir(alvo, params || {}), subir, Camera, niveis,
+  return { ir: (alvo, params) => ir(alvo, params || {}), subir, Camera, niveis, rotuloVista, rotuloVoltar,
            get nivel() { return nome; }, get camera() { return nivel ? nivel.camera : null; } };
 })();
 window.Mundo = Mundo;

@@ -1,6 +1,7 @@
 import ast
 import collections
 import contextlib
+import glob
 import datetime
 import hashlib
 import io
@@ -19,6 +20,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -985,6 +987,27 @@ class Estaticos(unittest.TestCase):
                 if publico:
                     self.assertIn(nome, e.PUBLICOS, f"{folha} carrega {u}, que exige login")
 
+    def test_mobile_do_escritorio_tem_filtros_recolhiveis_e_chip_de_44(self):
+        # no celular os filtros viram um disclosure com o filtro ativo à mostra, e o atalho da recepção tem 44 px úteis
+        with open(os.path.join(e.ESTATICO, "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        self.assertRegex(html, r'<button id="filtros-abrir"[^>]*aria-controls="estados"')
+        self.assertIn('id="filtros-atual"', html)
+        with open(os.path.join(e.ESTATICO, "estilo.css"), encoding="utf-8") as f:
+            css = f.read()
+        self.assertIn("#estados[hidden]", css)
+        self.assertRegex(css, r"\.filtros-abrir\s*\{[^}]*display:\s*none")
+        self.assertRegex(css, r"\.recepc\s*\{[^}]*min-height:\s*44px")
+
+    def test_pagina_do_mundo_prioriza_o_mapa_e_recolhe_a_ajuda(self):
+        # o palco vem antes do painel no documento (a ordem de foco acompanha a tela no celular) e a ajuda longa vira details
+        with open(os.path.join(e.ESTATICO, "mundo.html"), encoding="utf-8") as f:
+            html = f.read()
+        self.assertLess(html.index('class="mundo-palco"'), html.index('class="mundo-painel"'))
+        self.assertRegex(html, r'<details id="mundo-ajuda"[\s\S]*?<summary>Como explorar</summary>')
+        self.assertIn('id="mundo-vista"', html)
+        self.assertIn('id="mundo-cena"', html)
+
 class Visitantes(unittest.TestCase):
     """A presença fica só na memória, com teto, validade de 45 s e um id que não leva de volta à sessão."""
     def test_validade_teto_e_chave_da_subida(self):
@@ -1275,6 +1298,107 @@ class MarcaNoLogin(unittest.TestCase):
         # a instalação nova copia o times.exemplo.json: ele não pode trazer empresa, senão o nome fictício sai sem a etiqueta
         exemplo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "times.exemplo.json")
         self.assertEqual(e.carregar_times(exemplo)["empresa"], e.EMPRESA_PADRAO)
+
+
+class Saida(unittest.TestCase):
+    """O fim do serviço: o main() de verdade num processo à parte, com o SIGTERM do docker stop e do systemctl stop."""
+    # uma thread enche o stdout (que ninguém lê até o fim, então ela para no meio do print, segurando a trava dele) e
+    # outra está no meio de uma gravação de conta quando o sinal chega
+    SERVICO = """
+import os, threading, time, escritorio as e
+e.PORTA = 0
+e.Clima.start = e.ClimaMundo.start = lambda self: None   # sem Open-Meteo
+atender = e.Servidor.serve_forever
+def serve_forever(self):
+    self.equipe_de(e.AndarPrincipal(self)).status_de("ana")
+    def falar():
+        while True:
+            e.log(evento="barulho", texto="a" * 4000)
+    def gravar():
+        with self.acesso.trava:
+            open(os.path.join(e.DADOS, "pronto"), "w").close()
+            time.sleep(1)
+            e.gravar(os.path.join(e.DADOS, "marca"), b"gravado")
+    for alvo in (gravar, falar):
+        threading.Thread(target=alvo, daemon=True).start()
+    atender(self)
+e.Servidor.serve_forever = serve_forever
+e.main()
+"""
+
+    @unittest.skipIf(os.name == "nt", "o Windows não entrega SIGTERM a outro processo")
+    def test_sigterm_com_thread_no_stdout_sai_limpo_e_sem_perder_gravacao(self):
+        pasta = tempfile.mkdtemp(prefix="escritorio-saida-")
+        self.addCleanup(shutil.rmtree, pasta, ignore_errors=True)
+        amb = {k: v for k, v in os.environ.items() if not k.startswith("ESCRITORIO_")}
+        amb.update(ESCRITORIO_DADOS=pasta, AGENTES_ORG="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                   AGENTES_URL="http://127.0.0.1:9", PYTHONUTF8="1")
+        p = subprocess.Popen([sys.executable, "-B", "-c", self.SERVICO], cwd=os.path.dirname(os.path.abspath(e.__file__)),
+                             env=amb, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            prazo = time.monotonic() + 20
+            while not os.path.exists(os.path.join(pasta, "pronto")):
+                self.assertIsNone(p.poll(), "o serviço não subiu")
+                self.assertLess(time.monotonic(), prazo, "o serviço não subiu a tempo")
+                time.sleep(0.05)
+            time.sleep(0.2)   # o cano do stdout enche
+            p.send_signal(signal.SIGTERM)
+            _, erro = p.communicate(timeout=20)
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.communicate()
+        self.assertEqual((p.returncode, b"Fatal Python error" in erro), (0, False), erro[-2000:])
+        with open(os.path.join(pasta, "marca"), "rb") as f:
+            self.assertEqual(f.read(), b"gravado")
+        self.assertIn("equipe.db", os.listdir(pasta))
+        self.assertNotIn("equipe.db-wal", os.listdir(pasta))   # o banco foi fechado
+        self.assertEqual([n for n in os.listdir(pasta) if n.startswith(".grava-")], [])
+
+    def test_codigo_de_saida(self):
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as erro:
+            self.assertEqual([e.codigo_de_saida(x) for x in (SystemExit(), SystemExit(0), SystemExit(3), KeyboardInterrupt(),
+                                                             SystemExit("não subiu"))], [0, 0, 3, 0, 1])
+        self.assertEqual(erro.getvalue(), "não subiu\n")
+
+    def test_boot_varre_os_temporarios_orfaos_do_gravar(self):
+        pasta = tempfile.mkdtemp(prefix="escritorio-saida-")
+        self.addCleanup(shutil.rmtree, pasta, ignore_errors=True)
+        andar = os.path.join(pasta, "andares", "a1")
+        os.makedirs(andar)
+        for caminho in (os.path.join(pasta, ".grava-abc"), os.path.join(andar, ".grava-def"),
+                        os.path.join(pasta, "usuarios.json"), os.path.join(andar, "planta.json")):
+            open(caminho, "w").close()
+        self.assertEqual(e.varrer_temporarios(pasta), 2)
+        self.assertEqual(sorted(os.listdir(pasta)), ["andares", "usuarios.json"])
+        self.assertEqual(os.listdir(andar), ["planta.json"])
+        self.assertEqual(e.varrer_temporarios(os.path.join(pasta, "nao-existe")), 0)
+
+    def test_encerrar_tem_prazo_total_e_nao_por_trava(self):
+        """Com todas as travas presas, o encerrar() espera o ENCERRAR_PRAZO no total, não o prazo vezes as travas."""
+        trava = lambda: (lambda t: (t.acquire(), t)[1])(threading.Lock())   # já presa: acquire() só volta no timeout
+        equipe = mock.Mock(trava=trava())
+        srv = mock.Mock(acesso=mock.Mock(trava=trava()), linha=mock.Mock(trava=trava()), trava_equipes=trava(),
+                        andares={"a": mock.Mock(linha=mock.Mock(trava=trava()))}, equipes={"a": equipe})
+        saidas = []
+        with mock.patch.object(e, "ENCERRAR_PRAZO", 0.4), mock.patch.object(e.signal, "signal"), \
+                mock.patch.object(e.os, "_exit", saidas.append):
+            inicio = time.monotonic()
+            e.encerrar(srv, 3)
+            gasto = time.monotonic() - inicio
+        self.assertEqual(saidas, [3])
+        self.assertLess(gasto, 1.5)   # cinco travas presas: 5 x 0,4 s seria 2 s
+        equipe.con.close.assert_not_called()   # trava da equipe não veio: o banco não é fechado no meio de uma escrita
+        self.assertEqual(e.ENCERRAR_PRAZO, 8)
+
+    def test_gravar_faz_fsync_antes_de_trocar_o_arquivo(self):
+        pasta = tempfile.mkdtemp(prefix="escritorio-saida-")
+        self.addCleanup(shutil.rmtree, pasta, ignore_errors=True)
+        ordem, trocar = [], os.replace
+        with mock.patch("os.fsync", side_effect=lambda fd: ordem.append(("fsync", os.fstat(fd).st_size))), \
+                mock.patch("os.replace", side_effect=lambda a, b: (ordem.append("replace"), trocar(a, b))):
+            e.gravar(os.path.join(pasta, "x"), b"12345")
+        self.assertEqual(ordem, [("fsync", 5), "replace"])
 
 
 class Configuracao(unittest.TestCase):
@@ -2970,6 +3094,20 @@ class Docker(unittest.TestCase):
         compilados = {os.path.basename(p) for linha in linhas if "py_compile" in linha for p in linha.split() if p.endswith(".py")}
         self.assertEqual((instalados, compilados), (esperados, esperados))
 
+    def test_instalador_leva_todo_estatico_servido(self):
+        # a instalação nova sai completa: todo estático da lista fechada (as cenas, o mapa e os azulejos de perto
+        # inclusive) que existe no repositório casa com algum padrão que o instalar.sh copia para /opt/escritorio/static
+        raiz = os.path.dirname(os.path.abspath(e.__file__))
+        with open(os.path.join(raiz, "instalar.sh"), encoding="utf-8") as f:
+            linhas = f.read().replace("\\\n", " ").splitlines()
+        padroes = {p.strip('";') for linha in linhas if linha.startswith(("install ", "for f in "))
+                   for p in linha.split() if p.startswith("static/")}
+        copiados = {os.path.relpath(c, os.path.join(raiz, "static")).replace(os.sep, "/")
+                    for p in padroes for c in glob.glob(os.path.join(raiz, p)) if os.path.isfile(c)}
+        servidos = {n for n in e.ARQUIVOS if os.path.isfile(os.path.join(raiz, "static", n))}
+        self.assertTrue({"mundo/brasil.png", "mundo/perto/ufs.json", "mundo/cenas/recife.png"} <= servidos)
+        self.assertEqual(servidos - copiados, set())
+
     def test_changelog_vai_junto_para_a_pagina_novidades(self):
         # o /api/novidades lê o CHANGELOG.pt-BR.md ao lado do escritorio.py: fora da imagem ou do instalar.sh, a página fica vazia
         raiz = os.path.dirname(os.path.abspath(e.__file__))
@@ -3557,8 +3695,10 @@ class Previa(unittest.TestCase):
     def parar(self, p, tmp):
         if p.poll() is None:
             p.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGTERM)
-            p.communicate(timeout=15)
+            _, erro = p.communicate(timeout=15)
             self.assertEqual(os.listdir(tmp), [])   # a prévia apagou a própria pasta ao sair
+            # e saiu limpa: sem o abort da finalização com uma thread no meio de um print ("_enter_buffered_busy")
+            self.assertEqual((p.returncode, "Fatal Python error" in erro), (0, False), erro[-2000:])
 
     def test_previa_le_conversa_pela_thread_e_pelo_canal(self):
         pasta = tempfile.mkdtemp(prefix="escritorio-previa-teste-")
@@ -3599,6 +3739,46 @@ class Previa(unittest.TestCase):
                            env={**os.environ, "TEMP": tmp, "TMP": tmp, "TMPDIR": tmp})
         self.assertEqual((r.returncode, os.listdir(tmp)), (1, []))
         self.assertIn("--visitantes", r.stderr)
+
+    def test_previa_sai_com_erro_quando_o_servidor_quebra(self):
+        # o os._exit do fim não pode engolir a exceção; o Ctrl+C segue saindo com 0 (o SIGTERM, o parar() confere)
+        quebrar = ("import builtins, runpy, socketserver, sys\n"
+                   "erro, previa = getattr(builtins, sys.argv.pop(1)), sys.argv.pop(1)\n"
+                   "def quebrar(*a, **k): raise erro('quebrou de propósito')\n"
+                   "socketserver.BaseServer.serve_forever = quebrar\n"
+                   "runpy.run_path(previa, run_name='__main__')\n")
+        previa = os.path.join("ferramentas", "previa.py")
+        # o SystemExit sai com o código dele (aqui um texto, que vale 1; o número, no teste do codigo_de_saida)
+        for erro, codigo in (("RuntimeError", 1), ("KeyboardInterrupt", 0), ("SystemExit", 1)):
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                porta = s.getsockname()[1]
+            tmp = tempfile.mkdtemp(prefix="escritorio-previa-teste-tmp-")
+            self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+            r = subprocess.run([sys.executable, "-B", "-c", quebrar, erro, previa,
+                                os.path.join("ferramentas", "previa.exemplo.json")], cwd=self.RAIZ, capture_output=True,
+                               text=True, encoding="utf-8", timeout=60,
+                               env={**os.environ, "PREVIA_PORTA": str(porta), "PYTHONUTF8": "1", "TEMP": tmp, "TMP": tmp,
+                                    "TMPDIR": tmp})
+            self.assertEqual((r.returncode, os.listdir(tmp)), (codigo, []), (erro, r.stderr[-2000:]))
+            self.assertEqual("quebrou de propósito" in r.stderr, codigo == 1, (erro, r.stderr[-2000:]))
+
+    def test_previa_preserva_o_codigo_do_system_exit(self):
+        previa = os.path.join("ferramentas", "previa.py")
+        quebrar = ("import runpy, socketserver, sys\n"
+                   "def quebrar(*a, **k): sys.exit(3)\n"
+                   "socketserver.BaseServer.serve_forever = quebrar\n"
+                   f"runpy.run_path({previa!r}, run_name='__main__')\n")
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            porta = s.getsockname()[1]
+        tmp = tempfile.mkdtemp(prefix="escritorio-previa-teste-tmp-")
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        r = subprocess.run([sys.executable, "-B", "-c", quebrar, os.path.join("ferramentas", "previa.exemplo.json")],
+                           cwd=self.RAIZ, capture_output=True, text=True, encoding="utf-8", timeout=60,
+                           env={**os.environ, "PREVIA_PORTA": str(porta), "PYTHONUTF8": "1", "TEMP": tmp, "TMP": tmp,
+                                "TMPDIR": tmp})
+        self.assertEqual((r.returncode, os.listdir(tmp)), (3, []), r.stderr[-2000:])
 
     def test_previa_com_push_falso(self):
         """--push: a chave sai, o endpoint da lista é aceito (o de fora, não) e um pedido novo do arquivo vira aviso."""

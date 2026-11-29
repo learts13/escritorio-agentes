@@ -31,7 +31,7 @@ FRESCOR_S = 90                    # sem envio há mais que isso: {"ativo": false
 INTERVALO_MIN_S = 1.0             # entre dois envios aceitos (a ponte manda a cada ~2 s, no mínimo a cada 30 s)
 MAX_MORADORES, MAX_WS, MAX_DIA, MAX_EVENTOS = 48, 32, 200, 200   # os do static/ponte.js
 ESTADOS = frozenset({"ocupado", "ocioso", "esperando_permissao", "esperando_resposta", "erro"})
-PROVEDORES = frozenset({"claude_code", "codex", "open_code", "antigravity_cli", "minimax_code"})
+PROVEDORES = frozenset({"claude_code", "codex", "open_code", "antigravity_cli", "minimax_code", "tucano"})
 _CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
 MAX_PENDENTES, MAX_RESUMO, MAX_FERRAMENTA = 16, 300, 80   # os da ponte (decisao.Max, MaxResumo e MaxFerramenta)
 PRAZO_MAX = timedelta(minutes=10)            # um pedido não espera mais que isso (a ponte espera até 2 min)

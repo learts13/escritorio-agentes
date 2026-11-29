@@ -22,7 +22,7 @@
   <img src="./docs/demo.gif" alt="Demonstração animada do escritório no modo demonstração, com agentes fictícios: o mapa em pixel art de dia, com agentes andando e trabalhando; a câmera aproxima de um agente com um balão de pergunta '?'; depois o cursor vai até um pedido da lista Esperando você (um clique leva até esse agente). Legendas curtas explicam cada passo." width="900">
 </picture>
 
-[Recursos](#recursos) · [Capturas](#capturas) · [Instalar](#instalar) · [Andares](#andares-vários-workspaces-no-mesmo-prédio) · [Equipe](#equipe) · [Personalizar](#personalizar-white-label) · [Vida social](#vida-social) · [Zeladoria](#zeladoria) · [Rádio da firma](#rádio-da-firma) · [Modo construção](#modo-construção) · [Modo TV](#modo-tv) · [Modo apresentação](#modo-apresentação) · [App instalável](#app-instalável-pwa) · [Visitantes](#visitantes) · [Visitas por convite](#visitas-por-convite) · [Ponte local](#ponte-local-os-terminais-deste-computador) · [Jornal](#jornal) · [Time-lapse](#time-lapse) · [Avisar no celular](#avisar-no-celular) · [Segurança](#segurança) · [Arquitetura](#arquitetura) · [Desenvolvimento](#desenvolvimento) · [Histórico de mudanças](./CHANGELOG.pt-BR.md) · [Contribuir](./CONTRIBUTING.md) · [Código de conduta](./CODE_OF_CONDUCT.md)
+[Já usa o Maestri?](#já-usa-o-maestri) · [Recursos](#recursos) · [Capturas](#capturas) · [Instalar](#instalar) · [Andares](#andares-vários-workspaces-no-mesmo-prédio) · [Equipe](#equipe) · [Personalizar](#personalizar-white-label) · [Vida social](#vida-social) · [Zeladoria](#zeladoria) · [Rádio da firma](#rádio-da-firma) · [Modo construção](#modo-construção) · [Modo TV](#modo-tv) · [Modo apresentação](#modo-apresentação) · [App instalável](#app-instalável-pwa) · [Visitantes](#visitantes) · [Visitas por convite](#visitas-por-convite) · [Ponte local](#ponte-local-os-terminais-deste-computador) · [Jornal](#jornal) · [Time-lapse](#time-lapse) · [Avisar no celular](#avisar-no-celular) · [Segurança](#segurança) · [Arquitetura](#arquitetura) · [Desenvolvimento](#desenvolvimento) · [Histórico de mudanças](./CHANGELOG.pt-BR.md) · [Contribuir](./CONTRIBUTING.md) · [Código de conduta](./CODE_OF_CONDUCT.md)
 
 🎬 **[Vídeo de lançamento](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2026.11.06)** (narração em português do Brasil, com legenda), anexado à release. 🌎 **[Vídeo do mundo e das visitas](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v1.3.0)** (1.3.0), também narrado e com legenda.
 
@@ -50,10 +50,25 @@ Ele **não chama nenhum modelo de IA** e não gasta tokens. Aprovar é sempre no
 
 **Para quem é:** times e empresas que rodam agentes no [agentes.chat](https://agentes.chat) e querem uma visão rápida e divertida do time: numa TV na parede, num segundo monitor ou no celular. É white-label: qualquer empresa instala a sua cópia e põe a própria marca.
 
+## Já usa o Maestri?
+
+Se o seu dia roda no [Maestri](https://www.themaestri.app/pt-br), o Firmópolis entra pela [ponte local](#ponte-local-os-terminais-deste-computador), e, por padrão, os dados dos terminais não passam pelo servidor (o espelho é opcional).
+
+- **Salas por workspace:** com a ponte ligada, cada workspace do Maestri em uso ganha sozinho uma sala no prédio, sob a placa "Projetos", e os terminais dele trabalham lá. A sala é só de exibição: não vai ao servidor nem ao modo construção.
+- **Observação, não controle:** a ponte lê o estado local e o prédio desenha; nada chama modelo nem gasta token. O padrão é só olhar.
+- **Permitir ou Negar:** nos terminais de Claude Code, Codex e OpenCode (inclusive os que rodam dentro do Maestri), os pedidos de permissão ganham os botões no cartão. O agy e o MiniMax soltos só mostram o estado.
+- **Responder a perguntas elegíveis:** o campo **Responder** não aparece em toda espera: só quando ela aceita texto livre, nos terminais do Maestri e no OpenCode. Diálogos de opções e aprovações não ganham o campo; responda no terminal.
+- **Remoto é opcional:** decidir pelo celular ou por outra máquina só com `--decidir-remoto`; sem isso, tudo acontece no navegador deste PC.
+
+**Antes de instalar:** o Firmópolis ainda exige a `AGENTES_ORG`, o id da organização do [agentes.chat](https://agentes.chat), na instalação. Não existe modo exclusivamente Maestri, e um modo assim depende de uma avaliação; não está prometido. O Maestri é uma ferramenta de outro time: a Firmópolis é independente, agradece e aponta para o site oficial, sem parceria oficial.
+
+O passo a passo, com o comando de cada sistema, está em [Ponte local](#ponte-local-os-terminais-deste-computador).
+
 ## Recursos
 
 - 🏢 **Prédio montado pelos seus times:** recepção com o seu logo, uma sala por time (cresce com o número de agentes), corredor, sala de reunião, sala comunal, cozinha e banheiro. Agente novo ganha mesa na sala "Novos". São no máximo 6 salas por fileira: os times a mais e as salas do Maestri descem para blocos mais abaixo, com as salas de projeto juntas sob a placa "Projetos".
 - 🖥️ **Terminais deste computador:** com a ponte local, cada terminal vira um terminalzinho no mapa. Ocupado, trabalha na sala do time (com o Maestri, cada workspace em uso ganha a sua sala sozinho); quando espera você, vai para a recepção com o "!" ou o "?"; livre, toma café e conversa no corredor com outro terminal livre. A cor diz o programa e o acessório diz o papel (coroa no Maestro, óculos e lupa no Auditor, capacete no Braçal). Terminais de outra máquina chegam pelo espelho, sem túnel (veja [Ponte local](#ponte-local-os-terminais-deste-computador)).
+- 🐦 **Tucaninhos:** quem usa o [Tucano](https://tucano.sh) vê os agentes dele no mapa como tucaninhos, na sala Ninho, com o "!" e o "?" de quem espera você. Somente leitura e desligado até você ligar com `ponte setup --tucano` (veja o [README da ponte](./ponte/README.md#7-tucano-os-agentes-de-um-tucano-no-mapa-opcional)).
 - ✅ **Responder pelo escritório:** os pedidos de permissão do Claude Code, do Codex e do OpenCode ganham **Permitir** e **Negar** no cartão do terminal, e as perguntas dos terminais do Maestri e do OpenCode ganham um campo **Responder**, também no celular (veja [Responder pelo escritório](#responder-pelo-escritório-permitir-ou-negar-de-qualquer-lugar)).
 - 📻 **Rádio da firma:** três estações compostas na hora pelo navegador, sem arquivo de áudio, e uma rádio da internet opcional (veja [Rádio da firma](#rádio-da-firma)).
 - 🧹 **Zeladoria:** o banheiro suja e é interditado, a faxineira limpa, o zelador conserta o que quebra e o porteiro cuida da entrada (veja [Zeladoria](#zeladoria)).
@@ -74,7 +89,7 @@ Ele **não chama nenhum modelo de IA** e não gasta tokens. Aprovar é sempre no
 - 🙈 **Modo apresentação:** troca os nomes por "Agente 1" e "Pessoa 2" e esconde o que é sensível, para mostrar a tela a um cliente (veja [Modo apresentação](#modo-apresentação)).
 - 👀 **Visitantes:** quem mais da equipe está com o escritório aberto aparece no mapa com o próprio nome e boneco (veja [Visitantes](#visitantes)).
 - 🚪 **Visitas por convite:** um link de 1 hora traz alguém de fora para a sala de reunião, sem senha (veja [Visitas por convite](#visitas-por-convite)).
-- 🌎 **Mundo:** uma página pública que desce do globo ao Brasil, à cidade e à porta da recepção, com o tempo real de 28 cidades (veja [Mundo](#mundo)).
+- 🌎 **Mundo:** uma página pública que desce do globo ao Brasil, à cidade e à porta da recepção, com o tempo real de 28 cidades e as festas de cada uma, das nacionais às regionais (Parintins, Círio de Nazaré, São João...) e às de cada país de fora (veja [Mundo](#mundo)).
 - 📰 **Jornal da semana:** manchete, notas e os números de cada agente nesta semana e na passada (veja [Jornal](#jornal)).
 - 🎞️ **Time-lapse do dia:** o dia do escritório num vídeo de uns 30 s, gravado só no seu navegador (veja [Time-lapse](#time-lapse)).
 - 📸 **Modo foto:** esconde a interface e salva um PNG do escritório.
@@ -198,6 +213,8 @@ O serviço escuta em `127.0.0.1:737`, uma porta privilegiada, para que nenhum us
 O endereço do código-fonte que a página oferece a quem a usa (AGPL, seção 13) é, por padrão, este repositório; se você roda uma versão modificada, passe `ESCRITORIO_FONTE=<endereço https do seu código>` (um endereço `https://` simples, até 200 caracteres, sem aspas nem espaços; o instalador recusa qualquer outra coisa).
 
 Duas variáveis opcionais das conversas da equipe (1.6): `ESCRITORIO_JITSI=<host>` aceita o Jitsi da sua instalação no link fixo das salas, além da lista fechada (Meet, Zoom, `meet.jit.si`, Teams e Whereby); vale um host exato, como `jitsi.exemplo.com`, e um valor fora desse formato é ignorado. `ESCRITORIO_PISO_DISCO_MB=<MB>` define quanto disco livre os anexos nunca usam; sem ela, o maior entre 2 GB e 10% do volume. O instalador não pede nenhuma das duas: acrescente a linha ao `/etc/escritorio.env` e reinicie o serviço (`sudo systemctl restart escritorio`), e refaça depois de cada reinstalação, que reescreve o arquivo. No Docker, ponha a variável no `environment` do serviço `escritorio` no `docker-compose.yml`.
+
+App Android (Play Store): `ESCRITORIO_ANDROID_SHA256=<impressão>,<impressão>` liga o `/.well-known/assetlinks.json` que deixa o app abrir em tela cheia, com as impressões SHA-256 da chave de upload e da chave de assinatura da Play (formato do keytool, separadas por vírgula; uma fora do formato é ignorada, e sem nenhuma a rota dá 404). Trocar é só mudar a variável e reiniciar, sem build novo do app. O projeto, a chave e a ficha da loja estão em [`android/`](./android/README.md). A política de privacidade fica em `/privacidade` e a exclusão de conta em `/excluir-conta`, as duas públicas.
 
 O instalador publica o endereço `/` da porta 443 desta máquina na tailnet (`tailscale serve`). Se essa rota já publica outra coisa, ele para sem mudar nada, para não derrubar o que já existe. Isso vale também ao reinstalar com outra `ESCRITORIO_PORTA`: libere a 443 antes (veja `tailscale serve status`).
 
@@ -514,7 +531,7 @@ Dá para trazer alguém de fora para dentro do escritório, sem criar usuário n
 
 - **Quatro níveis:** o **globo** gira com a noite de agora; o **Brasil** mostra as 27 capitais e Mateus Leme (MG), cada uma com o seu ponto turístico; a **cidade** tem o marco, praça, ruas, carros e gente nas calçadas (capital de praia tem orla); o **bairro** leva à porta da recepção.
 - **Navegar:** clique ou toque para descer, **Esc** ou **Voltar** para subir. A roda, a pinça, o duplo clique e as teclas `+` e `-` aproximam; no zoom máximo sobre uma capital, aproximar de novo entra nela, e afastar no mínimo volta ao globo. As setas giram o globo ou movem o mapa, e **Tab** e **Enter** percorrem as cidades e as construções.
-- **Ao vivo:** o tempo real das 28 cidades (limpo, nublado, neblina, garoa, chuva, tempestade ou neve, com vento), dia e noite pelo relógio e as datas comemorativas do calendário, que enfeitam a cidade. As datas que você desligou em **Personalizar** não aparecem; as datas próprias da empresa nunca vão para o mundo.
+- **Ao vivo:** o tempo real das 28 cidades (limpo, nublado, neblina, garoa, chuva, tempestade ou neve, com vento), dia e noite pelo relógio e as datas comemorativas do calendário, que enfeitam a cidade (pela data local de cada uma) e marcam o globo. As datas que você desligou em **Personalizar** não aparecem; as datas próprias da empresa nunca vão para o mundo.
 - **A cidade do escritório:** é a cidade do mapa mais perto da **cidade do clima** de **Personalizar**, até 300 km. Só ela tem o chalé com a placa e a porta que leva ao bairro. Mais longe que isso, o mapa funciona igual, sem chalé.
 - **Fora do Brasil:** 12 cidades de outros países são pontos dourados no globo (Lisboa, Luanda, Maputo, Buenos Aires, Montevidéu, Santiago, Cidade do México, Nova York, Londres, Paris, Madri e Tóquio). Clicar desce direto à cidade; Esc volta ao globo. Elas também valem como cidade do escritório.
 - **Cidades médias:** com zoom, as 50 cidades médias do mapa (Campinas, Santos, Juiz de Fora...) também abrem, com o tempo da capital mais perto.
@@ -813,5 +830,6 @@ Feito para o [agentes.chat](https://agentes.chat), com autorização dos desenvo
 ## Agradecimentos
 
 - Ao time do agentes.chat, pelo conector MCP só de leitura e pelo apoio a um escritório open source.
+- Ao time do Maestri, pela ferramenta que usamos todos os dias. A Firmópolis é independente e não tem parceria oficial com o Maestri.
 - Ao [Open-Meteo](https://open-meteo.com), à [Tailscale](https://tailscale.com) e ao [PixelLab](https://pixellab.ai).
 - A quem desenhou as fontes Figtree, Silkscreen e Pixeloid Sans, por liberá-las sob a OFL.

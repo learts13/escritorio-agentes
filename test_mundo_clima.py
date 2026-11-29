@@ -279,7 +279,7 @@ class Rota(unittest.TestCase):
 
     def test_publicos_do_mundo(self):
         for nome in ("mundo/terra.png", "mundo/brasil.png", "mundo/mundo.json", "mundo/atlas.png", "mundo/atlas.json",
-                     "mundo_globo.js", "mundo_mapa.js", "mundo_mapa_arte.js", "mundo_cidade.js", "mundo_cidade_planta.js", "mundo_bairro.js",
+                     "mundo_globo.js", "mundo_mapa.js", "mundo_mapa_arte.js", "mundo_cidade.js", "mundo_cidade_planta.js", "mundo_bairro.js", "regiao.js",
                      "avatar.js", "festas.js", "mundo_festa.js", "mundo_cidade_chao.js", "mundo_cidade_letreiro.js",
                      "mundo_mapa_perto.js", "mundo/perto/ufs.json") + tuple(f"mundo/perto/{i}-{j}.png" for i in range(4) for j in range(4)):
             self.assertIn(nome, e.PUBLICOS)

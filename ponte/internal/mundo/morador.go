@@ -26,6 +26,8 @@ const (
 	ProvedorAgy          = "antigravity_cli"
 	ProvedorMiniMax      = "minimax_code"
 	ProvedorDesconhecido = "desconhecido"
+	// ProvedorTucano não é fonte de sinal: os moradores vêm prontos do leitor (pacote fontes/tucano).
+	ProvedorTucano = "tucano"
 )
 
 // Opcional é um texto que vai como null no JSON quando vazio (band_id e projeto).

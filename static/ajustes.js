@@ -874,6 +874,26 @@ const Ajustes = (() => {
     }
   });
 
+  // ---------- excluir a própria conta (POST /api/conta/excluir) ------------------------------
+  // a senha (balde do login) e a palavra EXCLUIR; o servidor apaga a conta e os cookies, e a tela vai para o entrar
+  $("form-excluir").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const campo = $("ex-senha"), conf = $("ex-confirmar"), bt = $("ex-excluir"), senha = campo.value;
+    if (!senha) { aviso("ex-aviso", "Digite a sua senha.", "ruim"); campo.focus(); return; }
+    if (conf.value.trim().toUpperCase() !== "EXCLUIR") { aviso("ex-aviso", "Digite EXCLUIR para confirmar.", "ruim"); conf.focus(); return; }
+    bt.disabled = true; aviso("ex-aviso", "Excluindo a conta…");
+    try {
+      await pedir("api/conta/excluir", { senha, confirmar: "EXCLUIR" }, true);
+      campo.value = conf.value = "";
+      aviso("ex-aviso", "Pronto: a sua conta foi excluída. Indo para a tela de entrar…", "ok");
+      location.href = "/entrar";
+    } catch (e) {
+      campo.value = "";
+      aviso("ex-aviso", [403, 409, 429].includes(e.status) ? e.message : `Não excluiu: ${e.message}`, "ruim");
+      bt.disabled = false; campo.focus();
+    }
+  });
+
   // ---------- abrir (a cada ida ao Personalizar) -------------------------------------------
   function abrir(c) {
     if (!c) return;

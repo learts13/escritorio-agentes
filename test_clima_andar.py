@@ -188,13 +188,13 @@ class Http(unittest.TestCase):
         """Uma conta só de um andar extra, pelo convite, e o cookie dela."""
         acesso = self.srv.acesso
         if usuario in acesso.usuarios:
-            acesso.remover(usuario)
+            acesso.remover(usuario, existentes=())   # limpeza do teste: sem a guarda do último admin dos andares extras
         token, _ = acesso.convidar(usuario.title(), [andar.id], principal=False)
         cab = {"Cookie": "esc_sessao=" + acesso.aceitar_convite(token, usuario, "senha-da-pessoa-1", usuario.title(),
                                                                 {"color": "rose", "eyes": "round", "accessory": "cap"})}
         if papel == "admin":
             acesso.mudar_papel(usuario, "admin", andar.id)
-        self.addCleanup(acesso.remover, usuario)
+        self.addCleanup(acesso.remover, usuario, ())
         return cab
 
     def test_sem_cidade_propria_herda_a_do_predio(self):

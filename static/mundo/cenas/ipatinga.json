@@ -1,0 +1,198 @@
+{
+ "versao": 1,
+ "id": "ipatinga",
+ "W": 576,
+ "H": 400,
+ "texto": {
+  "cena": "Ipatinga em pixel art, com as chaminés listradas da usina, o Parque Ipanema arborizado entre as quadras e as casas de telhado laranja dos bairros operários",
+  "vida": "Dois pedestres na calçada das casas e um carro na avenida do leste",
+  "portaria": "na porta da casa de telhado laranja, à direita do parque"
+ },
+ "portaria": {
+  "x": 297,
+  "y": 213,
+  "r": [
+   289,
+   189,
+   305,
+   213
+  ],
+  "placa": [
+   297,
+   193
+  ],
+  "farol": [
+   297,
+   203
+  ]
+ },
+ "praca": {
+  "x": 206,
+  "y": 195,
+  "r": [
+   205,
+   163,
+   236,
+   205
+  ],
+  "fonte": [
+   0,
+   10
+  ]
+ },
+ "pontos": [
+  {
+   "x": 220,
+   "y": 215,
+   "r": [
+    185,
+    118,
+    258,
+    215
+   ],
+   "nome": "Parque Ipanema · Ipatinga"
+  }
+ ],
+ "calcadas": {
+  "nos": [
+   [
+    281,
+    214
+   ],
+   [
+    297,
+    213
+   ],
+   [
+    312,
+    214
+   ]
+  ],
+  "arestas": null,
+  "travessias": [],
+  "pontes": []
+ },
+ "carros": [
+  {
+   "s": 0,
+   "v": 14,
+   "peca": "carro-3",
+   "tamanho": [
+    8,
+    4
+   ]
+  }
+ ],
+ "pedestres": [
+  {
+   "de": 0,
+   "para": 1,
+   "s": 4,
+   "v": 12
+  },
+  {
+   "de": 1,
+   "para": 2,
+   "s": 4,
+   "v": 14
+  }
+ ],
+ "luzes": [
+  [
+   318,
+   203,
+   10,
+   0.45
+  ]
+ ],
+ "festa": {
+  "fios": [
+   [200, 96, 200, 117],
+   [240, 96, 240, 117],
+   [300, 95, 300, 117],
+   [340, 95, 340, 117],
+   [260, 125, 282, 125],
+   [260, 175, 282, 175],
+   [160, 140, 182, 140],
+   [160, 180, 182, 180]
+  ],
+  "contornos": [
+   [[284, 51], [294, 45], [305, 51]],
+   [[333, 51], [345, 42], [357, 51]],
+   [[328, 82], [342, 75], [357, 82]]
+  ],
+  "ceu": [0, 0, 150, 95]
+ },
+ "superficies": {
+  "calcada": [
+   "d3b589",
+   "7c5c4c",
+   "84624e",
+   "543534",
+   "dfbf88",
+   "745347",
+   "91745f",
+   "6f4d45",
+   "352435",
+   "6a4a45",
+   "b6966c",
+   "634443"
+  ],
+  "faixa": [],
+  "ponte": [],
+  "asfalto": [
+   "4d3548",
+   "51394a",
+   "503945",
+   "563d46",
+   "5a4249",
+   "4b3246",
+   "51374b",
+   "2c1d31"
+  ]
+ },
+ "pista": [
+  [
+   366,
+   300
+  ],
+  [
+   366,
+   388
+  ],
+  [
+   368,
+   390.5
+  ],
+  [
+   371.0,
+   391.5
+  ],
+  [
+   374,
+   390.5
+  ],
+  [
+   376,
+   388
+  ],
+  [
+   376,
+   300
+  ],
+  [
+   374,
+   297.5
+  ],
+  [
+   371.0,
+   296.5
+  ],
+  [
+   368,
+   297.5
+  ]
+ ],
+ "oclusoes": [],
+ "cordoes": []
+}

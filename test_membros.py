@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -381,6 +382,109 @@ class Membros(unittest.TestCase):
             st, _, _ = self.post("/api/membros", {"acao": "remover", "usuario": " ANA ", "senha": SENHA_DONO}, self.dono)
         self.assertEqual(st, 200)
         self.assertEqual(self.srv.avisos.apagou, [("esquecer", "ana")])   # pelo nome normalizado da conta
+
+    def test_excluir_a_propria_conta(self):
+        """A exclusão pelo app (exigência da Play): senha e EXCLUIR; sai a conta, as sessões, a presença e o push."""
+        ana = self.membro("ana")
+        outra = self.cookie(self.srv.acesso.entrar("ana", SENHA))   # a sessão de outro aparelho cai junto
+        self.srv.avisos = self.Avisos()
+        self.addCleanup(delattr, self.srv, "avisos")
+        with contextlib.redirect_stdout(io.StringIO()):
+            for corpo, esperado in (({"senha": SENHA}, 400), ({"senha": SENHA, "confirmar": "excluir"}, 400),
+                                    ({"senha": SENHA, "confirmar": "EXCLUIR", "x": 1}, 400),
+                                    ({"senha": "errada-123", "confirmar": "EXCLUIR"}, 403)):
+                self.assertEqual(self.post("/api/conta/excluir", corpo, ana)[0], esperado, corpo)
+            self.assertIn("ana", self.srv.acesso.usuarios)   # nada saiu nas recusas
+            self.assertEqual(self.post("/api/conta/excluir", {"senha": SENHA, "confirmar": "EXCLUIR"}, ana,
+                                       origem="https://outro.example")[0], 403)
+            st, corpo, h = self.post("/api/conta/excluir", {"senha": SENHA, "confirmar": "EXCLUIR"}, ana)
+        self.assertEqual((st, corpo), (200, {"ok": True}))
+        self.assertTrue(any("Max-Age=0" in c for c in h.get_all("Set-Cookie")))
+        self.assertNotIn("ana", self.srv.acesso.usuarios)
+        self.assertEqual(self.get("/api/estado", ana)[0], 401)
+        self.assertEqual(self.get("/api/estado", outra)[0], 401)
+        self.assertEqual(self.srv.avisos.apagou, [("esquecer", "ana")])
+        self.assertEqual(self.get("/api/estado", self.dono)[0], 200)   # quem administra segue
+
+    def test_ultimo_admin_nao_se_exclui(self):
+        acesso = self.srv.acesso
+        for outra in [u for u in acesso.usuarios if u != "dono" and acesso.papel(u) == "admin"]:
+            acesso.remover(outra)   # outro teste pode ter deixado um segundo admin
+        with contextlib.redirect_stdout(io.StringIO()):
+            st, corpo, _ = self.post("/api/conta/excluir", {"senha": SENHA_DONO, "confirmar": "EXCLUIR"}, self.dono)
+        self.assertEqual((st, corpo.get("erro")), (409, "ultimo_admin"), corpo)
+        self.assertIn("dono", self.srv.acesso.usuarios)
+        self.assertEqual(self.get("/api/estado", self.dono)[0], 200)
+
+    def test_ultima_admin_de_andar_extra_nao_sai(self):
+        """A conta que é a única admin de um andar extra não sai (nem por ela, nem pela aba Membros): 409 dizendo o
+        andar e nada apagado. Com uma segunda admin no andar, a exclusão passa."""
+        acesso = self.srv.acesso
+        ines = self.membro("ines", [self.extra])
+        acesso.mudar_papel("ines", "admin", self.extra)
+        with contextlib.redirect_stdout(io.StringIO()):
+            st, corpo, _ = self.post("/api/conta/excluir", {"senha": SENHA, "confirmar": "EXCLUIR"}, ines)
+            self.assertEqual((st, corpo.get("erro")), (409, "ultimo_admin"), corpo)
+            self.assertIn("Marketing", corpo["mensagem"])
+            st, corpo, _ = self.post("/api/membros", {"acao": "remover", "usuario": "ines", "senha": SENHA_DONO}, self.dono)
+            self.assertEqual((st, corpo.get("erro")), (409, "ultimo_admin"), corpo)
+            self.assertIn("Marketing", corpo["mensagem"])
+            self.assertEqual(acesso.papel("ines", self.extra), "admin")   # nada saiu
+            self.assertEqual(self.get("/api/estado", ines)[0], 200)
+            self.membro("joao", [self.extra])
+            acesso.mudar_papel("joao", "admin", self.extra)
+            st, corpo, _ = self.post("/api/conta/excluir", {"senha": SENHA, "confirmar": "EXCLUIR"}, ines)
+        self.assertEqual((st, corpo), (200, {"ok": True}))
+        self.assertNotIn("ines", acesso.usuarios)
+        acesso.definir_andares("joao", [])   # sem o andar extra, a última admin dele pode sair
+        acesso.remover("joao")
+
+    def test_falha_num_passo_nao_pula_os_outros(self):
+        """Depois da exclusão, presença, conversas e avisos têm cada um o seu try, com o próprio log."""
+        self.membro("bia", [self.extra])
+        bia = self.cookie(self.srv.acesso.entrar("bia", SENHA))
+        self.membro("caio", [self.extra])
+        eq = self.srv.equipe_de(self.srv.andares[self.extra])
+        eq.enviar(eq.abrir_dm("bia", "caio"), "bia", "Bia", "oi")
+        self.srv.avisos = self.Avisos()
+        self.addCleanup(delattr, self.srv, "avisos")
+        saida = io.StringIO()
+        with mock.patch.object(self.srv.presenca, "sair", side_effect=RuntimeError("falhou")), \
+                contextlib.redirect_stdout(saida):
+            st, _, _ = self.post("/api/conta/excluir", {"senha": SENHA, "confirmar": "EXCLUIR"}, bia)
+        self.assertEqual(st, 200)
+        self.assertEqual(eq.dms("bia"), [])
+        self.assertEqual(self.srv.avisos.apagou, [("esquecer", "bia")])
+        self.assertIn("remover_depois_presenca_erro", saida.getvalue())
+        self.assertNotIn("remover_depois_equipe_erro", saida.getvalue())
+        self.srv.acesso.remover("caio")
+
+    def test_conta_nova_com_nome_antigo_nao_herda_dm(self):
+        """Se a limpeza depois da exclusão falhar, a resposta segue 200 (a conta já saiu) e o aceite de um convite com o
+        mesmo nome limpa de novo: a conta nova não acha a DM da antiga."""
+        self.membro("lia", [self.extra])
+        lia = self.cookie(self.srv.acesso.entrar("lia", SENHA))
+        self.membro("rui", [self.extra])
+        eq = self.srv.equipe_de(self.srv.andares[self.extra])
+        canal = eq.abrir_dm("lia", "rui")
+        eq.enviar(canal, "lia", "Lia", "segredo da conta antiga")
+        with mock.patch.object(e.Pagina, "_esquecer_na_equipe", side_effect=RuntimeError("falhou")), \
+                contextlib.redirect_stdout(io.StringIO()):   # o passo das conversas falha: a DM fica com a ponta "lia"
+            st, corpo, _ = self.post("/api/conta/excluir", {"senha": SENHA, "confirmar": "EXCLUIR"}, lia)
+        self.assertEqual((st, corpo), (200, {"ok": True}))
+        self.assertEqual([d["outro"] for d in eq.dms("lia")], ["rui"])   # a falha deixou a DM para trás
+        token, _ = self.srv.acesso.convidar("Lia", [self.extra])
+        with contextlib.redirect_stdout(io.StringIO()):
+            st, _, _ = self.req("/convite/aceitar", {"Origin": self.base, "Content-Type": "application/json"}, json.dumps(
+                {"convite": token, "usuario": "lia", "senha": SENHA, "nome": "Lia", "avatar": AVATAR}).encode(), "POST")
+        self.assertEqual(st, 200)
+        self.assertEqual(eq.dms("lia"), [])   # a conta nova não herda a DM
+        self.assertEqual([d["outro"] for d in eq.dms("rui")], [None])   # para o rui, a outra ponta virou ex-membro
+        for conta in ("lia", "rui"):
+            self.srv.acesso.remover(conta)
+
+    def test_excluir_sem_sessao(self):
+        self.assertEqual(self.post("/api/conta/excluir", {"senha": SENHA, "confirmar": "EXCLUIR"})[0], 401)
 
 
 class EmpresasNoSaguao(unittest.TestCase):
