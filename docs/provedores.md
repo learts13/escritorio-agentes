@@ -1,6 +1,6 @@
 # Como adicionar um novo provedor de agentes
 
-Um provedor é um programa ou serviço cujos agentes aparecem no mapa pela ponte local, como o Claude Code, o Codex ou o Tucano. O Tucano é o modelo a copiar para um bot que roda fora deste computador e só pode ser lido: cada fonte tem uma pasta própria, fica desligada sem config e não escreve nada no serviço de origem.
+Um provedor é um programa ou serviço cujos agentes aparecem no mapa pela ponte local, como o Claude Code, o Codex ou o Tucano. A integração de leitura do Tucano serve de modelo para bots que rodam fora deste computador. Cada fonte tem uma pasta própria e fica desligada sem configuração. O Tucano tem também um [fluxo opcional de escrita](#escrita-para-tucaninhos), com credencial separada.
 
 ## 1. Na ponte (Go)
 
@@ -15,7 +15,7 @@ Um provedor é um programa ou serviço cujos agentes aparecem no mapa pela ponte
 
 ## 2. No navegador (`static/ponte.js`)
 
-Acrescente o provedor em `PROVEDORES`, com o valor do contrato apontando para o nome que aparece na tela (por exemplo, `tucano: "Tucano"`). Provedor fora da lista vira "Terminal". Se o agente se responde em outro lugar, ajuste os textos da ficha no `static/app.js`, como o `ehTucano` faz ("Abra o Tucano para responder ou aprovar.").
+Acrescente o provedor em `PROVEDORES`, com o valor do contrato apontando para o nome que aparece na tela (por exemplo, `tucano: "Tucano"`). Provedor fora da lista vira "Terminal". Se o agente se responde em outro lugar, ajuste os textos da ficha no `static/app.js`, de acordo com a autorização e o estado atual.
 
 ## 3. O sprite (`static/sprites.js`)
 
@@ -32,3 +32,10 @@ Sem família própria, o agente sai como terminalzinho, na cor do programa. Para
 ## 5. A regra de arte
 
 Toda arte do Firmópolis (site, capturas, vídeos) mostra as famílias juntas: hoje são os **bichinhos** (agentes do agentes.chat), os **terminalzinhos** (terminais deste computador), os **tucaninhos** (Tucano) e os **humaninhos** (a equipe e as visitas). Um provedor com família própria vira a quinta família e passa a entrar nas artes. Sem família própria, ele aparece como terminalzinho e não muda a regra.
+
+
+## Escrita para tucaninhos
+
+O escritor usa uma sessão MCP separada com nível exato `talk`. Para oferecer o formulário, a ponte confere a DM e envia somente os IDs públicos dos tucaninhos elegíveis no cabeçalho `X-Tucano-DM` de `retirar`. O `GET /api/ponte/tucano?agente_id=…` responde com o mesmo contrato de capacidade, restrito ao alvo. Espelho, histórico e decisões de terminal mantêm seus contratos.
+
+Na hora de despachar, a ponte repete a conferência de nível, agente, DM e pergunta. O Firmópolis cruza a autorização com a sessão original e grava a transição antes do envio. O relé recebe apenas o texto do operador, e a ponte devolve apenas o resultado enumerado. IDs de conversa e thread, conteúdo do histórico e campos livres da resposta MCP ficam na ponte. Consulte o [setup e a homologação](../ponte/README.md#responder-pelo-firmópolis-opcional).

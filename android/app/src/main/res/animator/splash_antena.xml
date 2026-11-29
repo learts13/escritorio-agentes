@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:ordering="sequentially">
+    <objectAnimator
+        android:propertyName="fillAlpha"
+        android:valueFrom="0.3"
+        android:valueTo="1.0"
+        android:duration="220"
+        android:valueType="floatType" />
+    <objectAnimator
+        android:propertyName="fillAlpha"
+        android:valueFrom="1.0"
+        android:valueTo="0.25"
+        android:duration="180"
+        android:valueType="floatType" />
+    <objectAnimator
+        android:propertyName="fillAlpha"
+        android:valueFrom="0.25"
+        android:valueTo="1.0"
+        android:duration="220"
+        android:valueType="floatType" />
+</set>

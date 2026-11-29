@@ -84,6 +84,7 @@ type Opcoes struct {
 	TucanoPasso  time.Duration
 	TucanoEquipe time.Duration
 	TucanoFora   time.Duration
+	TucanoRele   func() (ConfigTucanoRele, bool)
 }
 
 // normalizadores liga cada rota de /evento ao normalizador do provedor.
@@ -234,6 +235,9 @@ func (s *Servidor) Rodar(ctx context.Context) error {
 	go s.Consumir(ctx)
 	go s.op.Clima.Rodar(ctx, s.definirAmbiente)
 	go s.lerTucano(ctx)
+	if s.op.Tucano != nil && s.op.TucanoRele != nil && s.op.Espelho != nil && s.demo == nil {
+		go s.tucanoRemoto(ctx)
+	}
 	if s.op.Espelho != nil {
 		go s.espelhar(ctx)
 		go s.decisoesRemotas(ctx)

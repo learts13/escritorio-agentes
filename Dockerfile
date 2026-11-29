@@ -1,4 +1,4 @@
-# Escritório dos agentes em container (Coolify ou outro proxy HTTPS na frente). Só a biblioteca padrão: sem pip.
+# Escritório dos agentes em container (Coolify ou outro proxy HTTPS na frente).
 # Os dados (token, usuários, sessões, marca, planta) ficam no volume /dados; o código fica só para leitura.
 FROM python:3.12.16-slim-trixie@sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54
 
@@ -7,8 +7,11 @@ RUN groupadd --system --gid 10001 escritorio \
  && mkdir -m 0700 /dados && chown escritorio:escritorio /dados
 
 WORKDIR /app
-COPY escritorio.py acesso.py andares.py presenca.py social.py planta.py ajustes.py jornal.py avisos.py vapid.py novidades.py visitas_sala.py ./
-COPY conversas_equipe.py migracao_saguao.py anexos.py linha.py ponte_espelho.py ./
+COPY requirements-webauthn.txt ./
+RUN python3 -m pip install --no-cache-dir --require-hashes -r requirements-webauthn.txt
+
+COPY escritorio.py acesso.py acesso_webauthn.py andares.py presenca.py social.py planta.py ajustes.py jornal.py avisos.py vapid.py novidades.py visitas_sala.py ./
+COPY conversas_equipe.py migracao_saguao.py anexos.py linha.py ponte_espelho.py tucano_respostas.py ./
 COPY CHANGELOG.pt-BR.md ./
 COPY static/ static/
 

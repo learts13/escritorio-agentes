@@ -6,13 +6,32 @@ As mudanças que importam neste projeto ficam aqui, da mais nova para a mais ant
 
 ## Não lançado
 
+## 2.5.0 · 2026-11-29 · Conversas com tucaninhos e bloqueio da sessão
+
+Release [`v2.5.0`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.5.0). Commits: [`v2.4.0...v2.5.0`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.4.0...v2.5.0).
+
+### Adicionado
+- **Responder aos tucaninhos:** com a opção ligada pela chave **Falar** do Tucano, você responde às perguntas na conversa privada pelo Firmópolis. O botão **Aprovar no Tucano** abre a interface do Tucano para aprovar.
+- **Bloqueio da sessão:** em **Personalizar → Acesso**, cadastre o dispositivo e escolha **Imediato**, **1**, **5**, **15** ou **30 minutos**. Desbloqueie com a digital, o rosto ou o PIN do dispositivo, ou com a senha do Firmópolis.
+- **Guia de provedores:** [docs/provedores.md](./docs/provedores.md) mostra como integrar novas fontes de agentes à ponte e como funciona a opção de responder ao Tucano.
+
+### Mudado
+- **Site:** os tucaninhos ganharam espaço nas ruas e em **Quem mora aqui**. A seção **Fale com a gente** reúne os canais de contato. MausBot e OpenBot chegam em breve.
+- **App Android 1.1.0:** ícone adaptativo e nova abertura com as quatro famílias do Firmópolis: bichinhos, terminalzinhos, tucaninhos e humaninhos.
+
+### Corrigido
+- Uma sessão travada ou encerrada durante a confirmação de senha recebe a resposta de acesso correspondente, sem gerar um registro de senha recusada.
+
+### Agradecimentos
+- Obrigado ao **agentes.chat**, ao **Maestri** e ao **Tucano** pelas ferramentas que usamos todos os dias.
+
 ## 2.4.0 · 2026-11-28 · Festas pelo mundo e os tucaninhos
 
 Release [`v2.4.0`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.4.0). Commits: [`v2.3.0...v2.4.0`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.3.0...v2.4.0).
 
 ### Adicionado
 - **Festas regionais e de outros países:** além das datas nacionais, cada cidade do Mundo comemora as festas dela, com a peça própria na praça ou no palco da cena: a Festa de Iemanjá em Salvador, o São João em Caruaru, Campina Grande e Mossoró, o Bumba-meu-boi em São Luís, os bois Garantido e Caprichoso do Festival de Parintins em Manaus, a Semana Farroupilha no Sul, o Círio de Nazaré com a berlinda em Belém, a Oktoberfest em Blumenau e a Festa Nacional da Uva em Caxias do Sul. As 12 cidades de fora seguem as festas de cada país: os Santos Populares em Lisboa, as independências de Angola, Moçambique, Argentina, Uruguai, México e Estados Unidos, as Fiestas Patrias em Santiago, o Día de Muertos com o altar na Cidade do México, a Noite das Fogueiras em Londres, o 14 de Julho em Paris, o Dia de Reis e San Isidro em Madri, e o Hanami (com as cerejeiras) e o Tanabata em Tóquio.
-- **Tucaninhos:** quem usa o [Tucano](https://tucano.sh) vê os agentes dele no escritório como tucaninhos, na sala Ninho, pela ponte local. Eles andam pelo prédio, vestem o colete na cor do setor, abrem o notebook quando trabalham, levantam a asa e ganham o "!" quando esperam a sua aprovação, olham para os lados com o "?" quando têm uma pergunta, e o chefe usa coroa. É somente leitura: a aprovação acontece no próprio Tucano. Fica desligado até você ligar com `ponte setup --tucano`, que só aceita uma chave de nível Ler e a guarda num arquivo que só você lê.
+- **Tucaninhos:** quem usa o [Tucano](https://tucano.sh) vê os agentes dele no escritório como tucaninhos, na sala Ninho, pela ponte local. Eles andam pelo prédio, vestem o colete na cor do setor, abrem o notebook quando trabalham, levantam a asa e ganham o "!" quando esperam a sua aprovação, olham para os lados com o "?" quando têm uma pergunta, e o chefe usa coroa. A integração estreou em modo de leitura. As aprovações eram feitas no Tucano. A leitura é ativada com `ponte setup --tucano`, que só aceita uma chave de nível Ler e a guarda num arquivo que só você lê.
 - **App Android:** a Firmópolis chega em breve à Google Play: o mesmo site em tela cheia (Trusted Web Activity), com os avisos push do escritório entregues como notificações do app. Dá para excluir a própria conta dentro do app (**Personalizar → Acesso → Excluir a sua conta**), e o site ganhou as páginas públicas de [privacidade](https://escritorio.devmaniacs.com.br/privacidade) e de [exclusão de conta](https://escritorio.devmaniacs.com.br/excluir-conta). A última pessoa admin de um andar não consegue ser excluída nem removida antes de haver outra.
 - **Vida nas salas e na rua:** a TV da sala de reunião passa uma apresentação, a torneira do banheiro pinga e a luz de lá acende quando alguém entra, o galão do bebedouro solta bolhas, o letreiro "ABERTO" pisca na última meia hora do expediente, a sombra do sol gira com a hora na calçada, e os postes, os faróis e as janelas do bairro acendem em degraus de pixel à noite.
 - **Cada cidade com a sua cara:** a fachada do prédio ganha o material de cada andar e um vaso com a planta da região, o chalé do bairro muda com o litoral, o sertão ou a serra, e o modo foto ganhou o **Cartão-postal**: a foto num cartão de papel com "Saudações de" e a cidade, o selo com a paisagem da região e o carimbo da data.

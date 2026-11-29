@@ -150,7 +150,8 @@ h1 em { font-style: normal; color: var(--ambar); text-shadow: 4px 4px 0 #6b3f00;
 }
 .balao::after { content: ""; position: absolute; left: 18px; bottom: -8px; border: 8px solid transparent; border-top-color: var(--creme); border-bottom: 0; }
 .balao.mostrar { opacity: 1; transform: none; }
-.rua { position: relative; width: 100%; height: 180px; margin-top: -96px; image-rendering: pixelated; }
+/* A faixa transparente acima da calçada dá espaço aos balões sem deslocar a rua. */
+.rua { position: relative; width: 100%; height: 192px; margin-top: -108px; image-rendering: pixelated; pointer-events: none; }
 @media (max-width: 860px) {
   .hero { padding-top: 40px; }
   .hero-grade { grid-template-columns: 1fr; }
@@ -176,14 +177,13 @@ img.troca { opacity: .25; }
   /* o mascote encolhe para a rua viva caber junto */
   .mascote { width: min(200px, 56vw); }
   .balao { top: -6%; right: 0; max-width: 11em; font-size: .8rem; }
-  .rua { height: 132px; margin-top: -48px; }
   .topo-linha { min-height: 56px; gap: 12px; }
 }
 
 /* ---------- Quem mora aqui ---------- */
-.moradores { padding: 72px 0 32px; }
+.moradores { padding: 72px 0 32px; scroll-margin-top: 16px; }
 .moradores-sub { max-width: 40em; margin: 0; color: var(--texto-2); }
-.especies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 32px; }
+.especies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr) minmax(0, 1.2fr)); gap: 20px; margin-top: 32px; }
 .especie { display: grid; align-content: start; gap: 10px; padding: 0 0 20px; background: var(--grafite-2); box-shadow: inset 0 -6px 0 #17171d; }
 .especie-palco { overflow: hidden; background: #34343f; line-height: 0; }
 .especie-sprite { display: block; width: 100%; height: 144px; image-rendering: pixelated; }
@@ -193,7 +193,8 @@ img.troca { opacity: .25; }
 .especie .cracha { width: 118px; height: 88px; }
 .especie .cracha strong { font-size: .85rem; }
 .especie .cracha-verso { font-size: .75rem; padding: 10px 8px; }
-@media (max-width: 960px) { .especies { grid-template-columns: 1fr; max-width: 560px; } }
+@media (max-width: 1150px) { .especies { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 660px) { .especies { grid-template-columns: 1fr; max-width: 560px; } }
 
 .crachas { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; list-style: none; margin: 28px 0 0; padding: 0; }
 .crachas li { display: flex; }
@@ -213,7 +214,7 @@ img.troca { opacity: .25; }
 .cracha strong { font: 1.05rem var(--fonte-pixel); }
 .cracha-status { font-size: .8rem; font-weight: 700; color: #2f7a3f; }
 .cracha-breve .cracha-frente { background: #d9d2c0; box-shadow: inset 0 -8px 0 #6d6a62; }
-.cracha-breve .cracha-status { color: #6d5a2a; }
+.cracha-breve .cracha-status { color: #5d4c1c; }   /* 5.54:1 sobre a frente apagada (AA) */
 
 /* ---------- O prédio ---------- */
 .predio { padding: 72px 0 24px; }
@@ -224,7 +225,7 @@ img.troca { opacity: .25; }
 .elevador::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 4000px; background: #4a4a58; }
 .elevador-mascote { width: 24px; height: 24px; image-rendering: pixelated; }
 .elevador-visor { margin-top: 4px; min-width: 22px; padding: 1px 3px; background: var(--tinta); color: var(--ambar); font: .75rem var(--fonte-pixel); text-align: center; }
-#terminais, #video-novidades { scroll-margin-top: 76px; }
+#tucano, #terminais, #video-novidades { scroll-margin-top: 76px; }
 .andar { position: relative; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px 44px; align-items: center; padding: 44px 0;
   border-bottom: 4px solid var(--linha); }
 .andar-invertido { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
@@ -374,6 +375,12 @@ details p { margin: 0; padding: 0 20px 20px; color: var(--texto-2); }
 .rodape-col ul { list-style: none; margin: 0; padding: 0; }
 .rodape-col a { display: inline-block; padding: 6px 0; color: var(--texto-2); text-decoration: none; }
 .rodape-col a:hover { color: var(--ambar); }
+.rodape-contato p { margin: 0; color: var(--texto-2); }
+.rodape-contato a { text-decoration: underline; }
+.rodape-contato .rodape-email { color: var(--ambar); font-weight: 700; overflow-wrap: anywhere; }
+.rodape-contato .rodape-email:hover { color: var(--ambar-claro); }
+.rodape-integracoes-titulo { margin: 16px 0 0; padding-top: 12px; border-top: 2px solid var(--linha); color: var(--creme); font: .8rem var(--fonte-pixel); }
+.rodape-integracoes { display: flex; flex-wrap: wrap; column-gap: 16px; }
 .rodape-fim { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-top: 36px; padding-top: 20px; border-top: 2px solid var(--linha);
   color: #85806f; font-size: .85rem; }
 .rodape-fim p { margin: 0; }

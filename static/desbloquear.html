@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#141416">
+  <title>Sessão bloqueada · Firmópolis</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/entrar.css?v=2">
+  <link rel="stylesheet" href="/acesso.css?v=2">
+  <script src="/acesso.js?v=2" defer></script>
+</head>
+<body class="pagina-desbloquear">
+  <main class="cartao acesso-desbloqueio" aria-labelledby="acesso-titulo">
+    <div class="acesso-marca"><img src="/icone-192.png" width="36" height="36" alt="">Firmópolis</div>
+    <h1 id="acesso-titulo" tabindex="-1">Sessão bloqueada</h1>
+    <p>Confirme sua identidade para voltar ao escritório.</p>
+    <form id="acesso-desbloquear" method="post">
+      <button class="enviar acesso-dispositivo" id="acesso-dispositivo" type="button" hidden>Desbloquear com o dispositivo</button>
+      <div class="acesso-senha-grupo">
+        <label for="acesso-senha">Senha do Firmópolis</label>
+        <input id="acesso-senha" name="senha" type="password" required maxlength="256" autocomplete="current-password">
+        <button class="acesso-alternativa" type="submit">Usar senha</button>
+      </div>
+    </form>
+    <p id="acesso-retorno" class="acesso-status" role="status" aria-live="polite"></p>
+    <form action="/sair" method="post" class="acesso-sair">
+      <button type="submit">Sair e entrar com outra conta</button>
+    </form>
+  </main>
+</body>
+</html>

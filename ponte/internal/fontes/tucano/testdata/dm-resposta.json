@@ -1,0 +1,7 @@
+{
+  "conversation": "DM with Ipê",
+  "messages": [
+    {"id": "raiz", "at": 1000, "author": "Helbert", "text": "MENSAGEM_HISTORICO"},
+    {"id": "pergunta", "at": 1001, "author": "Ipê", "thread": "raiz", "status": "waiting_input", "text": "PERGUNTA_HISTORICO"}
+  ]
+}

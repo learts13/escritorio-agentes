@@ -67,7 +67,7 @@ const ler = f => fs.readFileSync(f, "utf8");
   const trecho = (de, ate) => { const i = app.indexOf(de), f = app.indexOf(ate, i); assert.ok(i >= 0 && f > i, de); return app.slice(i, f); };
   const funcao = nome => { const r = new RegExp(`\\nfunction ${nome}\\([\\s\\S]*?\\n\\}\\n`).exec(app); assert.ok(r, nome); return r[0]; };
   const elem = (tag, classe, texto) => ({ tag, classe, textContent: texto || "", filhos: [], dataset: {}, style: {}, childNodes: [],
-    classList: { contains: () => false }, append(...f) { this.filhos.push(...f); }, replaceChildren(...f) { this.filhos = f; },
+    classList: { contains: () => false }, contains: () => false, append(...f) { this.filhos.push(...f); }, replaceChildren(...f) { this.filhos = f; },
     setAttribute() {}, addEventListener() {}, getContext: () => ({ scale() {} }), focus() {} });
   const textos = n => (typeof n === "string" ? [n] : [n.textContent, ...(n.filhos || []).flatMap(textos)].filter(Boolean));
   const desenhos = [], ficha = elem("div");
@@ -76,6 +76,7 @@ const ler = f => fs.readFileSync(f, "utf8");
     Avatar: { semente: () => 1 }, window: {}, Ponte: { terminais: () => lista, workspace: () => "Ninho", band: () => "Setor de Ana", dia: () => [] },
     Vida: { terminais: () => [], necessidades: () => null, afinidades: () => [] }, ctx: { save() {}, restore() {}, scale() {} }, escala: 1, combina: () => true,
     performance: { now: () => 0 }, Math, Date, $: () => ficha, fecharFicha() {}, blocoDecisao: () => null, requestAnimationFrame() {}, marcarRolavel() {},
+    fichaTucano: () => elem("section", null, "Abra o Tucano para aprovar."), fecharFichaTucano() {},
     iconeSvg: () => elem("svg"), fecharFichaDoAtalho() {}, focoNoMapa() {}, renderFicha() {}, seguir: null, fichaTerm: "t", assinaturaFicha: "" };
   contexto.window = contexto;
   vm.runInNewContext([trecho("const ESPERA_TERM", "// ---------- responder pelo escritório"), funcao("desenharTerminal"),
@@ -103,7 +104,7 @@ const ler = f => fs.readFileSync(f, "utf8");
   const chefe = cartao(d("aprovacao", "Tucano", { gerente: true }));
   assert.match(chefe, /Chefe de setor/);
   assert.match(chefe, /Ninho · Setor de Ana/);
-  assert.match(chefe, /Abra o Tucano para responder ou aprovar\./);
+  assert.match(chefe, /Abra o Tucano para aprovar\./);
   assert.doesNotMatch(chefe, /Maestro|Ajudantes|no próprio terminal/);
   const maestro = cartao(d("ocupado", "Codex", { gerente: true }));
   assert.match(maestro, /Maestro/);

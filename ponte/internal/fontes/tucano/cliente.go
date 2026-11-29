@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -81,11 +82,13 @@ type Execucao struct {
 // Cliente é o MCP mínimo do Tucano: um POST por chamada, sem sessão. Os erros trazem só
 // frases da ponte e o código HTTP, nunca o corpo, os headers ou o texto do Tucano.
 type Cliente struct {
-	c    Config
-	http *http.Client
+	c       Config
+	http    *http.Client
+	escrita bool
 }
 
 func NovoCliente(c Config) *Cliente {
+	c.Responder = ConfigResposta{}
 	return &Cliente{c: c, http: &http.Client{Timeout: prazoHTTP,
 		// nunca segue redirect: a chave só vai ao host configurado
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
@@ -119,6 +122,10 @@ func (c *Cliente) chamar(ctx context.Context, chamada string) (resultado, error)
 	default:
 		return resultado{}, errors.New("tucano: chamada fora da lista")
 	}
+	return c.rpc(ctx, metodo, params)
+}
+
+func (c *Cliente) rpc(ctx context.Context, metodo string, params any) (resultado, error) {
 	corpo, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": metodo, "params": params})
 	if err != nil {
 		return resultado{}, errFormato
@@ -127,6 +134,8 @@ func (c *Cliente) chamar(ctx context.Context, chamada string) (resultado, error)
 	if err != nil {
 		return resultado{}, errors.New("tucano: endereço inválido")
 	}
+	// POST sem chave de idempotência e sem GetBody: o transporte não pode refazer a mutação.
+	pedido.GetBody = nil
 	pedido.Header.Set("Authorization", "Bearer "+c.c.Chave)
 	pedido.Header.Set("Content-Type", "application/json")
 	pedido.Header.Set("Accept", "application/json, text/event-stream")
@@ -141,7 +150,11 @@ func (c *Cliente) chamar(ctx context.Context, chamada string) (resultado, error)
 	case http.StatusUnauthorized:
 		return resultado{}, ErrChaveRecusada
 	case http.StatusTooManyRequests, http.StatusServiceUnavailable:
-		return resultado{}, ErrEspera{retryAfter(resp.Header.Get("Retry-After"))}
+		depois := EsperaHTTP(resp.Header.Get("Retry-After"))
+		if !c.escrita {
+			depois = min(depois, esperaMax)
+		}
+		return resultado{}, ErrEspera{depois}
 	default:
 		return resultado{}, fmt.Errorf("tucano: respondeu %d", resp.StatusCode)
 	}
@@ -153,13 +166,15 @@ func (c *Cliente) chamar(ctx context.Context, chamada string) (resultado, error)
 		return resultado{}, errors.New("tucano: resposta grande demais")
 	}
 	var r struct {
-		Result *resultado `json:"result"`
-		Error  *struct {
+		JSONRPC string     `json:"jsonrpc"`
+		ID      int        `json:"id"`
+		Result  *resultado `json:"result"`
+		Error   *struct {
 			Code    int    `json:"code"`
 			Message string `json:"message"`
 		} `json:"error"`
 	}
-	if json.Unmarshal(dados, &r) != nil {
+	if json.Unmarshal(dados, &r) != nil || r.JSONRPC != "2.0" || r.ID != 1 || (r.Result != nil && r.Error != nil) {
 		return resultado{}, errFormato
 	}
 	if r.Error != nil {
@@ -174,13 +189,17 @@ func (c *Cliente) chamar(ctx context.Context, chamada string) (resultado, error)
 	return *r.Result, nil
 }
 
-// retryAfter lê os segundos do header, dentro de [esperaMin, esperaMax].
-func retryAfter(valor string) time.Duration {
-	s, err := strconv.ParseInt(valor, 10, 64)
-	if err != nil {
-		return esperaMin
+// EsperaHTTP respeita os segundos ou a data do Retry-After. O leitor conserva seu teto de recuo.
+func EsperaHTTP(valor string) time.Duration {
+	const maxSegundos = math.MaxInt64 / int64(time.Second)
+	s, err := strconv.ParseUint(valor, 10, 64)
+	if err == nil || errors.Is(err, strconv.ErrRange) {
+		return max(esperaMin, time.Duration(min(s, uint64(maxSegundos)))*time.Second)
 	}
-	return time.Duration(max(int64(esperaMin/time.Second), min(s, int64(esperaMax/time.Second)))) * time.Second
+	if data, err := http.ParseTime(valor); err == nil {
+		return max(esperaMin, time.Until(data))
+	}
+	return esperaMin
 }
 
 // texto é o conteúdo de uma ferramenta.

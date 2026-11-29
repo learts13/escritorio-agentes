@@ -5,10 +5,11 @@
         <item name="android:statusBarColor">@color/fundo</item>
         <item name="android:navigationBarColor">@color/fundo</item>
     </style>
-    <!-- Android 12+: a splash do sistema com o ícone do app sobre o fundo escuro -->
+    <!-- Android 12+: SplashScreen API com prédio animado dentro da zona segura de 192dp sobre #0F0F0E -->
     <style name="Tema.Firmopolis.Abertura">
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowSplashScreenBackground">@color/fundo</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_abertura</item>
+        <item name="android:windowSplashScreenAnimationDuration">700</item>
     </style>
 </resources>

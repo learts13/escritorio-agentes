@@ -58,6 +58,8 @@ jobs:
         # Os padrões deixam de fora o test_montar_*: o test_montar_cenas e o test_montar_mundo entram pelo nome (comparam
         # pixels, não bytes do zlib), com o Pillow e o numpy que as ferramentas deles pedem; o test_montar_tema não roda.
         run: |
+          python3 -m pip install --quiet --require-hashes -r requirements-webauthn.txt
+          python3 -B -c 'import acesso_webauthn; assert acesso_webauthn.webauthn is not None'
           python3 -m pip install --quiet pillow==10.2.0 numpy==1.26.4
           python3 -B -I -m unittest discover -p "test_[!m]*.py"
           python3 -B -I -m unittest discover -p "test_m[!o]*.py"

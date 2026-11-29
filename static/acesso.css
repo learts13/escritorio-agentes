@@ -1,0 +1,112 @@
+/* Cobertura aplicada ainda no HTML, inclusive ao voltar de uma página guardada pelo navegador. */
+html.acesso-coberto body > :not(#acesso-cobertura),
+html.acesso-coberto body > :not(#acesso-cobertura) * { visibility: hidden !important; }
+#acesso-cobertura { display: none; }
+html.acesso-coberto #acesso-cobertura {
+  display: grid;
+  gap: .75rem;
+  align-content: center;
+  justify-items: center;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  padding: 24px;
+  overflow: auto;
+  background: #141416;
+  color: #f5efe3;
+  text-align: center;
+  font: 1rem/1.5 Figtree, system-ui, sans-serif;
+}
+#acesso-cobertura p { margin: 0; }
+#acesso-cobertura button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #f0ad48;
+  background: #292522;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+html.acesso-coberto { overflow: hidden; }
+
+.pagina-desbloquear {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--estrelas), var(--ceu);
+  font-family: Figtree, system-ui, sans-serif;
+}
+.acesso-desbloqueio {
+  width: min(100%, 440px);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(22px, 5vw, 36px);
+}
+.acesso-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--ambar-texto);
+  font: 17px var(--fonte-pixel);
+}
+.acesso-marca img { image-rendering: pixelated; }
+.acesso-desbloqueio h1 { color: var(--creme); font-size: clamp(24px, 5vw, 32px); line-height: 1.15; }
+.acesso-desbloqueio p { margin: 0; color: var(--texto); line-height: 1.5; }
+.acesso-desbloqueio form { display: grid; gap: 0; }
+.acesso-dispositivo { margin: 8px 0 16px; }
+.acesso-dispositivo[hidden] { display: none; }
+.acesso-senha-grupo { display: grid; padding-top: 8px; }
+.acesso-senha-grupo input { border-color: #827e8a; }
+.acesso-alternativa {
+  margin-top: 10px;
+  background: var(--grafite-2);
+  color: var(--creme);
+  border: 1px solid #827e8a;
+}
+.acesso-sair { border-top: 1px solid var(--linha); margin-top: 4px; }
+.acesso-sair button {
+  color: var(--texto);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin: 6px 0 -4px;
+}
+
+.acesso-desbloqueio :focus-visible, #acesso-cobertura :focus-visible {
+  outline: 2px solid #f0ad48;
+  outline-offset: 3px;
+}
+#acesso-titulo:focus { outline: none; }
+
+.acesso-conta { margin-bottom: 16px; }
+.form-acesso { padding: 8px 0 14px; display: grid; gap: 10px; }
+.form-acesso[hidden] { display: none; }
+.form-acesso h3, .form-acesso p { margin: 0; }
+.form-acesso h3 { font-size: 1rem; }
+.acesso-campos { display: flex; flex-wrap: wrap; gap: 12px; }
+.acesso-campos > div { display: grid; gap: 4px; min-width: 0; flex: 1 1 160px; }
+.acesso-campos > [hidden] { display: none; }
+.form-acesso input, .form-acesso select {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 10px;
+  background: var(--campo);
+  border: 1px solid #827e8a;
+  border-radius: var(--r-item);
+  color: var(--texto);
+  font: inherit;
+}
+.acesso-acoes[hidden], .acesso-campos[hidden] { display: none; }
+.acesso-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.form-acesso .botao { min-height: 44px; }
+#acesso-credenciais { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+#acesso-credenciais:empty { display: none; }
+#acesso-credenciais li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#acesso-credenciais span { overflow-wrap: anywhere; }
+
+.acesso-recuperacao summary { min-height: 44px; padding: 10px 0; cursor: pointer; }

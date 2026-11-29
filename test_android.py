@@ -91,6 +91,14 @@ class Rotas(unittest.TestCase):
         for nome in ("legal.css", "captura-estreita.png", "captura-larga.png"):
             self.assertEqual(self.req("/" + nome)[0], 200, nome)
 
+    def test_twa_conserva_rotas_publicas_com_a_tela_de_bloqueio(self):
+        st, _, h = self.req("/desbloquear")
+        self.assertEqual((st, h["Location"], h["Cache-Control"]), (302, "/entrar", "no-store"))
+        st, script, _ = self.req("/acesso.js")
+        self.assertEqual(st, 200)
+        self.assertIn(b"isUserVerifyingPlatformAuthenticatorAvailable", script)
+        self.assertEqual(self.req("/manifest.webmanifest")[0], 200)
+
     def test_manifesto_completo(self):
         with open(os.path.join(RAIZ, "static", "manifest.webmanifest"), encoding="utf-8") as f:
             m = json.load(f)

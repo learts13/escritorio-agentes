@@ -23,7 +23,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="fontes/PixeloidSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fontes/figtree.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="estilo.css?v=14">
+  <link rel="stylesheet" href="estilo.css?v=18">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -48,11 +48,11 @@
           { "@type": "Question", "name": "Quanto custa?",
             "acceptedAnswer": { "@type": "Answer", "text": "Nada. O código é aberto, sob a licença AGPL-3.0, e roda na sua própria máquina." } },
           { "@type": "Question", "name": "Com quais agentes ela funciona?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Com os agentes do agentes.chat e, pela ponte local, com os terminais da sua máquina: Maestri, Claude Code, Codex, agy, OpenCode e MiniMax. Os agentes do Tucano também aparecem, como tucaninhos, somente leitura." } },
-          { "@type": "Question", "name": "Vocês fazem parte do agentes.chat ou do Maestri?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Não. A Firmópolis é um projeto independente da Dev Maniac's. Usamos os dois todos os dias, admiramos o trabalho dos dois times e fizemos o escritório para conversar com eles pelos caminhos oficiais." } },
+            "acceptedAnswer": { "@type": "Answer", "text": "Com os agentes do agentes.chat e, pela ponte local, com os terminais da sua máquina: Maestri, Claude Code, Codex, agy, OpenCode e MiniMax. Os agentes do Tucano aparecem como tucaninhos. Com a opção de responder ligada pela chave Falar do Tucano, você responde às perguntas deles na conversa privada. O botão Aprovar no Tucano abre o Tucano para você aprovar lá. MausBot e OpenBot chegam em breve." } },
           { "@type": "Question", "name": "Meus dados saem da minha máquina?",
             "acceptedAnswer": { "@type": "Answer", "text": "Não passam por nós. O escritório roda no seu servidor, fica fechado na sua rede privada (Tailscale) e é só leitura por padrão. Ele conversa com o agentes.chat, consulta o clima e, se você ligar os avisos no celular, usa o serviço de notificação do navegador." } },
+          { "@type": "Question", "name": "Vocês fazem parte do agentes.chat, do Maestri ou do Tucano?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Não. A Firmópolis é um projeto independente da Dev Maniac's. Usamos as três ferramentas todos os dias e fizemos o escritório para conversar com elas pelas integrações oficiais." } },
           { "@type": "Question", "name": "Era o Escritório de agentes?",
             "acceptedAnswer": { "@type": "Answer", "text": "Era. O Escritório de agentes e o Escritório Vivo viraram um projeto só, com nome novo e mascote novo. O código continua no mesmo repositório." } }
         ]
@@ -131,7 +131,7 @@
 
     <section id="moradores" class="faixa moradores" aria-labelledby="titulo-moradores">
       <h2 id="titulo-moradores" class="titulo-secao">Quem mora aqui</h2>
-      <p class="moradores-sub">Na nova Firmópolis, cada morador tem a cara de onde veio. Num relance você sabe quem é agente do agentes.chat, quem é terminal da sua máquina e quem é gente.</p>
+      <p class="moradores-sub">Cada morador tem a cara de onde veio. Conheça os agentes do agentes.chat e do Tucano, os terminais da sua máquina e as pessoas que visitam o prédio.</p>
       <div class="especies">
         <article class="especie">
           <div class="especie-palco"><canvas class="especie-sprite" data-especie="bichinho" aria-hidden="true"></canvas></div>
@@ -143,7 +143,13 @@
           <div class="especie-palco"><canvas class="especie-sprite" data-especie="terminal" aria-hidden="true"></canvas></div>
           <h3>Terminaizinhos</h3>
           <p>Os terminais da sua máquina. Uma espécie nossa, com um monitor no lugar da cabeça e o cursor piscando como boca. A cor da moldura diz qual é o programa.</p>
-          <ul class="crachas"><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>Maestri</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Cada terminal do canvas vira um morador.</span></button></li><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>Claude Code</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Lido pelos hooks, sem chamar o modelo.</span></button></li><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>Codex</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Hooks locais, só na sua máquina.</span></button></li><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>agy</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Entra pela ponte local.</span></button></li><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>OpenCode</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Um plugin pequeno avisa a ponte.</span></button></li></ul>
+          <ul class="crachas"><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>Maestri</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Cada terminal do canvas vira um morador.</span></button></li><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>Claude Code</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Lido pelos hooks, sem chamar o modelo.</span></button></li><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>Codex</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Hooks locais, só na sua máquina.</span></button></li><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>agy</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Entra pela ponte local.</span></button></li><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>OpenCode</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Um plugin pequeno avisa a ponte.</span></button></li><li><button class="cracha cracha-breve" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>MausBot</strong><span class="cracha-status">em breve</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Suporte a caminho.</span></button></li><li><button class="cracha cracha-breve" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>OpenBot</strong><span class="cracha-status">em breve</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Suporte a caminho.</span></button></li></ul>
+        </article>
+        <article class="especie">
+          <div class="especie-palco"><canvas class="especie-sprite" data-especie="tucano" aria-hidden="true"></canvas></div>
+          <h3>Tucaninhos</h3>
+          <p>Os agentes do Tucano aparecem no mapa como tucaninhos. Com a chave <strong>Falar</strong> do Tucano, você pode ativar as respostas às perguntas na conversa privada pelo Firmópolis.</p>
+          <ul class="crachas"><li><button class="cracha" type="button" aria-pressed="false"><span class="cracha-frente"><span class="cracha-furo"></span><strong>Tucano</strong><span class="cracha-status">na ponte</span></span><span class="cracha-verso"><span class="cracha-furo"></span>Agentes do Tucano viram tucaninhos.</span></button></li></ul>
         </article>
         <article class="especie">
           <div class="especie-palco"><canvas class="especie-sprite" data-especie="gente" aria-hidden="true"></canvas></div>
@@ -162,15 +168,15 @@
       <div class="faixa andares">
         <div class="poco" aria-hidden="true"><div class="elevador"><canvas class="elevador-mascote" width="32" height="32"></canvas><span class="elevador-visor">14</span></div></div>
 
-        <article class="andar" data-andar="14">
+        <article class="andar" id="tucano" data-andar="14">
           <p class="placa-andar"><span>14</span>Tucano</p>
           <div class="andar-texto">
             <h3>Os agentes do Tucano viram tucaninhos.</h3>
             <p>Usa o <a href="https://tucano.sh" rel="noopener">Tucano</a>? Pela ponte local, os agentes dele chegam ao escritório como tucaninhos, com a sala Ninho só para eles. Eles andam pelo prédio, ganham o &quot;!&quot; quando esperam a sua aprovação e o &quot;?&quot; quando têm uma pergunta, e voltam a digitar na mesa enquanto respondem.</p>
-            <p>É somente leitura: o escritório mostra, e a aprovação acontece no próprio Tucano.</p>
+            <p>Quer responder por aqui? Ative a opção com a chave <strong>Falar</strong> do Tucano e responda à pergunta na conversa privada do tucaninho. Para aprovações, o botão <strong>Aprovar no Tucano</strong> abre o Tucano.</p>
           </div>
           <figure class="janela janela-larga">
-            <img src="img/tucano.webp?v=5" srcset="img/tucano-m.webp?v=5 640w, img/tucano.webp?v=5 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="A sala Ninho em pixel art com quatro tucaninhos: um digita na mesa, o chefe de coroa espera a sua aprovação com o “!”, outro tem uma pergunta com o “?” e o quarto anda pela sala. De visita, uma humaninha acena com um “Hi!”, um bichinho de feltro rosa passa e um terminalzinho chega com um café; num canto, um gato laranja dorme." width="960" height="537" loading="lazy" decoding="async">
+            <img src="img/tucano.webp?v=18" srcset="img/tucano-m.webp?v=18 640w, img/tucano.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="A sala Ninho em pixel art com quatro tucaninhos: um digita na mesa, o chefe de coroa espera a sua aprovação com o “!”, outro tem uma pergunta com o “?” e o quarto anda pela sala. De visita, uma humaninha acena com um “Hi!”, um bichinho de feltro rosa passa e um terminalzinho chega com um café; num canto, um gato laranja dorme." width="960" height="537" loading="lazy" decoding="async">
             <figcaption>Ilustração: tucaninhos na sala Ninho, com a visita de um humaninho, de um bichinho de feltro e de um terminalzinho.</figcaption>
           </figure>
         </article>
@@ -183,7 +189,7 @@
             <p>Vale no navegador do seu PC e, se você ligar com <code>--decidir-remoto</code>, no celular. A ponte nunca abre porta, e o servidor só vê a ferramenta e um resumo mascarado.</p>
           </div>
           <figure class="janela janela-larga">
-            <img src="img/responder.webp?v=3" srcset="img/responder-m.webp?v=3 640w, img/responder.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O cartão do terminal Implementador, de capacete, pedindo para rodar 'npm test', com os botões Permitir e Negar e o tempo que falta; ao lado, no mapa, o Maestro de coroa, o Auditor de óculos e o Braçal de capacete." width="960" height="600" loading="lazy" decoding="async">
+            <img src="img/responder.webp?v=18" srcset="img/responder-m.webp?v=18 640w, img/responder.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O cartão do terminal Implementador, de capacete, pedindo para rodar 'npm test', com os botões Permitir e Negar e o tempo que falta; ao lado, no mapa, o Maestro de coroa, o Auditor de óculos e o Braçal de capacete." width="960" height="600" loading="lazy" decoding="async">
             <figcaption>Um pedido de permissão no cartão do terminal, com dados fictícios.</figcaption>
           </figure>
         </article>
@@ -196,7 +202,7 @@
             <p>Cada pessoa liga o seu, com um clique. Se a empresa preferir, o admin põe uma rádio da internet como quarta estação.</p>
           </div>
           <figure class="janela janela-larga">
-            <img src="img/radio.webp?v=3" srcset="img/radio-m.webp?v=3 640w, img/radio.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O controle da Rádio Firmópolis aberto em cima da sala comunal, tocando Lo-fi da firma, com as estações Chiptune do fliperama e Jazz da cafeteria e o volume." width="960" height="600" loading="lazy" decoding="async">
+            <img src="img/radio.webp?v=18" srcset="img/radio-m.webp?v=18 640w, img/radio.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O controle da Rádio Firmópolis aberto em cima da sala comunal, tocando Lo-fi da firma, com as estações Chiptune do fliperama e Jazz da cafeteria e o volume." width="960" height="600" loading="lazy" decoding="async">
             <figcaption>O rádio ligado no Lo-fi da firma, no modo demonstração.</figcaption>
           </figure>
         </article>
@@ -209,9 +215,9 @@
             <p>Clique em alguém da equipe para ver o que está fazendo.</p>
           </div>
           <div class="mural-fotos">
-            <figure class="foto foto-a"><img src="img/z-banheiro.webp?v=3" srcset="img/z-banheiro-m.webp?v=3 638w, img/z-banheiro.webp?v=3 880w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Dois terminaizinhos na fila do banheiro interditado, no corredor, com o cone e o balão 'Interditado'; embaixo, o banheiro com as três cabines, a bancada e o chão sujo." width="880" height="520" loading="lazy" decoding="async"><figcaption>Interditado</figcaption></figure>
-            <figure class="foto foto-b"><img src="img/z-faxina.webp?v=3" srcset="img/z-faxina-m.webp?v=3 630w, img/z-faxina.webp?v=3 720w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O faxineiro Seu Bené passando o rodo dentro do banheiro, entre poças e papel no chão, ao lado das cabines." width="720" height="440" loading="lazy" decoding="async"><figcaption>A faxina chegou</figcaption></figure>
-            <figure class="foto foto-c"><img src="img/z-zelador.webp?v=3" srcset="img/z-zelador-m.webp?v=3 630w, img/z-zelador.webp?v=3 720w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O zelador Seu Tião com a caixa de ferramentas na cozinha, ao lado da cafeteira com o balão 'Quebrada!'." width="720" height="440" loading="lazy" decoding="async"><figcaption>Cafeteira quebrada</figcaption></figure>
+            <figure class="foto foto-a"><img src="img/z-banheiro.webp?v=18" srcset="img/z-banheiro-m.webp?v=18 638w, img/z-banheiro.webp?v=18 880w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Dois terminaizinhos na fila do banheiro interditado, no corredor, com o cone e o balão 'Interditado'; embaixo, o banheiro com as três cabines, a bancada e o chão sujo." width="880" height="520" loading="lazy" decoding="async"><figcaption>Interditado</figcaption></figure>
+            <figure class="foto foto-b"><img src="img/z-faxina.webp?v=18" srcset="img/z-faxina-m.webp?v=18 630w, img/z-faxina.webp?v=18 720w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O faxineiro Seu Bené passando o rodo dentro do banheiro, entre poças e papel no chão, ao lado das cabines." width="720" height="440" loading="lazy" decoding="async"><figcaption>A faxina chegou</figcaption></figure>
+            <figure class="foto foto-c"><img src="img/z-zelador.webp?v=18" srcset="img/z-zelador-m.webp?v=18 630w, img/z-zelador.webp?v=18 720w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O zelador Seu Tião com a caixa de ferramentas na cozinha, ao lado da cafeteira com o balão 'Quebrada!'." width="720" height="440" loading="lazy" decoding="async"><figcaption>Cafeteira quebrada</figcaption></figure>
           </div>
         </article>
 
@@ -224,7 +230,7 @@
             <p class="andar-acao"><a class="botao botao-vazado" href="https://github.com/HelbertMoura/escritorio-agentes/blob/main/README.pt-BR.md#ponte-local-os-terminais-deste-computador" rel="noopener">Configurar a ponte local</a></p>
           </div>
           <figure class="janela janela-larga">
-            <img src="img/terminais-maestri.webp?v=3" srcset="img/terminais-maestri-m.webp?v=3 640w, img/terminais-maestri.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O prédio inteiro: a recepção e quatro salas de time em cima, a sala de reunião, a sala comunal, a cozinha e o banheiro no meio, e embaixo as salas Loja Online, App Mobile e Site Novo, criadas sozinhas para o Maestri, sob a placa Projetos." width="960" height="600" loading="lazy" decoding="async">
+            <img src="img/terminais-maestri.webp?v=18" srcset="img/terminais-maestri-m.webp?v=18 640w, img/terminais-maestri.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O prédio inteiro: a recepção e quatro salas de time em cima, a sala de reunião, a sala comunal, a cozinha e o banheiro no meio, e embaixo as salas Loja Online, App Mobile e Site Novo, criadas sozinhas para o Maestri, sob a placa Projetos." width="960" height="600" loading="lazy" decoding="async">
             <figcaption>A planta em blocos, com terminais fictícios em três workspaces do Maestri.</figcaption>
           </figure>
         </article>
@@ -237,7 +243,7 @@
             <p>E os times se montam sozinhos: pelo setor do agentes.chat, pelo nome ou pelo papel de cada agente, com uma prévia para ajustar antes de salvar.</p>
           </div>
           <figure class="janela janela-larga">
-            <img src="img/andares-cidades.webp?v=3" srcset="img/andares-cidades-m.webp?v=3 640w, img/andares-cidades.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Dois andares do mesmo prédio: em cima, o Térreo em São Paulo às 10h30, de dia; embaixo, o 2º andar em Tóquio às 22h30, de noite e fora do expediente." width="960" height="600" loading="lazy" decoding="async">
+            <img src="img/andares-cidades.webp?v=18" srcset="img/andares-cidades-m.webp?v=18 640w, img/andares-cidades.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Dois andares do mesmo prédio: em cima, o Térreo em São Paulo às 10h30, de dia; embaixo, o 2º andar em Tóquio às 22h30, de noite e fora do expediente." width="960" height="600" loading="lazy" decoding="async">
             <figcaption>O mesmo instante em dois andares: São Paulo de manhã, Tóquio de noite.</figcaption>
           </figure>
         </article>
@@ -249,7 +255,7 @@
             <p>Trabalhando, esperando você ou de folga: a cor do crachá e o balão na cabeça contam. A cada 30 segundos o escritório lê o time de novo, e os moradores andam até onde devem estar.</p>
           </div>
           <figure class="janela janela-larga">
-            <img src="img/01-escritorio-dia.webp?v=3" srcset="img/01-escritorio-dia-m.webp?v=3 640w, img/01-escritorio-dia.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O mapa do escritório de dia, com as salas Dev, Produto, Marketing, Vendas e Ops em cima, a sala de reunião, a sala comunal, a cozinha e o banheiro embaixo, e um '!' e um '?' sobre quem espera você." width="960" height="389" loading="lazy" decoding="async">
+            <img src="img/01-escritorio-dia.webp?v=18" srcset="img/01-escritorio-dia-m.webp?v=18 640w, img/01-escritorio-dia.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O mapa do escritório de dia, com as salas Dev, Produto, Marketing, Vendas e Ops em cima, a sala de reunião, a sala comunal, a cozinha e o banheiro embaixo, e um '!' e um '?' sobre quem espera você." width="960" height="389" loading="lazy" decoding="async">
             <figcaption>O prédio inteiro de dia, com 10 agentes fictícios do modo demonstração.</figcaption>
           </figure>
         </article>
@@ -261,7 +267,7 @@
             <p>Pergunta ou aprovação pendente aparece com um sinal em cima do agente e numa lista separada. Um clique leva até ele.</p>
           </div>
           <figure class="janela">
-            <img src="img/z-esperando.webp?v=3" srcset="img/z-esperando-m.webp?v=3 630w, img/z-esperando.webp?v=3 720w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="A agente Hana na cozinha com o balão 'Preciso do seu OK!' e um sinal de exclamação." width="720" height="440" loading="lazy" decoding="async">
+            <img src="img/z-esperando.webp?v=18" srcset="img/z-esperando-m.webp?v=18 630w, img/z-esperando.webp?v=18 720w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="A agente Hana na cozinha com o balão 'Preciso do seu OK!' e um sinal de exclamação." width="720" height="440" loading="lazy" decoding="async">
             <figcaption>Hana pede aprovação na cozinha.</figcaption>
           </figure>
         </article>
@@ -274,7 +280,7 @@
             <p>A lista do andar mostra quem está e onde, com Ir até, Acenar, Bater na porta e Mensagem direta. Quem volta depois de mais de 1 hora vê no topo o que aconteceu enquanto esteve fora.</p>
           </div>
           <figure class="janela janela-larga">
-            <img src="img/equipe-conversas.webp?v=3" srcset="img/equipe-conversas-m.webp?v=3 480w, img/equipe-conversas.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O mapa do escritório com a conversa Geral da equipe aberta por cima: Rafa menciona @helena e recebe uma reação." width="960" height="458" loading="lazy" decoding="async">
+            <img src="img/equipe-conversas.webp?v=18" srcset="img/equipe-conversas-m.webp?v=18 480w, img/equipe-conversas.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O mapa do escritório com a conversa Geral da equipe aberta por cima: Rafa menciona @helena e recebe uma reação." width="960" height="458" loading="lazy" decoding="async">
             <figcaption>O Geral aberto em cima do mapa, com menção e reação. Pessoas e empresa fictícias.</figcaption>
           </figure>
         </article>
@@ -287,7 +293,7 @@
             <p>Na reunião geral, cada pessoa do andar recebe o chamado e o boneco dela caminha até a sala.</p>
           </div>
           <figure class="janela janela-larga">
-            <img src="img/equipe-reunioes.webp?v=3" srcset="img/equipe-reunioes-m.webp?v=3 640w, img/equipe-reunioes.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="A página Reuniões com a semana de 16 a 22 de novembro: o Planejamento acontecendo agora, com os botões Entrar na reunião, Baixar .ics, Editar e Cancelar." width="960" height="413" loading="lazy" decoding="async">
+            <img src="img/equipe-reunioes.webp?v=18" srcset="img/equipe-reunioes-m.webp?v=18 640w, img/equipe-reunioes.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="A página Reuniões com a semana de 16 a 22 de novembro: o Planejamento acontecendo agora, com os botões Entrar na reunião, Baixar .ics, Editar e Cancelar." width="960" height="413" loading="lazy" decoding="async">
             <figcaption>A agenda da semana, com a reunião que está acontecendo agora.</figcaption>
           </figure>
         </article>
@@ -299,9 +305,9 @@
             <p>Greve com plaquinha de papelão, briga no ringue com plateia, pizza chegando de motoboy. Tudo nasce do que o time faz de verdade.</p>
           </div>
           <div class="mural-fotos">
-            <figure class="foto foto-a"><img src="img/z-greve.webp?v=3" srcset="img/z-greve-m.webp?v=3 630w, img/z-greve.webp?v=3 720w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Greve na sala comunal com plaquinhas: 'Queremos pizza', 'Soneca livre', 'Mais café'." width="720" height="440" loading="lazy" decoding="async"><figcaption>"Queremos pizza"</figcaption></figure>
-            <figure class="foto foto-b"><img src="img/z-ringue.webp?v=3" srcset="img/z-ringue-m.webp?v=3 638w, img/z-ringue.webp?v=3 880w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Briga no ringue com nuvem de poeira, 'BUM!' e a plateia em volta." width="880" height="520" loading="lazy" decoding="async"><figcaption>Briga no ringue</figcaption></figure>
-            <figure class="foto foto-c"><img src="img/z-pizza.webp?v=3" srcset="img/z-pizza-m.webp?v=3 637w, img/z-pizza.webp?v=3 1040w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="A turma reunida em volta do ringue gritando 'Pizza!!'." width="1040" height="480" loading="lazy" decoding="async"><figcaption>A pizza chegou</figcaption></figure>
+            <figure class="foto foto-a"><img src="img/z-greve.webp?v=18" srcset="img/z-greve-m.webp?v=18 630w, img/z-greve.webp?v=18 720w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Greve na sala comunal com plaquinhas: 'Queremos pizza', 'Soneca livre', 'Mais café'." width="720" height="440" loading="lazy" decoding="async"><figcaption>"Queremos pizza"</figcaption></figure>
+            <figure class="foto foto-b"><img src="img/z-ringue.webp?v=18" srcset="img/z-ringue-m.webp?v=18 638w, img/z-ringue.webp?v=18 880w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Briga no ringue com nuvem de poeira, 'BUM!' e a plateia em volta." width="880" height="520" loading="lazy" decoding="async"><figcaption>Briga no ringue</figcaption></figure>
+            <figure class="foto foto-c"><img src="img/z-pizza.webp?v=18" srcset="img/z-pizza-m.webp?v=18 637w, img/z-pizza.webp?v=18 1040w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="A turma reunida em volta do ringue gritando 'Pizza!!'." width="1040" height="480" loading="lazy" decoding="async"><figcaption>A pizza chegou</figcaption></figure>
           </div>
         </article>
 
@@ -312,7 +318,7 @@
             <p>Pinte as salas com 7 paredes e 10 pisos, arraste e espelhe os móveis e escolha entre 53 enfeites. Você arruma no computador e o time vê pronto no mapa.</p>
           </div>
           <figure class="janela">
-            <img src="img/16-modo-construcao.webp?v=3" srcset="img/16-modo-construcao-m.webp?v=3 640w, img/16-modo-construcao.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O editor do modo construção: o mapa à esquerda e, à direita, o painel com paredes, pisos e o catálogo de plantas." width="960" height="600" loading="lazy" decoding="async">
+            <img src="img/16-modo-construcao.webp?v=18" srcset="img/16-modo-construcao-m.webp?v=18 640w, img/16-modo-construcao.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="O editor do modo construção: o mapa à esquerda e, à direita, o painel com paredes, pisos e o catálogo de plantas." width="960" height="600" loading="lazy" decoding="async">
             <figcaption>O sofá da sala comunal selecionado para espelhar.</figcaption>
           </figure>
         </article>
@@ -333,7 +339,7 @@
             </div>
           </div>
           <figure class="janela janela-clima">
-            <img class="clima-img" src="img/tempo/clima-chuva.webp?v=3" srcset="img/tempo/clima-chuva-m.webp?v=3 590w, img/tempo/clima-chuva.webp?v=3 944w" sizes="(max-width: 860px) calc(100vw - 32px), 940px" alt="O escritório com chuva, gravado do modo demonstração." width="944" height="448" loading="lazy" decoding="async">
+            <img class="clima-img" src="img/tempo/clima-chuva.webp?v=18" srcset="img/tempo/clima-chuva-m.webp?v=18 590w, img/tempo/clima-chuva.webp?v=18 944w" sizes="(max-width: 860px) calc(100vw - 32px), 940px" alt="O escritório com chuva, gravado do modo demonstração." width="944" height="448" loading="lazy" decoding="async">
             <figcaption class="clima-legenda">Chuva inclinada pelo vento, com respingos na calçada e o barulho da chuva, se o som estiver ligado.</figcaption>
           </figure>
         </article>
@@ -358,7 +364,7 @@
             </div>
           </div>
           <figure class="janela janela-mundo">
-            <img class="mundo-img" src="img/mundo/cidade-rio-de-janeiro.webp?v=3" srcset="img/mundo/cidade-rio-de-janeiro-m.webp?v=3 640w, img/mundo/cidade-rio-de-janeiro.webp?v=3 720w" sizes="(max-width: 860px) calc(100vw - 32px), 560px" alt="O Rio de Janeiro visto de cima, gravado da página Mundo." width="720" height="540" loading="lazy" decoding="async">
+            <img class="mundo-img" src="img/mundo/cidade-rio-de-janeiro.webp?v=18" srcset="img/mundo/cidade-rio-de-janeiro-m.webp?v=18 640w, img/mundo/cidade-rio-de-janeiro.webp?v=18 720w" sizes="(max-width: 860px) calc(100vw - 32px), 560px" alt="O Rio de Janeiro visto de cima, gravado da página Mundo." width="720" height="540" loading="lazy" decoding="async">
             <figcaption class="mundo-legenda">Rio de Janeiro: o Cristo Redentor no meio da praça, o coreto, a fonte e a orla com quiosques e farol.</figcaption>
           </figure>
         </article>
@@ -369,7 +375,7 @@
             <h3>Cabe no bolso, até dobrado.</h3>
             <p>Instale como aplicativo. Aberto, o escritório inteiro cabe na tela. Fechado, o aviso chega na telinha de fora quando um agente pede você, e um toque leva até ele. O modo TV deixa o escritório rodando num monitor da parede.</p>
           </div>
-          <figure class="celular-flip"><img src="img/flip6.webp?v=3" srcset="img/flip6-m.webp?v=3 588w, img/flip6.webp?v=3 1008w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Um Galaxy Z Flip 6 desenhado em pixel art, aberto, com o escritório do modo demonstração na tela; ao lado, outro fechado, com o aviso 'Hana precisa do seu OK' na tela de fora." width="504" height="762" loading="lazy" decoding="async"><figcaption>O celular é desenhado; a tela é o app de verdade, no modo demonstração.</figcaption></figure>
+          <figure class="celular-flip"><img src="img/flip6.webp?v=18" srcset="img/flip6-m.webp?v=18 588w, img/flip6.webp?v=18 1008w" sizes="(max-width: 860px) calc(100vw - 32px), 620px" alt="Um Galaxy Z Flip 6 desenhado em pixel art, aberto, com o escritório do modo demonstração na tela; ao lado, outro fechado, com o aviso 'Hana precisa do seu OK' na tela de fora." width="504" height="762" loading="lazy" decoding="async"><figcaption>O celular é desenhado; a tela é o app de verdade, no modo demonstração.</figcaption></figure>
         </article>
       </div>
     </section>
@@ -424,17 +430,17 @@
           <li><span class="folha folha-sua"><span class="folha-mes">?</span><span class="folha-dia">+24</span><span class="folha-nome">As datas da sua firma</span></span></li>
         </ol>
         <figure class="janela janela-festa">
-          <img class="festa-img" src="img/tempo/festa-natal.webp?v=3" srcset="img/tempo/festa-natal-m.webp?v=3 590w, img/tempo/festa-natal.webp?v=3 944w" sizes="(max-width: 860px) calc(100vw - 32px), 940px" alt="O escritório inteiro enfeitado de Natal, gravado do modo demonstração." width="944" height="448" loading="lazy" decoding="async">
+          <img class="festa-img" src="img/tempo/festa-natal.webp?v=18" srcset="img/tempo/festa-natal-m.webp?v=18 590w, img/tempo/festa-natal.webp?v=18 944w" sizes="(max-width: 860px) calc(100vw - 32px), 940px" alt="O escritório inteiro enfeitado de Natal, gravado do modo demonstração." width="944" height="448" loading="lazy" decoding="async">
           <p class="festa-fala" aria-live="polite">Ho ho ho!</p>
           <figcaption class="festa-legenda"><strong>Natal.</strong> Pisca-pisca, árvore, presentes, guirlanda e gorro de Papai Noel, de 1º a 29 de dezembro.</figcaption>
         </figure>
         <div class="janela-par festas-cidades">
           <figure class="janela">
-            <img src="img/festa-sao-joao-recife.webp?v=3" srcset="img/festa-sao-joao-recife-m.webp?v=3 640w, img/festa-sao-joao-recife.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 470px" alt="O Recife Antigo à noite no São João: bandeirinhas coloridas sobre os sobrados, a fogueira acesa na praça e a placa da recepção." width="960" height="640" loading="lazy" decoding="async">
+            <img src="img/festa-sao-joao-recife.webp?v=18" srcset="img/festa-sao-joao-recife-m.webp?v=18 640w, img/festa-sao-joao-recife.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 470px" alt="O Recife Antigo à noite no São João: bandeirinhas coloridas sobre os sobrados, a fogueira acesa na praça e a placa da recepção." width="960" height="640" loading="lazy" decoding="async">
             <figcaption>São João no Recife, gravado da página Mundo.</figcaption>
           </figure>
           <figure class="janela">
-            <img src="img/festa-reveillon-foz.webp?v=3" srcset="img/festa-reveillon-foz-m.webp?v=3 640w, img/festa-reveillon-foz.webp?v=3 960w" sizes="(max-width: 860px) calc(100vw - 32px), 470px" alt="Foz do Iguaçu na noite de Réveillon, vista de cima: a praça contornada de luzes amarelas, brancas e roxas e a recepção ao lado." width="960" height="640" loading="lazy" decoding="async">
+            <img src="img/festa-reveillon-foz.webp?v=18" srcset="img/festa-reveillon-foz-m.webp?v=18 640w, img/festa-reveillon-foz.webp?v=18 960w" sizes="(max-width: 860px) calc(100vw - 32px), 470px" alt="Foz do Iguaçu na noite de Réveillon, vista de cima: a praça contornada de luzes amarelas, brancas e roxas e a recepção ao lado." width="960" height="640" loading="lazy" decoding="async">
             <figcaption>Réveillon em Foz do Iguaçu, gravado da página Mundo.</figcaption>
           </figure>
         </div>
@@ -469,7 +475,7 @@
             <li><strong>Equipe</strong><span>Contas por convite, chat geral, salas e DM com menções e anexos, mural, status e reuniões com agenda.</span></li>
             <li><strong>Visitas</strong><span>Quem da equipe está com o escritório aberto aparece no mapa, e um link de 1 hora traz alguém de fora para a sala de reunião.</span></li>
             <li><strong>Terminais da sua máquina</strong><span>Pela ponte local, ou de outra máquina pelo espelho, sem túnel. A cor diz o programa e o acessório, o papel. O Maestri ganha uma sala por workspace.</span></li>
-            <li><strong>Tucano</strong><span>Os agentes do Tucano viram tucaninhos no mapa, somente leitura: a aprovação continua no Tucano.</span></li>
+            <li><strong>Tucano</strong><span>Responda às perguntas dos tucaninhos na conversa privada ao ativar a opção com a chave Falar. O botão Aprovar no Tucano abre o Tucano.</span></li>
             <li><strong>Responder do escritório</strong><span>Permitir ou Negar os pedidos dos terminais e responder as perguntas deles no cartão, também no celular.</span></li>
             <li><strong>Jornal da semana</strong><span>Manchete, notas e os números de cada agente nesta semana e na passada.</span></li>
           </ul>
@@ -511,8 +517,8 @@
             <video class="tv-video" controls preload="metadata" playsinline
                    poster="./midia/tour-firmopolis-poster.webp"
                    aria-label="Tour completo da nova Firmópolis: quarenta segundos mostrando o prédio inteiro funcionando, com a ponte local e o mascote, narrado em português.">
-              <!-- as legendas são cacheadas pelo ?v= do arquivo: troque o ?v=1 quando o .vtt mudar -->
-              <track kind="captions" src="./midia/tour-firmopolis.vtt?v=1" srclang="pt-BR" label="Português (Brasil)" default>
+              <!-- mantenha a versão das legendas igual à dos demais recursos da página -->
+              <track kind="captions" src="./midia/tour-firmopolis.vtt?v=18" srclang="pt-BR" label="Português (Brasil)" default>
               <source src="./midia/tour-firmopolis.mp4" type="video/mp4">
               Seu navegador não reproduz vídeo. <a href="./midia/tour-firmopolis.mp4">Baixe o tour em MP4</a>.
             </video>
@@ -546,7 +552,7 @@
       </div>
       <div class="lojas">
         <p class="loja-breve" data-play="breve">Em breve na Google Play</p>
-        <a class="loja-selo" data-play="link" href="https://play.google.com/store/apps/details?id=br.com.devmaniacs.firmopolis" rel="noopener" hidden><img src="img/google-play-pt-br.png?v=1" alt="Disponível no Google Play" width="646" height="250"></a>
+        <a class="loja-selo" data-play="link" href="https://play.google.com/store/apps/details?id=br.com.devmaniacs.firmopolis" rel="noopener" hidden><img src="img/google-play-pt-br.png?v=18" alt="Disponível no Google Play" width="646" height="250"></a>
         <p class="loja-breve">App para iPhone em breve</p>
       </div>
     </section>
@@ -585,15 +591,15 @@ sudo AGENTES_ORG=<span class="var">&lt;id&gt;</span> bash instalar.sh</code></pr
       </details>
       <details>
         <summary>Com quais agentes ela funciona?</summary>
-        <p>Com os agentes do agentes.chat e, pela ponte local, com os terminais da sua máquina: Maestri, Claude Code, Codex, agy, OpenCode e MiniMax. Os agentes do Tucano também aparecem, como tucaninhos, somente leitura.</p>
+        <p>Com os agentes do agentes.chat e, pela ponte local, com os terminais da sua máquina: Maestri, Claude Code, Codex, agy, OpenCode e MiniMax. Os agentes do Tucano aparecem como tucaninhos. Com a opção de responder ligada pela chave Falar do Tucano, você responde às perguntas deles na conversa privada. O botão Aprovar no Tucano abre o Tucano para você aprovar lá. MausBot e OpenBot chegam em breve.</p>
       </details>
       <details>
         <summary>Meus dados saem da minha máquina?</summary>
         <p>Não passam por nós. O escritório roda no seu servidor, fica fechado na sua rede privada (Tailscale) e é só leitura por padrão. Ele conversa com o agentes.chat, consulta o clima e, se você ligar os avisos no celular, usa o serviço de notificação do navegador.</p>
       </details>
       <details>
-        <summary>Vocês fazem parte do agentes.chat ou do Maestri?</summary>
-        <p>Não. A Firmópolis é um projeto independente da Dev Maniac's. Usamos os dois todos os dias, admiramos o trabalho dos dois times e fizemos o escritório para conversar com eles pelos caminhos oficiais.</p>
+        <summary>Vocês fazem parte do agentes.chat, do Maestri ou do Tucano?</summary>
+        <p>Não. A Firmópolis é um projeto independente da Dev Maniac's. Usamos as três ferramentas todos os dias e fizemos o escritório para conversar com elas pelas integrações oficiais.</p>
       </details>
       <details>
         <summary>Era o Escritório de agentes?</summary>
@@ -620,7 +626,7 @@ sudo AGENTES_ORG=<span class="var">&lt;id&gt;</span> bash instalar.sh</code></pr
       <ul class="cartuchos">
         <li>
           <a class="cartucho cartucho-eco" href="https://eco.devmaniacs.com.br" target="_blank" rel="noopener">
-            <span class="cartucho-rotulo"><img src="img/eco-universo.webp?v=2" alt="" width="480" height="480" loading="lazy" decoding="async"></span>
+            <span class="cartucho-rotulo"><img src="img/eco-universo.webp?v=18" alt="" width="480" height="480" loading="lazy" decoding="async"></span>
             <span class="cartucho-nome">Universo ECO</span>
             <span class="cartucho-desc">Histórias, criatividade e tecnologia para crianças e famílias.</span>
             <span class="sr"> (abre em nova aba)</span>
@@ -672,14 +678,20 @@ sudo AGENTES_ORG=<span class="var">&lt;id&gt;</span> bash instalar.sh</code></pr
             <li><a href="https://github.com/HelbertMoura/escritorio-agentes/blob/main/SECURITY.md" rel="noopener">Segurança</a></li>
           </ul>
         </nav>
-        <nav class="rodape-col" aria-labelledby="rodape-contato">
+        <section class="rodape-col rodape-contato" aria-labelledby="rodape-contato">
           <h2 id="rodape-contato" class="rodape-titulo">Fale com a gente</h2>
+          <p>Dúvidas ou sugestões sobre a Firmópolis?</p>
           <ul>
-            <li><a href="mailto:contato@devmaniacs.com.br">contato@devmaniacs.com.br</a></li>
-            <li><a href="https://github.com/HelbertMoura/escritorio-agentes/issues" rel="noopener">Abrir uma issue</a></li>
-            <li><a href="https://agentes.chat" rel="noopener">agentes.chat</a></li>
+            <li><a class="rodape-email" href="mailto:contato@devmaniacs.com.br">contato@devmaniacs.com.br</a></li>
+            <li><a href="https://github.com/HelbertMoura/escritorio-agentes/issues" rel="noopener">Relatar um problema no GitHub</a></li>
           </ul>
-        </nav>
+          <h3 id="rodape-integracoes" class="rodape-integracoes-titulo">Sites das integrações</h3>
+          <ul class="rodape-integracoes" aria-labelledby="rodape-integracoes">
+            <li><a href="https://agentes.chat" rel="noopener">agentes.chat</a></li>
+            <li><a href="https://www.themaestri.app/pt-br" rel="noopener">Maestri</a></li>
+            <li><a href="https://tucano.sh" rel="noopener">Tucano</a></li>
+          </ul>
+        </section>
       </div>
       <div class="faixa rodape-fim">
         <p>© <span data-ano>2026</span> Dev Maniac's. Arte do escritório gerada no PixelLab. Fontes Pixeloid Sans e Figtree, sob a OFL.</p>
@@ -689,10 +701,10 @@ sudo AGENTES_ORG=<span class="var">&lt;id&gt;</span> bash instalar.sh</code></pr
     </div>
   </footer>
 
-  <script src="abertura.js?v=3"></script>
-  <script src="avatar.js?v=4"></script>
-  <script src="sprites.js?v=9"></script>
-  <script src="menu.js?v=1"></script>
-  <script src="site.js?v=10"></script>
+  <script src="abertura.js?v=18"></script>
+  <script src="avatar.js?v=18"></script>
+  <script src="sprites.js?v=18"></script>
+  <script src="menu.js?v=18"></script>
+  <script src="site.js?v=18"></script>
 </body>
 </html>

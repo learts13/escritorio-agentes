@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-function carregar(resposta, abas = []) {
+function carregar(resposta, abas = [], status = 200) {
   const ouvintes = {}, mostradas = [], abertas = [], focadas = [];
   const self = {
     addEventListener: (t, f) => (ouvintes[t] = f),
@@ -13,7 +13,7 @@ function carregar(resposta, abas = []) {
     clients: { claim() {}, matchAll: async () => abas, openWindow: async url => abertas.push(url) },
     skipWaiting() {},
   };
-  const fetch = async () => (resposta instanceof Error ? Promise.reject(resposta) : { ok: true, json: async () => resposta });
+  const fetch = async () => (resposta instanceof Error ? Promise.reject(resposta) : { ok: status === 200, status, json: async () => resposta });
   vm.runInNewContext(fs.readFileSync("static/sw.js", "utf8"), { self, fetch, URL, Object, Promise });
   const push = async () => { let p; ouvintes.push({ waitUntil: x => (p = x) }); await p; return mostradas[0]; };
   const tocar = async data => { let p; ouvintes.notificationclick({ notification: { close() {}, data }, waitUntil: x => (p = x) }); await p; return abertas[0]; };
@@ -21,6 +21,13 @@ function carregar(resposta, abas = []) {
 }
 
 (async () => {
+  {
+    const n = await carregar({ aviso: { nome: "Nome privado", tipo: "pediu_resposta" } }, [], 423).push();
+    assert.equal(n.titulo, "Aviso do Firmópolis");
+    assert.equal(n.body, "Toque para abrir o escritório.");
+    assert.equal(n.data.agente, null);
+    assert.equal(n.data.andar, null);
+  }
   // agente: o de sempre, sem o rótulo da tarefa
   {
     const n = await carregar({ aviso: { agente: "a1", nome: "Rex", tipo: "pediu_aprovacao", quando: 1 } }).push();

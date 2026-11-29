@@ -153,6 +153,7 @@ const Personalizar = (() => {
   function esquecerLogo() { logoNovo = null; tirarLogo = false; if (urlLocal) { URL.revokeObjectURL(urlLocal); urlLocal = null; } }
 
   function abrir(cfg) {
+    window.AcessoSessao?.abrirPreferencias();
     if (!cfg) return;
     montarPaleta($("m-paleta"), "paleta", cor => { $("m-cor").value = cor; mudou(); }); montarMiniaturas();
     $("m-salvar").textContent = "Salvar";

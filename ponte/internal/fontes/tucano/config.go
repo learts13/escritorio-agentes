@@ -23,8 +23,19 @@ const ArquivoConfig = "tucano.json"
 
 // Config é o tucano.json.
 type Config struct {
-	URL   string `json:"url"`
-	Chave string `json:"chave"`
+	URL       string         `json:"url"`
+	Chave     string         `json:"chave"`
+	Responder ConfigResposta `json:"responder,omitzero"`
+}
+
+// ConfigResposta é independente do leitor. Configuração inválida desliga só a escrita.
+type ConfigResposta struct {
+	Ligado bool   `json:"ligado"`
+	Chave  string `json:"chave"`
+}
+
+func (c Config) PodeResponder() bool {
+	return c.Responder.Ligado && ChaveValida(c.Chave) && ChaveValida(c.Responder.Chave) && c.Chave != c.Responder.Chave
 }
 
 // NormalizarURL devolve o endereço do /mcp em minúsculas e sem a barra do fim, ou erro. Vale
@@ -73,7 +84,7 @@ func LerConfig(dir string) (Config, bool) {
 	}
 	defer f.Close()
 	info, err := f.Stat()
-	if err != nil {
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 64<<10 {
 		return Config{}, false
 	}
 	if os.PathSeparator == '/' && info.Mode().Perm()&0o077 != 0 { // no Windows a permissão Unix não diz nada
@@ -87,9 +98,19 @@ func LerConfig(dir string) (Config, bool) {
 	if err != nil {
 		return Config{}, false
 	}
-	var c Config
-	if json.Unmarshal(dados, &c) != nil || !ChaveValida(c.Chave) {
+	var bruto struct {
+		URL       string          `json:"url"`
+		Chave     string          `json:"chave"`
+		Responder json.RawMessage `json:"responder"`
+	}
+	if json.Unmarshal(dados, &bruto) != nil || !ChaveValida(bruto.Chave) {
 		return Config{}, false
+	}
+	c := Config{URL: bruto.URL, Chave: bruto.Chave}
+	if os.PathSeparator != '/' || info.Mode().Perm() == 0o600 {
+		if json.Unmarshal(bruto.Responder, &c.Responder) != nil {
+			c.Responder = ConfigResposta{}
+		}
 	}
 	if c.URL, err = NormalizarURL(c.URL); err != nil {
 		return Config{}, false

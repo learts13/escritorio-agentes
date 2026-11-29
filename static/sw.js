@@ -20,6 +20,7 @@ const canalOk = c => (typeof c === "string" && /^(geral|sala:[^\u0000-\u001f]{1,
 async function lerAviso() { // sem sessão (401), servidor fora ou resposta estranha: o aviso genérico
   try {
     const r = await fetch(new URL("api/avisos", self.registration.scope), { credentials: "same-origin", cache: "no-store" });
+    if (r.status === 423) return { titulo: "Aviso do Firmópolis", corpo: GENERICO, agente: null, andar: null, canal: null, reuniao: null };
     const a = r.ok ? (await r.json()).aviso : null;
     if (a && typeof a.nome === "string" && a.nome && a.nome.length <= 80 && Object.hasOwn(TIPOS, a.tipo))
       return { titulo: `${a.nome} ${TIPOS[a.tipo]}`, corpo: GENERICO, agente: typeof a.agente === "string" && a.agente.length <= 100 ? a.agente : null, andar: null, canal: null, reuniao: null };
@@ -51,6 +52,7 @@ self.addEventListener("notificationclick", ev => {
     if (agente) aba.postMessage({ tipo: "agente", agente });
     else if (reuniao && andar) aba.postMessage({ tipo: "reuniao", andar, reuniao });   // o app.js troca de andar e abre a agenda na reunião
     else if (andar) aba.postMessage({ tipo: "aviso", andar, canal });   // aviso pessoal: o app.js troca de andar e abre o canal
+    else aba.postMessage({ tipo: "acesso" });   // sem nome ou destino: a aba ainda precisa conferir a sessão
     return aba.focus();
   }));
 });
