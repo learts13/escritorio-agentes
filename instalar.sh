@@ -4,7 +4,9 @@
 # Instala o Escritório dos agentes na VPS e publica SÓ na rede Tailscale (tailscale serve, HTTPS).
 # Rodar como root, com escritorio.py, acesso.py, andares.py, presenca.py, social.py, planta.py, ajustes.py, jornal.py, linha.py, avisos.py, vapid.py, novidades.py,
 # CHANGELOG.pt-BR.md, static/ e times.json (ou times.exemplo.json) ao lado. Idempotente.
-# Uso: sudo AGENTES_ORG=<id da sua organização no agentes.chat> ./instalar.sh
+# Uso: sudo ./instalar.sh
+#      (opcional: AGENTES_ORG=<id da sua organização no agentes.chat>; vazia, o agentes.chat fica desligado e o
+#       escritório mostra só a ponte local e o Tucano. Dá para definir depois em /etc/escritorio.env e reiniciar)
 #      (opcional: AGENTES_URL=<endereço da sua instalação self-host do agentes.chat, o PUBLIC_URL dela>;
 #       o padrão é a nuvem, https://app.agentes.chat)
 #      (opcional: ESCRITORIO_PORTA=<porta abaixo de 1024>; o padrão é 737)
@@ -27,8 +29,10 @@ FONTE="${ESCRITORIO_FONTE:-https://github.com/HelbertMoura/escritorio-agentes}"
   || { echo "ABORTADO: ESCRITORIO_PORTA precisa ser menor que 1024 (porta privilegiada)" >&2; exit 1; }
 [ "$(sysctl -n net.ipv4.ip_unprivileged_port_start)" -ge 1024 ] \
   || { echo "ABORTADO: net.ipv4.ip_unprivileged_port_start está abaixo de 1024; qualquer usuário pegaria a porta $PORTA" >&2; exit 1; }
-[[ "$ORG" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] \
-  || { echo "ABORTADO: defina AGENTES_ORG com o id da sua organização (o que vem depois de /org/ no endereço do agentes.chat)" >&2; exit 1; }
+# AGENTES_ORG é opcional; definida, precisa ser o id (uuid) da organização, a mesma regra do servidor
+[ -z "$ORG" ] || [[ "$ORG" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] \
+  || { echo "ABORTADO: AGENTES_ORG precisa ser o id da sua organização (o que vem depois de /org/ no endereço do agentes.chat); deixe vazia para usar só a ponte local e o Tucano" >&2; exit 1; }
+[ -n "$ORG" ] || echo "Aviso: sem AGENTES_ORG, o agentes.chat fica desligado; o escritório mostra a ponte local e o Tucano." >&2
 # A mesma regra do servidor (FONTE_OK no escritorio.py): o .env é lido pelo shell (escritorio-codigo, como root),
 # então nada de aspas, espaços, $, ; ou crase
 { [ "${#FONTE}" -le 200 ] && [[ "$FONTE" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~:/%+-]*)?$ ]]; } \

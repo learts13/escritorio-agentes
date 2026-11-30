@@ -60,7 +60,7 @@ Se o seu dia roda no [Maestri](https://www.themaestri.app/pt-br), o Firmópolis 
 - **Responder a perguntas elegíveis:** o campo **Responder** não aparece em toda espera: só quando ela aceita texto livre, nos terminais do Maestri e no OpenCode. Diálogos de opções e aprovações não ganham o campo; responda no terminal.
 - **Remoto é opcional:** decidir pelo celular ou por outra máquina só com `--decidir-remoto`; sem isso, tudo acontece no navegador deste PC.
 
-**Antes de instalar:** o Firmópolis ainda exige a `AGENTES_ORG`, o id da organização do [agentes.chat](https://agentes.chat), na instalação. Não existe modo exclusivamente Maestri, e um modo assim depende de uma avaliação; não está prometido. O Maestri é uma ferramenta de outro time: a Firmópolis é independente, agradece e aponta para o site oficial, sem parceria oficial.
+**Antes de instalar:** a `AGENTES_ORG`, o id da organização do [agentes.chat](https://agentes.chat), é opcional. Sem ela, o agentes.chat fica desligado (aparece como indisponível, sem erro) e o escritório funciona só com a ponte local e o Tucano. O Maestri é uma ferramenta de outro time: a Firmópolis é independente, agradece e aponta para o site oficial, sem parceria oficial.
 
 O passo a passo, com o comando de cada sistema, está em [Ponte local](#ponte-local-os-terminais-deste-computador).
 
@@ -192,13 +192,13 @@ Todas as capturas saem do **modo demonstração** ou de uma prévia com **dados 
 
 **Para o seu time, em 4 passos** (Linux com systemd, Python 3.10+ com `venv` e [Tailscale](https://tailscale.com) com MagicDNS e HTTPS ligados; sem Tailscale, veja [Docker e Coolify](#docker-e-coolify)):
 
-1. **Pegue o id da organização:** é o que vem depois de `/org/` no endereço do agentes.chat.
-2. **Rode o instalador** na pasta do repositório:
+1. **Com o agentes.chat (opcional), pegue o id da organização:** é o que vem depois de `/org/` no endereço do agentes.chat. Sem ele, o escritório mostra só a ponte local e o Tucano.
+2. **Rode o instalador** na pasta do repositório (sem o agentes.chat, tire o `AGENTES_ORG=...`):
    ```bash
    sudo AGENTES_ORG=<id da sua organização> bash instalar.sh
    ```
 3. **Crie a sua conta:** abra `https://<sua-máquina>.<sua-tailnet>.ts.net/` e use o **código de primeiro acesso** que o instalador mostrou no fim (para ver de novo: `sudo escritorio-codigo`). No celular, basta o app da Tailscale ligado.
-4. **Conecte:** clique em **Conectar ao agentes.chat** na faixa acima do mapa e autorize a leitura. Os agentes aparecem na hora. O instalador já configura o endereço de volta (`ESCRITORIO_BASE`).
+4. **Ligue as fontes:** o assistente de instalação abre no passo **De onde vêm os seus agentes?**, com um cartão e um guia curto por fonte: agentes.chat, ponte local e Tucano (MausBot e OpenBot em breve). No guia do agentes.chat, use **Conectar ao agentes.chat** e autorize a leitura; os agentes aparecem na hora. O instalador já configura o endereço de volta (`ESCRITORIO_BASE`).
 
 Pronto. O resto (marca, cidade, times, rádio, andares) se ajusta pela tela **Personalizar**, sem mexer em arquivo. Para ver também os terminais do seu computador, siga a [Ponte local](#ponte-local-os-terminais-deste-computador). Os detalhes do instalador estão abaixo; só precisa deles se algo sair do comum.
 
@@ -206,7 +206,7 @@ Pronto. O resto (marca, cidade, times, rádio, andares) se ajusta pela tela **Pe
 
 No fim, num terminal, o instalador mostra o **código de primeiro acesso**. Para ver de novo, rode `sudo escritorio-codigo`. O código vale uma vez, só enquanto não existe usuário, e não expira. Quando a saída não é um terminal (automação, `| tee`), o código não aparece: rode `sudo escritorio-codigo` depois.
 
-O id da organização é o que vem depois de `/org/` no endereço do agentes.chat. Sem ele o instalador e o servidor não sobem: é ele que filtra os links para a sua organização.
+O id da organização é o que vem depois de `/org/` no endereço do agentes.chat, e é ele que filtra os links para a sua organização. É opcional: sem ele, o instalador avisa e segue, o servidor sobe com o agentes.chat desligado (o `/oauth/conectar` explica que ele não está configurado, nada sai para o agentes.chat e o log diz isso uma vez, na subida) e o escritório mostra a ponte local e o Tucano. Para ligar depois, defina `AGENTES_ORG` em `/etc/escritorio.env` e reinicie o serviço. Definido, ele precisa ser um id válido, ou nem o instalador nem o servidor sobem.
 
 O serviço escuta em `127.0.0.1:737`, uma porta privilegiada, para que nenhum usuário comum da máquina consiga ocupá-la quando o serviço reinicia. Para usar outra, passe `ESCRITORIO_PORTA=<porta abaixo de 1024>`. O instalador para se `net.ipv4.ip_unprivileged_port_start` estiver abaixo de 1024, e o serviço também não sobe nesse caso.
 
@@ -233,11 +233,13 @@ No GCP e na Oracle, o `169.254.169.254` também é o servidor de metadados; por 
 
 A `ESCRITORIO_BASE` é o endereço público do escritório, só a origem, como `https://escritorio.exemplo.com`: sem caminho e sem barra no fim. É para ela que o agentes.chat devolve depois da autorização, e com ela o servidor confere a origem de cada envio. Fora desse formato, o serviço não sobe e diz o porquê.
 
-Enquanto o escritório não está conectado, a faixa acima do mapa mostra o botão **Conectar ao agentes.chat**, que abre o `/oauth/conectar` na mesma aba. Na volta da autorização, a primeira leitura sai na hora. **Copiar o link** copia `<ESCRITORIO_BASE>/oauth/conectar`, para abrir em outra aba ou em outro navegador. Sem área de transferência (fora do https), a faixa mostra o endereço já selecionado.
+O agentes.chat é uma das fontes de agentes, ao lado da ponte local e do Tucano, e nenhuma é obrigatória. A faixa acima do mapa só aparece quando **nenhuma** fonte está ligada: diz "Nenhuma fonte de agentes conectada ainda." e traz **Conectar uma fonte**, que abre o passo das fontes do assistente (ele também abre sozinho, uma vez por sessão, nessa situação). Com a ponte ligada, não há faixa, e o estado do agentes.chat fica no passo das fontes e em **Personalizar > Fontes de agentes**.
 
-Se o agentes.chat recusar a leitura (HTTP 401, 402 ou 403), a faixa diz isso, com o código, e o botão vira **Reconectar**. Confira se a conta conectada é da organização e se o plano permite apps externos. Enquanto ele recusa, o escritório tenta de novo com espera crescente, de 30 s até 5 min.
+No guia do agentes.chat, **Conectar ao agentes.chat** abre o `/oauth/conectar` na mesma aba, e a volta da autorização retoma o assistente no passo das fontes, com a primeira leitura na hora. **Copiar o link** copia `<ESCRITORIO_BASE>/oauth/conectar`, para abrir em outra aba ou em outro navegador. Sem área de transferência (fora do https), o guia mostra o endereço já selecionado.
 
-Se o escritório for aberto por um endereço diferente da `ESCRITORIO_BASE`, a faixa avisa antes de tudo, porque o agentes.chat devolve sempre para a `ESCRITORIO_BASE`: ajuste a variável no servidor. A tela de entrar também mostra o endereço certo.
+Se o agentes.chat recusar a leitura (HTTP 401, 402 ou 403), o guia diz isso, com o código, e o botão vira **Reconectar**; em **Personalizar > Fontes de agentes** fica o mesmo **Reconectar**, discreto. Confira se a conta conectada é da organização e se o plano permite apps externos. Enquanto ele recusa, o escritório tenta de novo com espera crescente, de 30 s até 5 min.
+
+Se o escritório for aberto por um endereço diferente da `ESCRITORIO_BASE`, o guia do agentes.chat (e a faixa, quando nenhuma fonte está ligada) avisa antes de tudo, porque o agentes.chat devolve sempre para a `ESCRITORIO_BASE`: ajuste a variável no servidor. A tela de entrar também mostra o endereço certo.
 
 Quando o Conectar falha, uma página curta diz o motivo, com textos do próprio escritório: o servidor não alcança o agentes.chat, o endereço de retorno foi recusado, a autorização foi recusada ou venceu (ela vale 10 minutos). O texto que vem do agentes.chat nunca é mostrado.
 
@@ -321,6 +323,21 @@ A imagem Docker e `instalar.sh` instalam `webauthn==3.0.1` e as dependências fi
 
 - [ ] Em HTTPS de homologação, cadastrar uma credencial no Chrome desktop, no Chrome Android e na TWA do Galaxy Z Flip 6. Em cada um, confirmar que o objeto de atestação do cadastro usa `fmt: "none"` e que o servidor aceita o cadastro. Travar a sessão e testar o desbloqueio com o dispositivo. No Z Flip 6, cancelar o prompt e testar também a senha.
 
+### Conta de demonstração
+
+Para a revisão de uma loja de apps, ou para mostrar o Firmópolis sem expor o seu escritório, crie uma conta de demonstração. Ela entra com usuário e senha, como qualquer conta, mas vê só os dados fictícios da prévia: os agentes, as conversas, os terminalzinhos e os tucaninhos de `ferramentas/previa.exemplo.json`, com a faixa **Modo demonstração · dados fictícios**. Nada do escritório de verdade chega a ela. Agentes, conversas, anexos, ponte, Tucano, presença, aviso no celular, configurações e administração respondem 403. Mandar mensagem, aprovar ou salvar no Personalizar não grava nada e mostra "Modo demonstração". A conta não aparece para os outros, não recebe papel nem andar e não convida nem exclui contas.
+
+Crie e remova com o serviço parado, porque o serviço só lê as contas ao subir. A senha é pedida duas vezes no terminal e nunca vai para a linha de comando:
+
+```sh
+docker compose stop escritorio
+docker compose run --rm escritorio python3 -I -B escritorio.py demo criar revisao
+docker compose start escritorio
+# para remover: docker compose run --rm escritorio python3 -I -B escritorio.py demo remover revisao
+```
+
+Fora do Docker, rode `python3 -I -B escritorio.py demo criar revisao` com o serviço parado. Sem terminal, a senha vem da primeira linha da entrada.
+
 ## Docker e Coolify
 
 O repositório traz um `Dockerfile` e um `docker-compose.yml`. Não há imagem publicada: o Coolify (ou você) constrói a imagem direto do Git. O build usa `pip` para instalar as dependências WebAuthn com hashes fixados. O serviço roda com um usuário próprio, sem shell. O `.dockerignore` é uma lista de permissão: mesmo construída de uma pasta que tem `dados/` ou `times.json`, a imagem não leva nada disso.
@@ -328,11 +345,11 @@ O repositório traz um `Dockerfile` e um `docker-compose.yml`. Não há imagem p
 **No Coolify:**
 1. Crie um recurso a partir do repositório, com o build pack **Docker Compose** e o arquivo `docker-compose.yml`.
 2. No domínio do serviço `escritorio`, ponha `https://escritorio.exemplo.com:7371`. O `:7371` só diz ao proxy do Coolify em que porta o container escuta; quem visita continua no `https://` normal.
-3. Nas variáveis, defina `ESCRITORIO_BASE=https://escritorio.exemplo.com` (o mesmo domínio, **sem** a porta e sem barra no fim) e `AGENTES_ORG=<id da sua organização>`. O Coolify não deixa publicar sem as duas.
+3. Nas variáveis, defina `ESCRITORIO_BASE=https://escritorio.exemplo.com` (o mesmo domínio, **sem** a porta e sem barra no fim) e, se for usar o agentes.chat, `AGENTES_ORG=<id da sua organização>`. O Coolify não deixa publicar sem a `ESCRITORIO_BASE`; a `AGENTES_ORG` é opcional.
 4. Publique. Depois, no **Terminal** do serviço, rode `python3 -I -B escritorio.py codigo` para ver o código de primeiro acesso. Ele não vai para o log.
 5. Abra o endereço, crie o usuário logo depois do deploy (veja [Endereço público](#endereço-público)) e conecte.
 
-**Fora do Coolify**, atrás do seu próprio proxy HTTPS, na mesma rede do Docker: `ESCRITORIO_BASE=https://... AGENTES_ORG=... docker compose up -d`. O primeiro acesso sai com `docker exec -it <container> python3 -I -B escritorio.py codigo`. O compose não publica porta nenhuma: publicada, a porta serve HTTP sem TLS, com a senha em texto puro. Para testar só na sua máquina, descomente o `127.0.0.1:7381:7371` e use `ESCRITORIO_BASE=http://127.0.0.1:7381`.
+**Fora do Coolify**, atrás do seu próprio proxy HTTPS, na mesma rede do Docker: `ESCRITORIO_BASE=https://... AGENTES_ORG=... docker compose up -d` (a `AGENTES_ORG` é opcional). O primeiro acesso sai com `docker exec -it <container> python3 -I -B escritorio.py codigo`. O compose não publica porta nenhuma: publicada, a porta serve HTTP sem TLS, com a senha em texto puro. Para testar só na sua máquina, descomente o `127.0.0.1:7381:7371` e use `ESCRITORIO_BASE=http://127.0.0.1:7381`.
 
 - **O volume `/dados`** guarda o token do agentes.chat, os usuários, as sessões, a marca e a planta. Faça backup cifrado e nunca o deixe público. Com o `docker-compose.yml` do repositório, o container roda com o sistema de arquivos só de leitura, sem capacidades e com 256 MB de memória.
 - **`conversas`** (ler ou responder) ainda sai do `times.json`: crie o `/dados/times.json` no volume, por exemplo com `docker exec -i <container> sh -c 'cat > /dados/times.json' < times.json`. Ele vale sem reiniciar. O nome, a cor, o logo, o expediente, a cidade do clima, as datas comemorativas, os times e a aparência já vão pela tela **Personalizar**.

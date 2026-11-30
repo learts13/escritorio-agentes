@@ -69,38 +69,12 @@ if "--visitantes" in ARGS:   # --visitantes N, como o --conexao
 if VISITANTES not in [str(n) for n in range(9)]:
     sys.exit("--visitantes: use um número de 0 a 8")
 VISITANTES = int(VISITANTES)
-VAZIO = {"agentes": [], "trabalhos": [], "tarefas": [], "eventos": [], "resolvidos": [], "atualizado": None}
-
-class Token:
-    def token(self):
-        return "previa"
 
 
-class Falso:
+class Falso(e.LeitorFicticio):
+    """O leitor fictício do servidor (o mesmo da conta de demonstração), com o --conexao e o --resolvidos da prévia."""
     def __init__(self, arquivo):
-        self.arquivo, self.marca = arquivo, None
-        self.estado = {"agentes": [], "trabalhos": [], "tarefas": [], "eventos": [], "resolvidos": []}
-        self.diario, self.trava, self.jornal = e.Diario(), threading.Lock(), None
-        self.memoria, self.conversas, self.cred = e.ConversasDoDia(), {"por_id": {}, "mudou": {}}, Token()
-
-    def _ler(self, bruto, tarefas, agora=None):
-        """Uma "leitura": o Diario, o jornal e a memória da página Conversas, como no Leitor.ciclo()."""
-        estado = self.diario.aplicar(e.resumir(bruto["agents"], tarefas), agora=agora)
-        if self.jornal:
-            self.jornal.ler(self.diario.novos, estado, time.time() if agora is None else agora)
-        if getattr(self, "avisos", None):
-            self.avisos.transicoes(self.diario.novos, estado, time.time() if agora is None else agora)
-        self.conversas = self.memoria.atualizar(e.normalizar(bruto["agents"], tarefas)[1],
-                                                {t["run_id"]: t.get("desde") for t in estado["tarefas"]}, True,
-                                                time.time() if agora is None else agora)
-        return estado
-
-    def pausado(self, agora=None):
-        return CONEXAO == "pausa"   # as rotas que chamam o MCP (a ficha da conversa) também veem a pausa
-
-    def conversas_do_dia(self):
-        self.foto()   # o arquivo pode ter mudado
-        return self.conversas
+        super().__init__(arquivo, CONEXAO)
 
     def semear_resolvidos(self):
         """--resolvidos: o Diario de verdade passa por 4 leituras no passado (sem lista inventada). Até 3 tarefas em
@@ -128,25 +102,6 @@ class Falso:
         for minutos, tarefas in leituras:
             self._ler(bruto, tarefas, agora - minutos * 60)
 
-    def foto(self):
-        with self.trava:
-            erro = None
-            try:
-                marca = os.stat(self.arquivo).st_mtime_ns
-                if marca != self.marca:  # arquivo mudou: é uma "leitura" nova
-                    with open(self.arquivo, encoding="utf-8") as f:
-                        bruto = json.load(f)
-                    self.estado = self._ler(bruto, bruto["tasks"])
-                    self.marca = marca
-            except (OSError, ValueError, KeyError, TypeError) as x:  # salvo pela metade, renomeado ou sem as listas
-                erro = f"prévia: não consegui ler {os.path.basename(self.arquivo)} ({type(x).__name__}); mostrando a leitura anterior"
-            agora = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            if CONEXAO == "carregando":
-                return {**VAZIO, "erro": "Carregando…", "conexao": CONEXAO}
-            if CONEXAO == "sem_conexao":
-                return {**VAZIO, "erro": e.SEM_CONEXAO, "conexao": CONEXAO}
-            textos = {"recusada": e.texto_recusa(403), "pausa": e.PAUSA_429, "falha": e.FALHA_LEITURA}
-            return {**self.estado, "atualizado": agora, "erro": textos.get(CONEXAO, erro), "conexao": CONEXAO}
 
 def semear_jornal(jornal, arquivo):
     """--jornal: números sorteados para a semana atual (até hoje) e a anterior, com os agentes do arquivo."""
@@ -188,24 +143,9 @@ class VisitantesDaPrevia(e.Visitantes):
         return super().ver(token, agora, marcar)
 
 
-class ConversasFicticias(e.Conversas):
-    """O Conversas do servidor (cache, tetos, corte do fim), com a conversa vinda daqui em vez do agentes.chat."""
-    FALAS = ((40, "person", "Bom dia! Consegue revisar o rascunho de hoje e me dizer o que falta?", 0),
-             (38, "agent", "Bom dia! Revisei: faltam a conclusão e duas fontes. Quer que eu complete?", 0),
-             (12, "person", "Pode completar, por favor. Mandei a planilha de apoio.", 1),
-             (11, "agent", "Feito. Deixei as fontes no fim e marquei o que mudou.", 0),
-             (1, "person", "Obrigado! Depois vejo com calma.", 0))   # minutos atrás; texto fictício
-
-    def _buscar(self, destino, token, agora):   # a mesma assinatura do servidor: thread ou canal, conta nos tetos
-        self.chamadas.append(agora)
-        return {"messages": [{"author": {"kind": quem, "name": "Agente da prévia" if quem == "agent" else "Pessoa fictícia"},
-                              "sent_at": e._iso(agora - minutos * 60), "untrusted_text": texto,
-                              "attachments": [{"name": "anexo"}] * anexos} for minutos, quem, texto, anexos in self.FALAS]}
-
-
 srv = e.Servidor(("127.0.0.1", PORTA), e.Pagina)
 srv.leitor, srv.cred = Falso([a for a in ARGS if not a.startswith("--")][0]), None
-srv.conversas = ConversasFicticias(srv.leitor)
+srv.conversas = e.ConversasFicticias(srv.leitor)
 # clima vivo, como no servidor: a cidade salva pela tela vai para o clima.json da pasta temporária (sobe mais abaixo)
 srv.clima = e.Clima(lambda: e.clima_vigente()[0])
 # o tempo das cidades do mapa do mundo: um exemplo fixo, sem Open-Meteo, com cada tipo em alguma cidade (a noite vem do

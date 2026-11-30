@@ -14,5 +14,19 @@
     {"agent": {"id": "exemplo-faro"}, "status": "running", "label": "Montando a lista de contatos da semana", "started_at": "2026-01-15T13:10:00Z", "url": ""},
     {"agent": {"id": "exemplo-duda"}, "status": "waiting_approval", "label": "Aprovar a nova paleta do site", "started_at": "2026-01-15T12:55:00Z", "url": ""},
     {"agent": {"id": "exemplo-gaia"}, "status": "waiting_input", "label": "Qual horário oferecer ao cliente?", "started_at": "2026-01-15T13:05:00Z", "url": ""}
-  ]
+  ],
+  "ponte": {
+    "workspaces": [
+      {"id": "ws-estudio", "nome": "Estúdio", "bands": [{"id": "band-produto", "nome": "Produto"}]},
+      {"id": "ws-ninho", "nome": "Ninho", "bands": [{"id": "band-atendimento", "nome": "Atendimento"}, {"id": "band-vendas", "nome": "Vendas"}]}
+    ],
+    "moradores": [
+      {"id": "exemplo-maestro", "nome": "Maestro", "provedor": "claude_code", "estado": "ocupado", "projeto": "Site novo", "atividade": {"ferramenta": "Edit"}, "gerente": true, "workspace_id": "ws-estudio", "band_id": "band-produto", "desde_min": 18},
+      {"id": "exemplo-executor", "nome": "Executor", "provedor": "codex", "estado": "ocupado", "projeto": "Site novo", "atividade": {"ferramenta": "Bash"}, "workspace_id": "ws-estudio", "band_id": "band-produto", "desde_min": 12},
+      {"id": "exemplo-revisora", "nome": "Revisora", "provedor": "open_code", "estado": "ocioso", "projeto": "Site novo", "workspace_id": "ws-estudio", "band_id": "band-produto", "desde_min": 30},
+      {"id": "exemplo-ana", "nome": "Ana", "provedor": "tucano", "estado": "esperando_permissao", "projeto": "Atendimento", "gerente": true, "workspace_id": "ws-ninho", "band_id": "band-atendimento", "desde_min": 4},
+      {"id": "exemplo-caio", "nome": "Caio", "provedor": "tucano", "estado": "ocupado", "projeto": "Vendas", "atividade": {"ferramenta": "Responder"}, "workspace_id": "ws-ninho", "band_id": "band-vendas", "desde_min": 9},
+      {"id": "exemplo-bia", "nome": "Bia", "provedor": "tucano", "estado": "ocioso", "projeto": "Vendas", "workspace_id": "ws-ninho", "band_id": "band-vendas", "desde_min": 20}
+    ]
+  }
 }

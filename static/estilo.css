@@ -370,10 +370,8 @@ html.apresentacao #resumo-sala { display: none !important; }
 .faixa-erro.aviso-ambar button, .faixa-erro.aviso-ambar .botao { background: var(--ambar); color: var(--ambar-sobre); box-shadow: none; }
 .faixa-erro.aviso-ambar button.secundario { background: transparent; color: var(--ambar-texto); border: 1px solid color-mix(in srgb, var(--ambar) 60%, transparent); font-weight: 700; }
 .faixa-erro.aviso-ambar button.secundario:hover { background: color-mix(in srgb, var(--ambar) 14%, transparent); }
-.faixa-erro button:focus-visible, .faixa-erro .botao:focus-visible, .faixa-link input:focus-visible { outline: 2px solid var(--ambar-texto); outline-offset: 2px; }
+.faixa-erro button:focus-visible, .faixa-erro .botao:focus-visible { outline: 2px solid var(--ambar-texto); outline-offset: 2px; }
 @media (pointer: coarse) { .faixa-erro button, .faixa-erro .botao { min-height: 44px; } }
-.faixa-link { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 4px; font-weight: 600; }
-.faixa-link input { flex: 1 1 240px; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 0; border: 1px solid color-mix(in srgb, var(--ambar) 60%, transparent); background: rgba(15, 15, 14, .6); color: var(--texto); font: 14px ui-monospace, Consolas, monospace; }
 @media (max-width: 520px) { .faixa-acoes { flex: 1 1 100%; } .faixa-acoes > * { flex: 1 1 auto; justify-content: center; } }
 /* fora do expediente: neutra e fina, acima do mapa (nunca por cima dele); o âmbar fica só para "esperando você" */
 .faixa-fora { margin: 0; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 8px 4px 14px; background: var(--cartao2); border-bottom: 1px solid var(--borda);
@@ -1330,6 +1328,59 @@ body:has(.sim-aviso:not(.sim-no-mapa)) main { padding-bottom: calc(96px + env(sa
 .assistente .clima-lista li { padding: 6px 0; }
 .assistente .acoes .botao { min-height: 44px; display: inline-flex; align-items: center; }
 .assistente .aviso-form:empty, .assistente #as-q-status:empty { display: none; }
+/* passo das fontes: um cartão por fonte (sprite da família, nome, o que traz e o estado por extenso) e o guia de cada uma */
+.assistente { width: min(560px, calc(100vw - 24px)); }
+.as-fontes { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.as-fonte { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 12px;
+  background: var(--cartao2); box-shadow: inset 0 0 0 2px var(--borda); }
+.as-fonte.ativa { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--verde) 55%, var(--borda)); }
+.as-fonte-sprite { width: 44px; height: 44px; image-rendering: pixelated; }
+.as-fonte-txt { min-width: 0; }
+.as-fonte h3 { margin: 0; color: var(--creme); font: 400 15px/1.3 var(--fonte-pixel); }
+.as-fonte-txt p { margin: 2px 0 0; font-size: 14px; color: var(--texto2); }
+.as-fonte .as-fonte-estado { font-weight: 650; color: var(--suave); }
+.as-fonte .as-fonte-estado.ok, .as-status.ok { color: var(--verde-texto); }
+.as-fonte .as-fonte-estado.ruim, .as-status.ruim { color: var(--erro-texto); }
+.as-fonte .botao { min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.as-breve { background: transparent; box-shadow: inset 0 0 0 2px var(--linha); }
+.as-breve .as-fonte-sprite { filter: grayscale(1); opacity: .55; }
+.as-breve h3, .as-breve .as-fonte-txt p { color: var(--suave); }
+.as-selo-breve { padding: 4px 8px; font: 400 11px var(--fonte-pixel); color: var(--suave); background: var(--campo); text-transform: uppercase; white-space: nowrap; }
+.as-guia { display: flex; flex-direction: column; gap: 8px; }
+.as-guia-titulo { margin: 0; color: var(--creme); font: 400 17px/1.3 var(--fonte-pixel); }
+.as-guia-titulo:focus { outline: none; }
+.as-guia-titulo:focus-visible { outline: 2px solid var(--destaque); outline-offset: 4px; }
+.as-guia p, .as-guia li { font-size: 14px; }
+.as-guia code { overflow-wrap: anywhere; }
+.as-guia .ajuda { margin: 0; }
+.as-guia-passos { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+.as-guia-passos li::marker { color: var(--suave); font-weight: 700; }
+.as-guia-passos .ajuda { margin-top: 4px; }
+.as-guia-passos label { display: block; margin-bottom: 6px; font-weight: 600; }
+.as-cmd { display: flex; align-items: stretch; gap: 6px; margin-top: 6px; }
+.as-cmd code { flex: 1 1 auto; min-width: 0; padding: 8px 10px; background: var(--campo); color: var(--texto); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.as-cmd .botao { flex: none; min-height: 40px; }
+.as-guia .st-linha .as-campo { flex: 1 1 200px; }
+.as-programas summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 650; list-style: none; }
+.as-programas summary::-webkit-details-marker { display: none; }
+.as-programas summary::before { content: "▸"; color: var(--suave); }
+.as-programas[open] summary::before { content: "▾"; }
+.as-programas summary:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.as-programas ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.as-link { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; }
+.as-status:empty { display: none; }
+/* sem o agentes.chat configurado (app.js): nenhum atalho para ele */
+body[data-sem-agenteschat] [data-externo], body[data-sem-agenteschat] #t-externos, body[data-sem-agenteschat] .atalhos-externos,
+body[data-sem-agenteschat] #conv-reconectar { display: none !important; }
+.pf-lista { list-style: none; margin: 4px 0 8px; padding: 0; }
+.pf-lista li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--linha); font-size: 14px; }
+.pf-lista li:last-child { border-bottom: 0; }
+.pf-estado { font-weight: 650; color: var(--suave); }
+.pf-estado.ok { color: var(--verde-texto); } .pf-estado.ruim { color: var(--erro-texto); }
+@media (max-width: 480px) {
+  .as-fonte { grid-template-columns: 44px minmax(0, 1fr); }
+  .as-fonte > .botao, .as-fonte > .as-selo-breve { grid-column: 2; justify-self: start; }
+}
 .cabeca-pers { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cabeca-pers .botao { min-height: 44px; flex: none; }
 /* senha do modo resposta (app.js): o mesmo diálogo das boas-vindas */
@@ -1384,7 +1435,7 @@ body[data-papel="membro"] .so-admin, body:not([data-predio]) .so-predio { displa
 body:not([data-papel="membro"]) .so-membro { display: none !important; }
 /* Saguão (app.js: aplicarPapel põe data-saguao): sem agentes nem conexão, nada leva ao OAuth, às conversas, às aprovações
    nem ao jornal, e some o que é dos agentes (estados, painéis, a lista da lateral, o que acontece e os links do agentes.chat) */
-body[data-saguao] [data-conectar], body[data-saguao] #copiar-link, body[data-saguao] #faixa-link, body[data-saguao] a[data-rota="conversas"], body[data-saguao] a[data-rota="jornal"], body[data-saguao] #modo-resposta,
+body[data-saguao] [data-conectar], body[data-saguao] #faixa-fontes, body[data-saguao] #a-fontes, body[data-saguao] a[data-rota="conversas"], body[data-saguao] a[data-rota="jornal"], body[data-saguao] #modo-resposta,
 body[data-saguao] a[data-rota="aprovacoes"], body[data-saguao] #estados, body[data-saguao] .widgets, body[data-saguao] #lat-agentes,
 body[data-saguao] .lat-externos, body[data-saguao] section.agora, body[data-saguao] .faixa-fora-mais, body[data-saguao] .dica-mapa,
 body[data-saguao] #recepc, body[data-saguao] #recepc-painel, body[data-saguao] #recepc-toggle, body[data-saguao] #filtros-abrir { display: none !important; }

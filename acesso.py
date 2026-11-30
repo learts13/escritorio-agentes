@@ -293,6 +293,30 @@ class Acesso:
         }}
         self._gravar_usuarios(novos)
 
+    # --- conta de demonstração (a revisão da loja): sem papel em andar nenhum, só pela linha de comando
+    def criar_demo(self, usuario, senha):
+        """Cria (ou troca a senha de) a conta de demonstração: "demo": true e nenhum andar. O escritório serve a ela só
+        os dados fictícios da prévia (escritorio.py, AndarDemo); aqui ela nunca tem papel (_papel_de). Não sobrescreve
+        conta normal com o mesmo nome."""
+        nome_u = _normalizar_usuario(usuario)
+        if not USUARIO_OK.fullmatch(nome_u):
+            raise ValueError("usuário: 3 a 32 caracteres, letras minúsculas, números, ponto, hífen ou sublinhado")
+        _validar_senha(senha)
+        with self.trava:
+            if nome_u in self.usuarios and not self.eh_demo(nome_u):
+                raise ContaExiste("esse usuário já existe e não é de demonstração; escolha outro")
+            self._derrubar_sessoes_de(nome_u)
+            sal = secrets.token_bytes(16)
+            self._gravar_usuarios({**self.usuarios, nome_u: {
+                "sal": sal.hex(), "hash": _hash(senha, sal).hex(), "n": N, "r": R, "p": P,
+                "criado": int(time.time()), "nome": "Demonstração", "demo": True, "andares": {}}})
+        return nome_u
+
+    def eh_demo(self, usuario):
+        """A conta é de demonstração (lida a cada pedido: remover a conta derruba a sessão na hora)."""
+        u = self.usuarios.get(_normalizar_usuario(usuario)) if isinstance(usuario, str) else None
+        return isinstance(u, dict) and u.get("demo") is True
+
     # --- contas, papéis e perfil
     def papel(self, usuario, andar=ANDAR_PRINCIPAL):
         """Papel do usuário no andar ("admin", "membro" ou None). Falha fechada para papel desconhecido."""
@@ -312,7 +336,8 @@ class Acesso:
         primeiro (quem administra o principal vê todos, sem precisar estar na lista)."""
         itens = sorted(self.usuarios.items(), key=lambda par: (par[1].get("criado", 0), par[0]))
         return [{"usuario": nome_u, "nome": u.get("nome") or nome_u, "papel": _papel_de(u, ANDAR_PRINCIPAL),
-                 "andares": _andares_de(u), "criado": u.get("criado", 0)} for nome_u, u in itens]
+                 "andares": _andares_de(u), "criado": u.get("criado", 0), **({"demo": True} if u.get("demo") is True else {})}
+                for nome_u, u in itens]
 
     def contas_do_andar(self, andar):
         """As contas com papel no andar, para o admin da empresa: só o papel nesse andar, nada dos outros andares."""
@@ -335,6 +360,8 @@ class Acesso:
             u = self.usuarios.get(nome_u)
             if not u or (andar != ANDAR_PRINCIPAL and not _papel_de(u, andar)):
                 raise KeyError(usuario)
+            if u.get("demo") is True:
+                raise ValueError("a conta de demonstração não recebe papel")
             if papel != "admin":
                 self._exige_nao_ultimo_admin(nome_u, andar)
             andares = dict(u["andares"]) if isinstance(u.get("andares"), dict) else {}
@@ -370,6 +397,8 @@ class Acesso:
             u = self.usuarios.get(nome_u)
             if not u:
                 raise KeyError(usuario)
+            if u.get("demo") is True:
+                raise ValueError("a conta de demonstração não recebe andar")
             no_principal = _papel_de(u, ANDAR_PRINCIPAL) or ("membro" if principal else None)
             if not principal and not extras and no_principal != "admin":
                 raise ValueError("escolha pelo menos um andar")
@@ -840,6 +869,8 @@ def _andares_validos(andares):
 
 
 def _andares_de(u):
+    if u.get("demo") is True:
+        return []
     andares = u.get("andares") if isinstance(u.get("andares"), dict) else {ANDAR_PRINCIPAL: "admin"} if "andares" not in u else {}
     vistos = [a for a, p in andares.items() if p in PAPEIS]
     return sorted(vistos, key=lambda a: (a != ANDAR_PRINCIPAL, a))
@@ -854,7 +885,7 @@ def _iso(t):
 
 
 def _papel_de(u, andar=ANDAR_PRINCIPAL):
-    if not u:
+    if not u or u.get("demo") is True:   # a conta de demonstração nunca tem papel num andar de verdade
         return None
     if "andares" not in u:
         return "admin" if andar == ANDAR_PRINCIPAL else None

@@ -103,14 +103,18 @@ function aplicarMarca() {
   if (config.logo) $("logo").src = $("logo-topo").src = config.logo;
   document.title = `${config.empresa} · Firmópolis`;
   if (config.cor) aplicarCor(config.cor);
-  for (const a of document.querySelectorAll("[data-externo]")) a.href = `${config.app_url}/${a.dataset.externo}`;
+  // sem o agentes.chat configurado (AGENTES_ORG vazio no servidor), os atalhos para ele somem em vez de levar a lugar nenhum
+  document.body.toggleAttribute("data-sem-agenteschat", config.agentes_chat === false || !config.app_url);
+  for (const a of document.querySelectorAll("[data-externo]")) if (config.app_url) a.href = `${config.app_url}/${a.dataset.externo}`;
   // código-fonte (AGPL §13): o servidor já validou o https; a demonstração não lê o servidor e fica sem o link
   const fonte = typeof config.fonte === "string" && /^https:\/\/[^\s"'<>]+$/.test(config.fonte) ? config.fonte : "";
   if (fonte) $("fonte").href = fonte;
   $("fonte-par").hidden = !fonte;
-  if (config.previa && !document.querySelector(".faixa-previa")) { // só a prévia local manda previa: true (o servidor real nunca)
+  // só a prévia local manda previa: true; demo: true, só a conta de demonstração (a revisão da loja). O servidor real, nunca
+  if ((config.previa || config.demo) && !document.querySelector(".faixa-previa")) {
     const f = document.createElement("div"); f.className = "faixa-demo faixa-previa"; f.setAttribute("role", "status");
-    f.append(Object.assign(document.createElement("strong"), { textContent: "Prévia de desenvolvimento" }), " · dados fixos, não é o agentes.chat ao vivo");
+    if (config.demo) f.append(Object.assign(document.createElement("strong"), { textContent: "Modo demonstração" }), " · dados fictícios");
+    else f.append(Object.assign(document.createElement("strong"), { textContent: "Prévia de desenvolvimento" }), " · dados fixos, não é o agentes.chat ao vivo");
     document.body.prepend(f);
   }
 }
@@ -1332,8 +1336,8 @@ function salaDoAgente(handle) { const s = predio && predio.salas.find(q => (q.ha
 // vem (carregando) ou quando ela falhou, o texto diz o que está acontecendo — um escritório vazio é outra coisa.
 const TEXTO_LEITURA = {
   carregando: { titulo: "Conectando ao escritório…", vazio: "Conectando ao escritório…" },
-  sem_conexao: { titulo: "O escritório ainda não está conectado ao agentes.chat.", vazio: "Sem leitura do agentes.chat enquanto a conexão não volta." },
-  recusada: { titulo: "O agentes.chat recusou a leitura.", vazio: "Sem leitura do agentes.chat enquanto a conexão não volta." },
+  sem_conexao: { titulo: "Nenhum agente no mapa ainda.", vazio: "Os agentes aparecem aqui quando uma fonte estiver conectada." },
+  recusada: { titulo: "O agentes.chat recusou a leitura.", vazio: "Os agentes aparecem aqui quando uma fonte estiver conectada." },
   conferindo: { titulo: "Conferindo o workspace do agentes.chat…", vazio: "Os agentes aparecem quando a conferência do workspace terminar." },
   outra_org: { titulo: "Este andar está ligado a outro workspace do agentes.chat.", vazio: "Reconecte a conta deste andar para ver os agentes." },
   pausa: { titulo: "O agentes.chat pediu uma pausa. Tentando de novo em instantes.", vazio: "Sem leitura nova do agentes.chat enquanto a pausa durar." },
@@ -1344,6 +1348,7 @@ function estadoDaLeitura() {
   if (!estado) return "carregando";
   const c = typeof estado.conexao === "string" ? estado.conexao : "";
   if (c === "carregando") return "carregando";
+  if ((c === "sem_conexao" || c === "recusada") && ponteAtiva()) return "pronto";   // a ponte é a fonte: o escritório está de pé
   if (c === "sem_conexao" || c === "recusada" || c === "conferindo" || c === "outra_org") return c;
   if ((c === "pausa" || c === "falha") && !estado.atualizado) return c;   // sem leitura anterior, não há "nenhum agente"
   return "pronto";   // "pausa" e "falha" com a última leitura: o escritório continua de pé
@@ -1465,7 +1470,8 @@ function desenharPainel() {
     item.append(foto, txt);
     return item;
   }));
-  if (!bs.length) $("lista").append(elem("p", "vazio" + carregando, txt ? txt.vazio : "Nenhum agente nesta organização ainda."));
+  if (!bs.length) $("lista").append(elem("p", "vazio" + carregando, txt ? txt.vazio
+    : ponteAtiva() ? "Sem agentes do agentes.chat. Os terminalzinhos e os tucaninhos estão no mapa e nos painéis." : "Nenhum agente nesta organização ainda."));
   $("contagem").textContent = filtro === "todos" ? `${bs.length}` : `${visiveis} de ${bs.length}`;
   const nSalas = predio.salas.length + predio.baixo.length;
   const salasTxt = `${nSalas} ${nSalas === 1 ? "sala" : "salas"}`;   // o saguão não tem agentes: só as salas
@@ -3062,19 +3068,22 @@ function desenharEventos() {
 $("agora-tudo").addEventListener("click", () => { eventosTodos = !eventosTodos; $("eventos").dataset.chave = ""; desenharEventos(); });
 
 // ---------- conexão: ao vivo, aviso do agentes.chat e sem conexão --------------------
-// estado.conexao (escritorio.py): o que o pé da lateral diz, o texto da faixa e o que ela oferece.
+// estado.conexao (escritorio.py): o que o pé da lateral diz, o texto da faixa e o que ela oferece. O agentes.chat é uma
+// fonte entre outras (a ponte local, o Tucano pela ponte): sem conexão com ele, a faixa só aparece quando NENHUMA fonte
+// está ativa, com texto neutro e o botão que abre o passo das fontes do assistente. Com outra fonte ativa, o estado do
+// agentes.chat fica só no passo das fontes e em Personalizar, sem faixa.
 // "recusada" e "pausa" mostram o texto do servidor (nosso, em pt-BR; o do agentes.chat fica só no log)
 const CONEXAO = {
   carregando:  { rotulo: "Conectando…" },
   conectado:   { rotulo: "Conectado" },
-  sem_conexao: { rotulo: "Não conectado", texto: "O escritório ainda não está conectado ao agentes.chat.", conectar: "Conectar ao agentes.chat" },
-  recusada:    { rotulo: "Conexão recusada", texto: "O agentes.chat recusou a leitura: confira se a conta conectada é da organização e se o plano permite apps externos.", doServidor: true, conectar: "Reconectar" },
+  sem_conexao: { rotulo: "Sem fonte", texto: "Nenhuma fonte de agentes conectada ainda.", fontes: true, semFonte: true },
+  recusada:    { rotulo: "Sem fonte", texto: "Nenhuma fonte de agentes conectada: o agentes.chat recusou a leitura.", fontes: true, semFonte: true },
   pausa:       { rotulo: "Em pausa", texto: "O agentes.chat pediu uma pausa. Mostrando a última leitura.", doServidor: true, tentar: true },
   falha:       { rotulo: "agentes.chat sem resposta", texto: "O agentes.chat não respondeu agora. Mostrando a última leitura.", tentar: true },
   conferindo:  { rotulo: "Conferindo o workspace", texto: "Conectado. Conferindo se a conta é do workspace deste andar; os agentes aparecem depois disso." },
 };
 const capitular = t => t.charAt(0).toUpperCase() + t.slice(1).replace(/\.?$/, ".");
-// o link que o "Copiar o link" leva: o endereço configurado (ESCRITORIO_BASE), para onde o agentes.chat devolve
+// o link do OAuth (o "Copiar o link" do guia do agentes.chat): o endereço configurado (ESCRITORIO_BASE), para onde o agentes.chat devolve
 const linkConectar = () => Andar.com((typeof config?.base === "string" && config.base ? config.base : location.origin) + "/oauth/conectar");
 // aberto por um endereço diferente da BASE: o retorno do OAuth cai na BASE, não aqui
 function enderecoTrocado() {
@@ -3082,6 +3091,9 @@ function enderecoTrocado() {
   let origem; try { origem = new URL(config.base).origin; } catch (e) { return ""; }
   return origem === location.origin ? "" : `Este escritório está configurado para ${config.base}, mas foi aberto por ${location.origin}. O agentes.chat vai devolver você para ${config.base}: ajuste ESCRITORIO_BASE no servidor.`;
 }
+// a ponte local ou o espelho trazendo terminais (e tucaninhos); na demonstração os agentes são de mentira e contam como fonte
+const ponteAtiva = () => !!(window.Ponte && Ponte.ativa());
+const ponteConferida = () => !window.Ponte || Ponte.conferida() || Ponte.ativa();
 let falhou = false;
 function mostrarConexao() {
   const at = $("atualizado"), faixa = $("faixa-erro"), aoVivo = $("ao-vivo");
@@ -3096,33 +3108,28 @@ function mostrarConexao() {
   if (!estado) return;
   const erro = typeof estado.erro === "string" ? estado.erro : "";
   const chave = Object.hasOwn(CONEXAO, estado.conexao) ? estado.conexao : erro ? "falha" : "conectado";   // sem o campo: demonstração
-  const c = CONEXAO[chave], ruim = !!c.texto, troca = enderecoTrocado();
-  const texto = c.texto ? (c.doServidor && erro ? capitular(erro) : c.texto) : "";   // textContent: o texto do servidor nunca vira HTML
-  at.classList.toggle("erro", ruim); aoVivo.classList.toggle("erro", ruim);
-  textoSe(at, texto || (chave === "carregando" ? "Conectando ao agentes.chat…" : `Ao vivo · atualizado ${tempoDesde(estado.atualizado)}`));   // role=status: só anuncia quando muda
-  estadoUsuario(c.rotulo, ruim);
-  faixa.hidden = !ruim && !troca; faixa.classList.add("aviso-ambar");
+  let c = CONEXAO[chave];
+  if (c.semFonte && ponteAtiva()) c = { rotulo: "Ponte ligada" };   // outra fonte ativa: nada de faixa nem de alarme
+  const esperaPonte = !!c.semFonte && !ponteConferida();   // a 1ª leitura da ponte ainda não veio: a faixa não pisca à toa
+  const ruim = !!c.texto && !esperaPonte, troca = c.semFonte ? enderecoTrocado() : "";   // o endereço trocado só importa para quem vai conectar
+  const texto = ruim ? (c.doServidor && erro ? capitular(erro) : c.texto) : "";   // textContent: o texto do servidor nunca vira HTML
+  const alarme = ruim && !c.semFonte;   // "nenhuma fonte ainda" é um começo, não um erro: sem o vermelho do pé e do "ao vivo"
+  at.classList.toggle("erro", alarme); aoVivo.classList.toggle("erro", alarme);
+  textoSe(at, texto || (chave === "carregando" ? "Conectando ao escritório…" : estado.atualizado ? `Ao vivo · atualizado ${tempoDesde(estado.atualizado)}` : "Ao vivo"));   // role=status: só anuncia quando muda
+  estadoUsuario(c.rotulo, alarme);
+  faixa.hidden = !ruim && !(troca && !esperaPonte); faixa.classList.add("aviso-ambar");
   $("faixa-base").hidden = !troca; textoSe($("faixa-base"), troca);   // o endereço trocado vem antes de tudo
   textoSe($("faixa-erro-txt"), texto);
-  acoesDaFaixa(c);
+  acoesDaFaixa(ruim ? c : {});
+  if (window.Assistente) Assistente.atualizar();   // o passo das fontes e Personalizar > Fontes de agentes acompanham
 }
-// sem conexão ou recusada: "Conectar" (na mesma aba) e "Copiar o link" no lugar do "Tentar agora"
+// nenhuma fonte: "Conectar uma fonte" (o passo das fontes do assistente) no lugar do "Tentar agora"
 function acoesDaFaixa(c) {
-  const conectar = $("conectar");
-  conectar.hidden = $("copiar-link").hidden = !c.conectar;
-  if (c.conectar) textoSe(conectar, c.conectar);
-  else $("faixa-link").hidden = true;
+  $("faixa-fontes").hidden = !c.fontes || !window.Assistente;
   $("tentar").hidden = !c.tentar;
 }
-$("copiar-link").addEventListener("click", async () => {
-  const bt = $("copiar-link"), link = linkConectar();
-  let ok = !!navigator.clipboard;   // fora de https (ou de 127.0.0.1) o navegador não oferece a área de transferência
-  if (ok) try { await navigator.clipboard.writeText(link); } catch (e) { ok = false; }
-  if (ok) { bt.textContent = "Copiado"; setTimeout(() => { bt.textContent = "Copiar o link"; }, 1600); return; }
-  const campo = $("faixa-link-campo"); campo.value = link; $("faixa-link").hidden = false;   // sem cópia: o endereço fica à vista, já selecionado
-  campo.focus(); campo.select();
-});
-$("faixa-link-campo").addEventListener("focus", ev => ev.target.select());
+$("faixa-fontes").addEventListener("click", () => Assistente.abrir("fontes"));
+window.addEventListener("ponte-situacao", mostrarConexao);
 // pé da lateral: quem entrou e o estado da conexão
 function estadoUsuario(texto, ruim) {
   const e = $("usuario-estado"); if (e.textContent !== texto) e.textContent = texto;
@@ -3385,7 +3392,7 @@ $("aparecer").addEventListener("change", () => {
 // as pessoas da equipe no mapa (vida.js); a TV e quem desligou "Aparecer" leem sem marcar presença. Na prévia não há conta
 addEventListener("aovivo", mostrarOlhando);   // a cada leitura das pessoas do andar
 addEventListener("aovivo", atualizarResumoSala);   // gente, terminais e agenda novas: o resumo aberto acompanha
-function ligarAoVivo() { if (!Brincar.demo && !config.previa) Vida.aoVivo({ invisivel: () => TV.invisivel || !aparecer }); }
+function ligarAoVivo() { if (!Brincar.demo && !config.previa && !config.demo) Vida.aoVivo({ invisivel: () => TV.invisivel || !aparecer }); }
 // os outros vêm das pessoas deste andar no mapa (vida.js); antes da 1ª leitura e na prévia, do /api/estado.
 // O texto é o botão que abre a lista de quem está no andar
 function mostrarOlhando() {

@@ -13,9 +13,12 @@ RUN python3 -m pip install --no-cache-dir --require-hashes -r requirements-webau
 COPY escritorio.py acesso.py acesso_webauthn.py andares.py presenca.py social.py planta.py ajustes.py jornal.py avisos.py vapid.py novidades.py visitas_sala.py ./
 COPY conversas_equipe.py migracao_saguao.py anexos.py linha.py ponte_espelho.py tucano_respostas.py ./
 COPY CHANGELOG.pt-BR.md ./
+# os dados fictícios da conta de demonstração (os mesmos da prévia): só o exemplo, nada de ferramentas/*.py
+COPY times.exemplo.json ./
+COPY ferramentas/previa.exemplo.json ferramentas/
 COPY static/ static/
 
-# 0.0.0.0: o proxy chega pela rede do Docker. ESCRITORIO_BASE e AGENTES_ORG vêm de quem sobe (docker-compose.yml)
+# 0.0.0.0: o proxy chega pela rede do Docker. ESCRITORIO_BASE (e a AGENTES_ORG, opcional) vêm de quem sobe (docker-compose.yml)
 ENV ESCRITORIO_BIND=0.0.0.0 ESCRITORIO_PORTA=7371 ESCRITORIO_DADOS=/dados ESCRITORIO_TIMES=/dados/times.json
 
 USER escritorio
