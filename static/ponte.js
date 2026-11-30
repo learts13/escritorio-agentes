@@ -22,7 +22,7 @@ const Ponte = (() => {
   const PROVEDORES = { claude_code: "Claude Code", codex: "Codex", open_code: "OpenCode", antigravity_cli: "agy", minimax_code: "MiniMax", tucano: "Tucano" };
   const MAX_PEND = 16, PRAZO_MAX = 600000;
   const st = { ws: null, token: "", situacao: "desligada", falhas: 0, timer: 0, moradores: new Map(), workspaces: new Map(), dia: new Map(), v: 0,
-    servidor: false, srvTimer: 0, srvLido: "", espelho: null, pendentes: new Map(), decide: false };
+    servidor: false, srvTimer: 0, srvLido: "", espelho: null, pendentes: new Map(), decide: false, conferida: false };
 
   const tokenOk = t => typeof t === "string" && /^[0-9a-f]{64}$/.test(t);
   const podeDireto = () => !window.AcessoSessao || window.AcessoSessao.ponteDireta();
@@ -176,7 +176,9 @@ const Ponte = (() => {
     } else if (d.tipo === "saiu" && st.moradores.delete(texto(d.id, 200))) mudou();
   }
 
-  function situar(s) { if (st.situacao !== s) { st.situacao = s; mostrar(); } }
+  // a faixa "nenhuma fonte" e o assistente (app.js, assistente.js) ouvem "ponte-situacao": ligou, caiu, espelho ou a 1ª conferência
+  const avisarSituacao = () => window.dispatchEvent(new CustomEvent("ponte-situacao"));
+  function situar(s) { if (st.situacao !== s) { st.situacao = s; mostrar(); avisarSituacao(); } }
   function conectar() {
     clearTimeout(st.timer); st.timer = 0;
     if (!podeDireto() || !st.token || st.ws) return;
@@ -229,14 +231,14 @@ const Ponte = (() => {
     }
     if (!d || d.ativo !== true || !Array.isArray(d.moradores) || st.situacao === "ligada") {
       if (esquecerPedidos(false)) mudou();
-      if (st.servidor) { st.servidor = false; st.srvLido = ""; if (esquecer()) mudou(); mostrar(); }
+      if (st.servidor) { st.servidor = false; st.srvLido = ""; if (esquecer()) mudou(); mostrar(); avisarSituacao(); }
       return false;
     }
     if (pedidosDoServidor(st.decide ? d.pendentes : [])) mudou();
     const lido = JSON.stringify([d.moradores, d.workspaces, d.dia]);   // sem a idade: só o que muda a tela
     if (lido !== st.srvLido || !st.servidor) {
       st.srvLido = lido; guardarSnapshot(d); guardarDia(d.dia);
-      if (!st.servidor) { st.servidor = true; mostrar(); }
+      if (!st.servidor) { st.servidor = true; mostrar(); avisarSituacao(); }
       mudou();
     }
     return true;
@@ -255,11 +257,20 @@ const Ponte = (() => {
       } catch (e) { espera = SRV_ERRO; }
     }
     clearTimeout(st.srvTimer);
+    if (!st.conferida) { st.conferida = true; avisarSituacao(); }   // a 1ª leitura do servidor terminou (deu certo ou não)
     if (coberta()) return;
     st.srvTimer = setTimeout(lerServidor, document.hidden ? Math.max(espera, 30000) : espera);
   }
 
   function ligar(token) { if (!podeDireto()) return; desligar(); st.token = token; gravarToken(token); conectar(); }
+  // o token colado (Personalizar > Ponte local e o guia da ponte no assistente): "" quando ligou, ou o motivo da recusa
+  const ERRO_TOKEN = "O token tem 64 letras e números (0 a 9, a a f). Copie de novo do terminal.";
+  function usarToken(bruto) {
+    if (!podeDireto()) return "Com o bloqueio ativo, os terminais usam o espelho autenticado.";
+    const t = typeof bruto === "string" ? bruto.trim().toLowerCase() : "";
+    if (!tokenOk(t)) return ERRO_TOKEN;
+    ligar(t); return "";
+  }
 
   // ---------- Personalizar > Ponte local ----------------------------------------------------------------------
   const $ = id => document.getElementById(id);
@@ -287,9 +298,9 @@ const Ponte = (() => {
     form.addEventListener("submit", e => {
       e.preventDefault();
       if (!podeDireto()) return;
-      const t = $("pt-token").value.trim().toLowerCase();
-      if (!tokenOk(t)) { const a = $("pt-estado"); a.textContent = "O token tem 64 letras e números (0 a 9, a a f). Copie de novo do terminal."; a.className = "aviso-form ruim"; $("pt-token").focus(); return; }
-      $("pt-token").value = ""; ligar(t);
+      const erro = usarToken($("pt-token").value);
+      if (erro) { const a = $("pt-estado"); a.textContent = erro; a.className = "aviso-form ruim"; $("pt-token").focus(); return; }
+      $("pt-token").value = "";
     });
     $("pt-desligar").addEventListener("click", () => { desligar(); st.token = ""; gravarToken(""); $("pt-token").focus(); });
     window.addEventListener("ponte", mostrar);
@@ -363,6 +374,10 @@ const Ponte = (() => {
   // antes do snapshot que traz o Ninho
   const comSetor = m => (m.provedor === "Tucano" ? { ...m, setor: (ws(m.workspace) && ws(m.workspace).bands.get(m.band)) || "" } : m);
   return { terminais: () => [...st.moradores.values()].map(comSetor), versao: () => st.v, situacao,
+    // fonte ativa: a ponte deste computador ligada, ou a de outra máquina pelo espelho; conferida: já houve a 1ª leitura
+    // com token, a conferência espera também a 1ª saída do WebSocket local (ligou ou falhou), senão a faixa piscaria
+    ativa: () => st.situacao === "ligada" || st.servidor, conferida: () => st.conferida && st.situacao !== "conectando", usarToken,
+    texto: () => (SITUACOES[situacao()] || SITUACOES.desligada)[0],
     // responder pelo escritório: os pedidos ainda no prazo de um terminal, se quem está aqui decide
     podeDecidir: () => st.decide,
     pendentes: id => (st.decide ? [...st.pendentes.values()].filter(p => p.morador === id && p.ate > Date.now()).map(p => ({ ...p })) : []),

@@ -6,6 +6,20 @@ As mudanças que importam neste projeto ficam aqui, da mais nova para a mais ant
 
 ## Não lançado
 
+## 2.5.1 · 2026-11-29 · Guias para todas as fontes
+
+Release [`v2.5.1`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.5.1). Commits: [`v2.5.0...v2.5.1`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.5.0...v2.5.1).
+
+### Adicionado
+- **Conta de demonstração:** criada só pela linha de comando do servidor (`escritorio.py demo criar <usuario>`), entra com usuário e senha e vê apenas os dados fictícios da prévia, com a faixa **Modo demonstração · dados fictícios**. Toda rota fora da lista dela responde 403 e nenhuma escrita sai do servidor. Pensada para a revisão da Google Play.
+
+### Mudado
+- **Site:** o andar do Mundo mostra as 90 cidades em cena única de pixel art (27 capitais e Mateus Leme, 50 médias e 12 de fora), com novas gravações do globo, do Brasil e de nove cidades, entre elas Recife, Tóquio e Caruaru no São João, e texto alternativo descritivo em cada troca. Os retratos do escritório, de quem espera você e da sala Ninho saem da prévia atual, com bichinhos, terminalzinhos, tucaninhos e humaninhos fictícios, e as festas do Recife e de Foz do Iguaçu usam as cenas novas. O quadro ganhou o bloqueio da sessão, e a seção **Baixe o app** ganhou botões em pixel: **Google Play · aguardando revisão** (vira **Baixar no Google Play** quando o app sair) e **App Store · em breve**.
+- **Fontes de agentes no assistente:** o passo 1 virou **De onde vêm os seus agentes?**, com um cartão por fonte (agentes.chat, ponte local e Tucano; MausBot e OpenBot em breve), o estado de cada uma e um guia curto com os comandos copiáveis. O token da ponte se cola ali mesmo. Dá para ligar uma, várias ou nenhuma.
+- **Faixa só sem nenhuma fonte:** a faixa acima do mapa aparece apenas quando nenhuma fonte está ligada, com **Conectar uma fonte**. Com a ponte ligada, o agentes.chat desconectado não gera alerta; o estado fica em **Personalizar > Fontes de agentes**, com o **Reconectar** discreto.
+- **`AGENTES_ORG` opcional:** o `instalar.sh`, o `docker-compose.yml` e o servidor sobem sem ela. O agentes.chat fica indisponível (sem Conectar, sem atalhos, um aviso no log na subida) e o escritório funciona com a ponte local e o Tucano. Definida, ela segue precisando ser um id válido.
+- **Ajuda:** os textos deixaram de tratar o agentes.chat como fonte única e apontam para os guias das fontes.
+
 ## 2.5.0 · 2026-11-29 · Conversas com tucaninhos e bloqueio da sessão
 
 Release [`v2.5.0`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.5.0). Commits: [`v2.4.0...v2.5.0`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.4.0...v2.5.0).

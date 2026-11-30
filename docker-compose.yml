@@ -6,7 +6,9 @@ services:
     restart: unless-stopped
     environment:
       ESCRITORIO_BASE: ${ESCRITORIO_BASE:?defina ESCRITORIO_BASE com o endereço https público, sem barra no fim}
-      AGENTES_ORG: ${AGENTES_ORG:?defina AGENTES_ORG com o id da organização no agentes.chat}
+      # Opcional: o id da organização no agentes.chat. Vazia, o agentes.chat fica desligado e o escritório mostra só a
+      # ponte local (espelho) e o Tucano.
+      AGENTES_ORG: ${AGENTES_ORG:-}
       # Self-host do agentes.chat: o PUBLIC_URL da sua instalação. Vazia, é a nuvem (https://app.agentes.chat).
       AGENTES_URL: ${AGENTES_URL:-}
       # Agente na sala de visitas: as duas juntas (handles separados por vírgula e o uuid do canal só de visitas).

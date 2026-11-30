@@ -60,7 +60,7 @@ If your day runs on [Maestri](https://www.themaestri.app/), Firmópolis comes in
 - **Answer eligible questions:** the **Responder** field does not appear for every wait: only when the wait accepts free text, in Maestri and OpenCode terminals. Option dialogs and approvals do not get the field; answer in the terminal.
 - **Remote is optional:** deciding from a phone or another machine only happens with `--decidir-remoto`; without it, everything happens in this PC's browser.
 
-**Before installing:** Firmópolis still requires `AGENTES_ORG`, the [agentes.chat](https://agentes.chat) organization id, at install time. There is no Maestri-only mode, and such a mode depends on an evaluation; it is not promised. Maestri is another team's tool: Firmópolis is independent, thanks them and points to the official site, with no official partnership.
+**Before installing:** `AGENTES_ORG`, the [agentes.chat](https://agentes.chat) organization id, is optional. Without it, agentes.chat stays off (it shows as unavailable, with no error) and the office runs on the local bridge and Tucano alone. Maestri is another team's tool: Firmópolis is independent, thanks them and points to the official site, with no official partnership.
 
 The step-by-step, with the command for each system, is in [Local bridge](#local-bridge-the-terminals-on-this-computer).
 
@@ -192,13 +192,13 @@ All screenshots come from **demo mode** or from a preview with **fictional data*
 
 **For your team, in 4 steps** (Linux with systemd, Python 3.10+ and [Tailscale](https://tailscale.com) with MagicDNS and HTTPS enabled; without Tailscale, see [Docker and Coolify](#docker-and-coolify)):
 
-1. **Get your organization id:** it is what comes after `/org/` in your agentes.chat address.
-2. **Run the installer** from the repository folder:
+1. **With agentes.chat (optional), get your organization id:** it is what comes after `/org/` in your agentes.chat address. Without it, the office shows only the local bridge and Tucano.
+2. **Run the installer** from the repository folder (without agentes.chat, drop the `AGENTES_ORG=...`):
    ```bash
    sudo AGENTES_ORG=<your organization id> bash instalar.sh
    ```
 3. **Create your account:** open `https://<your-machine>.<your-tailnet>.ts.net/` and use the **first-access code** the installer printed at the end (to see it again: `sudo escritorio-codigo`). On a phone, the Tailscale app turned on is all you need.
-4. **Connect:** click **Conectar ao agentes.chat** (connect) in the strip above the map and authorize read access. The agents show up right away. The installer already sets the return address (`ESCRITORIO_BASE`).
+4. **Turn on your sources:** the setup wizard opens on **De onde vêm os seus agentes?** (where do your agents come from?), with a card and a short guide per source: agentes.chat, the local bridge and Tucano (MausBot and OpenBot coming soon). In the agentes.chat guide, use **Conectar ao agentes.chat** (connect) and authorize read access; the agents show up right away. The installer already sets the return address (`ESCRITORIO_BASE`).
 
 That's it. Everything else (brand, city, teams, radio, floors) is set from the **Personalizar** (customize) screen, with no files to edit. To also see the terminals on your computer, follow [Local bridge](#local-bridge-the-terminals-on-this-computer). The installer details are below; you only need them if something is out of the ordinary.
 
@@ -206,7 +206,7 @@ That's it. Everything else (brand, city, teams, radio, floors) is set from the *
 
 At the end, in a terminal, the installer shows the **first-access code**. To see it again, run `sudo escritorio-codigo`. The code works once, only while no user exists, and does not expire. When the output is not a terminal (automation, `| tee`), the code is not printed: run `sudo escritorio-codigo` afterwards.
 
-The organization id is what comes after `/org/` in your agentes.chat address. Without it neither the installer nor the server starts: it is what filters links to your organization.
+The organization id is what comes after `/org/` in your agentes.chat address, and it is what filters links to your organization. It is optional: without it, the installer warns and goes on, the server starts with agentes.chat off (`/oauth/conectar` explains it is not configured, nothing goes out to agentes.chat and the log says so once, at startup) and the office shows the local bridge and Tucano. To turn it on later, set `AGENTES_ORG` in `/etc/escritorio.env` and restart the service. When set, it must be a valid id, or neither the installer nor the server starts.
 
 The service listens on `127.0.0.1:737`, a privileged port, so no regular user on the machine can grab it while the service restarts. To use another one, pass `ESCRITORIO_PORTA=<port below 1024>`. The installer stops if `net.ipv4.ip_unprivileged_port_start` is below 1024, and the service will not start in that case either.
 
@@ -233,11 +233,13 @@ On GCP and Oracle, `169.254.169.254` is also the metadata server, so prefer syst
 
 `ESCRITORIO_BASE` is the office's public address, origin only, like `https://escritorio.example.com`: no path and no trailing slash. agentes.chat sends you back to it after the authorization, and the server checks the origin of every submission against it. In any other format, the service does not start and says why.
 
-While the office is not connected, the bar above the map shows a **Connect to agentes.chat** button, which opens `/oauth/conectar` in the same tab. When you come back from the authorization, the first read happens right away. **Copy link** copies `<ESCRITORIO_BASE>/oauth/conectar`, to open it in another tab or browser. Without a clipboard (outside https), the bar shows the address already selected.
+agentes.chat is one of the agent sources, next to the local bridge and Tucano, and none of them is required. The bar above the map only shows up when **no** source is on: it says the office has no agent source yet and offers **Conectar uma fonte** (connect a source), which opens the sources step of the setup wizard (the wizard also opens by itself, once per session, in that case). With the bridge on, there is no bar, and the agentes.chat status lives in the sources step and in **Personalizar > Fontes de agentes**.
 
-If agentes.chat refuses the read (HTTP 401, 402 or 403), the bar says so, with the code, and the button becomes **Reconnect**. Check that the connected account belongs to the organization and that the plan allows external apps. While it keeps refusing, the office retries with a growing wait, from 30 s up to 5 min.
+In the agentes.chat guide, **Connect to agentes.chat** opens `/oauth/conectar` in the same tab, and coming back from the authorization reopens the wizard on the sources step, with the first read right away. **Copy link** copies `<ESCRITORIO_BASE>/oauth/conectar`, to open it in another tab or browser. Without a clipboard (outside https), the guide shows the address already selected.
 
-If the office is opened from an address other than `ESCRITORIO_BASE`, the bar warns you before anything else, because agentes.chat always sends you back to `ESCRITORIO_BASE`: fix the variable on the server. The sign-in screen shows the right address too.
+If agentes.chat refuses the read (HTTP 401, 402 or 403), the guide says so, with the code, and the button becomes **Reconnect**; **Personalizar > Fontes de agentes** keeps the same low-key **Reconnect**. Check that the connected account belongs to the organization and that the plan allows external apps. While it keeps refusing, the office retries with a growing wait, from 30 s up to 5 min.
+
+If the office is opened from an address other than `ESCRITORIO_BASE`, the agentes.chat guide (and the bar, when no source is on) warns you before anything else, because agentes.chat always sends you back to `ESCRITORIO_BASE`: fix the variable on the server. The sign-in screen shows the right address too.
 
 When Connect fails, a short page says why, in the office's own words: the server cannot reach agentes.chat, the return address was refused, or the authorization was refused or expired (it is valid for 10 minutes). The text that comes from agentes.chat is never shown.
 
@@ -321,6 +323,21 @@ The Docker image and `instalar.sh` install `webauthn==3.0.1` and the dependencie
 
 - [ ] On an HTTPS staging instance, register a credential in desktop Chrome, Android Chrome and the TWA on the Galaxy Z Flip 6. For each, verify the registration attestation uses `fmt: "none"` and the server accepts it. Lock the session and test unlocking with the device. On the Z Flip 6, cancel the prompt and test the password as well.
 
+### Demo account
+
+For an app store review, or to show Firmópolis without exposing your office, create a demo account. It signs in with a username and password like any other account, but it only sees the preview's fictional data: the agents, conversations, terminals and toucans from `ferramentas/previa.exemplo.json`, under the **Modo demonstração · dados fictícios** (demo mode, fictional data) banner. Nothing from the real office reaches it. Agents, conversations, attachments, bridge, Tucano, presence, push notifications, settings and administration all answer 403. Sending a message, approving or saving in Customize writes nothing and shows "Modo demonstração". The account is invisible to others, never gets a role or floor, and cannot invite or delete accounts.
+
+Create and remove it with the service stopped, since the service only reads accounts at startup. The password is asked twice in the terminal and never goes on the command line:
+
+```sh
+docker compose stop escritorio
+docker compose run --rm escritorio python3 -I -B escritorio.py demo criar revisao
+docker compose start escritorio
+# to remove it: docker compose run --rm escritorio python3 -I -B escritorio.py demo remover revisao
+```
+
+Outside Docker, run `python3 -I -B escritorio.py demo criar revisao` with the service stopped. Without a terminal, the password is read from the first line of standard input.
+
 ## Docker and Coolify
 
 The repository ships a `Dockerfile` and a `docker-compose.yml`. There is no published image: Coolify (or you) builds it straight from Git. The build uses `pip` to install the hash-pinned WebAuthn dependencies. The service runs as its own user with no shell. The `.dockerignore` is an allowlist: even when built from a folder that has `dados/` or `times.json`, the image carries none of it.
@@ -328,11 +345,11 @@ The repository ships a `Dockerfile` and a `docker-compose.yml`. There is no publ
 **On Coolify:**
 1. Create a resource from the repository, with the **Docker Compose** build pack and the `docker-compose.yml` file.
 2. Set the `escritorio` service domain to `https://escritorio.example.com:7371`. The `:7371` only tells the Coolify proxy which port the container listens on; visitors still use plain `https://`.
-3. In the variables, set `ESCRITORIO_BASE=https://escritorio.example.com` (the same domain, **without** the port and with no trailing slash) and `AGENTES_ORG=<your organization id>`. Coolify does not deploy without both.
+3. In the variables, set `ESCRITORIO_BASE=https://escritorio.example.com` (the same domain, **without** the port and with no trailing slash) and, if you use agentes.chat, `AGENTES_ORG=<your organization id>`. Coolify does not deploy without `ESCRITORIO_BASE`; `AGENTES_ORG` is optional.
 4. Deploy. Then, in the service **Terminal**, run `python3 -I -B escritorio.py codigo` to see the first-access code. It never goes to the log.
 5. Open the address, create the user right after the deploy (see [Public address](#public-address)) and connect.
 
-**Outside Coolify**, behind your own HTTPS proxy on the same Docker network: `ESCRITORIO_BASE=https://... AGENTES_ORG=... docker compose up -d`. The first-access code comes from `docker exec -it <container> python3 -I -B escritorio.py codigo`. The compose file publishes no port: a published port serves HTTP without TLS, with the password in plain text. To test on your own machine only, uncomment the `127.0.0.1:7381:7371` line and use `ESCRITORIO_BASE=http://127.0.0.1:7381`.
+**Outside Coolify**, behind your own HTTPS proxy on the same Docker network: `ESCRITORIO_BASE=https://... AGENTES_ORG=... docker compose up -d` (`AGENTES_ORG` is optional). The first-access code comes from `docker exec -it <container> python3 -I -B escritorio.py codigo`. The compose file publishes no port: a published port serves HTTP without TLS, with the password in plain text. To test on your own machine only, uncomment the `127.0.0.1:7381:7371` line and use `ESCRITORIO_BASE=http://127.0.0.1:7381`.
 
 - **The `/dados` volume** holds the agentes.chat token, the users, the sessions, the branding and the floor plan. Keep an encrypted backup and never make it public. With the repository's `docker-compose.yml`, the container runs with a read-only file system, no capabilities and 256 MB of memory.
 - **`conversas`** (read or reply) still comes from `times.json`: create `/dados/times.json` in the volume, for example with `docker exec -i <container> sh -c 'cat > /dados/times.json' < times.json`. It applies without a restart. Name, color, logo, office hours, the weather city, the holidays, the teams and the appearance already go through the **Customize** screen.

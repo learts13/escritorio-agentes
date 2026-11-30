@@ -1206,7 +1206,7 @@ class MarcaNoLogin(unittest.TestCase):
         # /api/config estourava (o app recarregava a cada 10 s): agora vale o padrão, com um evento no log.
         # O padrão tem os mesmos campos do válido: sem app_url os links "No agentes.chat" viravam "undefined/agents"
         vazio = {"empresa": e.EMPRESA_PADRAO, "times": [], "aparencia": {}, "cor": "#f5b83d",
-                 "app_url": f"https://app.agentes.chat/org/{e.ORG}", "clima": None, "expediente": {"abre": "07:00", "fecha": "20:00"},
+                 "app_url": f"https://app.agentes.chat/org/{e.ORG}", "agentes_chat": True, "clima": None, "expediente": {"abre": "07:00", "fecha": "20:00"},
                  "conversas": "desligado"}
         self.assertEqual(e.carregar_times(os.path.join(self.pasta, "nao-existe.json")), vazio)
         for bruto in (["lista"], {"times": ["Dev"]}, {"times": {"Dev": 1}}, {"times": [{"nome": "Dev", "parede": "x"}]},
@@ -1410,18 +1410,19 @@ class Configuracao(unittest.TestCase):
     def tearDown(self):
         e.BASE, e.PORTA, e.ORG = self.antes
 
-    def test_sem_org_o_servidor_nao_sobe(self):
-        e.ORG = ""
+    def test_org_invalida_o_servidor_nao_sobe(self):
+        e.ORG = "nao-e-um-uuid"   # vazia é opcional (o agentes.chat fica desligado); definida errada, não sobe
         with self.assertRaises(SystemExit) as c:
             e.main()
         self.assertIn("AGENTES_ORG", str(c.exception.code))
+        self.assertIn("deixe vazia", str(c.exception.code))
 
     def test_https_exige_porta_privilegiada(self):
-        e.BASE, e.PORTA, e.ORG = "https://escritorio.exemplo.ts.net", 7371, ""  # sem org: nunca chega a subir
+        e.BASE, e.PORTA, e.ORG = "https://escritorio.exemplo.ts.net", 7371, "x"  # org inválida: nunca chega a subir
         with self.assertRaises(SystemExit) as c:
             e.main()
         self.assertIn("1024", str(c.exception.code))
-        e.PORTA = 737  # porta baixa passa e para só na falta da org
+        e.PORTA = 737  # porta baixa passa e para só na org inválida
         with self.assertRaises(SystemExit) as c:
             e.main()
         self.assertIn("AGENTES_ORG", str(c.exception.code))
@@ -2315,6 +2316,37 @@ class ConexaoLeitor(unittest.TestCase):
         l.mcp = Orcamento.Mcp(AG, [])
         return l
 
+    def test_sem_org_o_leitor_nao_chama_o_agentes_chat_nem_loga_em_laco(self):
+        l = self.leitor()   # mesmo com um token guardado de antes
+        l.sem_agentes = True
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            for i in range(5):
+                self.assertEqual(l.ciclo(1_000_000.0 + i * 30), e.INTERVALO)
+        self.assertEqual(l.mcp.chamadas, [])
+        self.assertEqual((l.foto()["conexao"], l.foto()["erro"]), ("sem_conexao", e.SEM_AGENTES))
+        self.assertEqual(saida.getvalue().count('"sem_acesso"'), 1, "uma linha por episódio, não uma por leitura")
+
+    def test_sem_token_loga_uma_vez_por_episodio(self):
+        l = self.leitor(None)
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            for i in range(3):
+                l.ciclo(1_000_000.0 + i * 30)
+        self.assertEqual(saida.getvalue().count('"sem_acesso"'), 1)
+
+    def test_sem_org_a_config_nao_aponta_para_o_agentes_chat(self):
+        antes = e.ORG
+        try:
+            e.ORG = ""
+            cfg = e.carregar_times(os.path.join(tempfile.gettempdir(), "nao-existe-times.json"))
+            self.assertEqual((cfg["app_url"], cfg["agentes_chat"]), ("", False))
+            e.ORG = "00000000-0000-4000-8000-000000000000"
+            cfg = e.carregar_times(os.path.join(tempfile.gettempdir(), "nao-existe-times.json"))
+            self.assertEqual((cfg["app_url"].endswith("/org/" + e.ORG), cfg["agentes_chat"]), (True, True))
+        finally:
+            e.ORG = antes
+
     def test_cada_resultado_da_leitura_vira_um_estado(self):
         l = self.leitor(None)
         self.assertEqual(l.foto()["conexao"], "carregando")   # antes da primeira leitura
@@ -2467,6 +2499,16 @@ class Conectar(unittest.TestCase):
         self.assertIn("venceu (vale 10 minutos) ou já foi usado", texto)
         self.assertEqual(self.srv.leitor.acordou, antes + 1)   # a volta que falhou não acorda
 
+    def test_sem_org_o_conectar_explica_sem_sair_daqui(self):
+        antes = e.ORG
+        e.ORG = ""
+        try:
+            texto = self.pagina("/oauth/conectar", 409)
+        finally:
+            e.ORG = antes
+        self.assertIn("AGENTES_ORG", texto)
+        self.assertNotIn('"oauth"', self.saida.getvalue())   # nada de erro de OAuth no log
+
     def test_registro_recusado_e_sem_rede(self):
         self.oauth.registro = 400
         texto = self.pagina("/oauth/conectar", 502)
@@ -2558,7 +2600,7 @@ class Rede(unittest.TestCase):
         antes = e.BASE, e.BIND, e.ORG
         try:
             for base, bind in (("https://escritorio.exemplo.com/", "127.0.0.1"), ("https://escritorio.exemplo.com", "0.0.0.1")):
-                e.BASE, e.BIND, e.ORG = base, bind, ""   # sem org: numa regressão, para na org em vez de subir
+                e.BASE, e.BIND, e.ORG = base, bind, "x"   # org inválida: numa regressão, para na org em vez de subir
                 with self.assertRaises(SystemExit) as c:
                     e.main()
                 self.assertNotIn("AGENTES_ORG", str(c.exception.code), base)

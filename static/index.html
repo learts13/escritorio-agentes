@@ -14,12 +14,12 @@
   <meta name="theme-color" content="#0f0f0e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="estilo.css?v=153">
-  <link rel="stylesheet" href="chat_sala.css?v=153">
-  <link rel="stylesheet" href="reunioes.css?v=153">
-  <link rel="stylesheet" href="linha_tempo.css?v=153">
-  <link rel="stylesheet" href="/acesso.css?v=153">
-  <script src="/acesso.js?v=153"></script>
+  <link rel="stylesheet" href="estilo.css?v=157">
+  <link rel="stylesheet" href="chat_sala.css?v=157">
+  <link rel="stylesheet" href="reunioes.css?v=157">
+  <link rel="stylesheet" href="linha_tempo.css?v=157">
+  <link rel="stylesheet" href="/acesso.css?v=157">
+  <script src="/acesso.js?v=157"></script>
 </head>
 <body>
   <section id="acesso-cobertura" aria-label="Proteção da sessão">
@@ -168,11 +168,9 @@
           <div id="faixa-erro" class="faixa-erro" role="alert" hidden>
             <p class="faixa-erro-txt"><strong id="faixa-base" hidden></strong><span id="faixa-erro-txt"></span></p>
             <div class="faixa-acoes">
-              <a id="conectar" class="botao so-admin" href="/oauth/conectar" data-conectar hidden>Conectar ao agentes.chat</a>
-              <button id="copiar-link" class="secundario so-admin" type="button" hidden>Copiar o link</button>
+              <button id="faixa-fontes" class="botao so-admin" type="button" hidden>Conectar uma fonte</button>
               <button id="tentar" type="button">Tentar agora</button>
             </div>
-            <p id="faixa-link" class="faixa-link so-admin" hidden><label for="faixa-link-campo">Copie o endereço e abra na barra do navegador:</label><input id="faixa-link-campo" type="text" readonly spellcheck="false" autocomplete="off"></p>
           </div>
           <p id="faixa-fora" class="faixa-fora" role="status" hidden><i class="led fora" aria-hidden="true"></i><span><strong id="faixa-fora-txt"></strong><span class="faixa-fora-mais"> · quem está sem tarefa foi para casa</span></span><a id="faixa-fora-mudar" class="so-admin" href="#personalizar">Mudar o horário</a></p>
           <section id="faixa-ausencia" class="faixa-ausencia" aria-live="polite" hidden></section>
@@ -615,6 +613,16 @@
               <div class="acoes"><button id="cv-link-fechar" class="botao fantasma" type="button">Já copiei, fechar</button></div>
             </div>
           </section>
+          <section id="a-fontes" class="cartao ajuste so-admin" aria-labelledby="t-fontes">
+            <h2 id="t-fontes">Fontes de agentes</h2>
+            <p class="ajuda">De onde vêm os agentes do mapa. Ligue uma, várias ou nenhuma; o guia curto de cada fonte fica no assistente.</p>
+            <ul class="pf-lista">
+              <li><span>agentes.chat</span> <strong id="pf-agenteschat" class="pf-estado"></strong></li>
+              <li><span>Ponte local</span> <strong id="pf-ponte" class="pf-estado"></strong></li>
+              <li><span>Tucano</span> <strong id="pf-tucano" class="pf-estado"></strong></li>
+            </ul>
+            <div class="acoes"><button id="pf-guias" class="botao secundario" type="button">Ver os guias das fontes</button><a id="pf-conectar" class="botao fantasma" href="/oauth/conectar" data-conectar hidden>Conectar ao agentes.chat</a></div>
+          </section>
           <section id="a-ponte" class="cartao ajuste" aria-labelledby="t-ponte">
             <h2 id="t-ponte">Ponte local</h2>
             <p class="ajuda">Mostra no mapa os terminais deste computador (Claude Code, Codex, agy, OpenCode, MiniMax e o Maestri) como terminaizinhos: ocupado trabalha na sala do time, esperando você vai para a recepção, livre fica na sala comunal. Quem lê a ponte é este navegador, direto do seu computador: nada vai para o servidor do escritório, e só você vê os seus terminais. Com o espelho (abaixo), a ponte de outra máquina aparece aqui pelo servidor.</p>
@@ -664,10 +672,11 @@
         <div class="faq">
           <h2 class="faq-grupo">Usar o escritório</h2>
           <div class="cartao faq-lista">
-            <details><summary>O que é este escritório?</summary><p>Uma visão ao vivo do seu time de agentes do agentes.chat, desenhada como um escritório em pixel art. Cada agente tem uma mesa na sala do seu time; quando recebe uma tarefa, vai para a mesa e digita; quando fica livre, vai para a sala comunal jogar, conversar ou tomar café.</p></details>
-            <details><summary>O que significam o “!” e o “?”?</summary><p>“!” (âmbar, com a mão levantada): o agente espera a sua aprovação. “?” (azul): ele tem uma pergunta para você. Tocar no selo abre o pedido certo no agentes.chat; os mesmos pedidos aparecem em “Esperando você”, com há quanto tempo cada um espera.</p></details>
+            <details><summary>O que é este escritório?</summary><p>Uma visão ao vivo do seu time de agentes de IA, desenhada como um escritório em pixel art. Os agentes chegam das fontes que você ligar (veja “Quais fontes de agentes existem?”). Cada agente tem uma mesa na sala do seu time; quando recebe uma tarefa, vai para a mesa e digita; quando fica livre, vai para a sala comunal jogar, conversar ou tomar café.</p></details>
+            <details><summary>Quais fontes de agentes existem?</summary><p>Três, e dá para ligar uma, várias ou nenhuma: o <strong>agentes.chat</strong> (os bichinhos de feltro do seu workspace), a <strong>ponte local</strong> (os terminalzinhos do Maestri, Claude Code, Codex, agy, OpenCode e MiniMax deste computador, ou de outra máquina pelo espelho) e o <strong>Tucano</strong> (os tucaninhos, pela ponte, na sala Ninho). MausBot e OpenBot vêm em breve. Cada fonte tem um guia curto no assistente de instalação: Personalizar &gt; Assistente de instalação, no passo das fontes. O estado de cada uma fica em Personalizar &gt; Fontes de agentes.</p></details>
+            <details><summary>O que significam o “!” e o “?”?</summary><p>“!” (âmbar, com a mão levantada): o agente espera a sua aprovação. “?” (azul): ele tem uma pergunta para você. Tocar no selo abre o pedido certo: no agentes.chat, para os bichinhos; na ficha, para os terminalzinhos e os tucaninhos; os mesmos pedidos aparecem em “Esperando você”, com há quanto tempo cada um espera.</p></details>
             <details><summary>Dá para ler as conversas dos agentes por aqui?</summary><p>Dá, se quem instalou ligou as conversas (<code>"conversas": "ler"</code> no <code>times.json</code>; vem desligado). Aí a página Conversas mostra a lista do dia: primeiro o que espera você, depois as tarefas em andamento e as que terminaram hoje, até a meia-noite de Brasília. A ficha do agente ganha “Ver conversa”. Aparecem as 20 mensagens mais recentes de cada conversa, lidas só quando você abre; numa tarefa que já terminou, só até o fim dela. Os nomes das pessoas e os anexos não aparecem (só a contagem). Quem tem a senha, ou vê uma tela logada, lê o que a conta conectada ao agentes.chat lê. A lista fica só na memória: some à meia-noite e quando o serviço reinicia. Com <code>"conversas": "responder"</code> (e a conexão com o agentes.chat com permissão de escrita), dá também para mandar mensagens nas conversas diretas de hoje que esperam sua resposta ou já terminaram (em canal, por enquanto, responda no agentes.chat): o primeiro envio pede a senha do escritório e abre o modo resposta por 1 hora neste navegador, renovado a cada envio e fechado de vez em 8 horas ou no “Fechar agora” do selo. A mensagem sai como a conta conectada, marcada “via Firmópolis”, e pode começar uma tarefa nova do agente. Imagens e arquivos continuam no agentes.chat. Não abra o modo numa tela que outras pessoas usam. Na demonstração e na Simulação, as conversas não aparecem.</p></details>
-            <details><summary>Posso aprovar pedidos por aqui?</summary><p>Não, de propósito: aprovar é sempre no agentes.chat, onde você vê o pedido completo. O botão “Revisar pedido” abre exatamente a conversa do pedido.</p></details>
+            <details><summary>Posso aprovar pedidos por aqui?</summary><p>Depende da fonte. Dos bichinhos, não, de propósito: aprovar é sempre no agentes.chat, onde você vê o pedido completo, e o botão “Revisar pedido” abre exatamente a conversa do pedido. Dos terminalzinhos, sim: com a ponte local, a ficha traz Permitir e Negar (veja Personalizar &gt; Ponte local). Dos tucaninhos, a ficha oferece “Aprovar no Tucano”.</p></details>
             <details><summary>Como navego pelo mapa?</summary><p>No computador: arraste para mover, use a roda do mouse para dar zoom onde está o cursor e dê duplo clique numa sala para focar. No celular: arraste com um dedo e use a pinça para o zoom. Em qualquer tela, a lista “Salas” leva a câmera até a sala, “Ver tudo” volta ao prédio inteiro e o botão de tela cheia amplia o mapa. Toque num agente para abrir o cartão dele; com “Seguir”, a câmera acompanha o agente.</p></details>
             <details><summary>Dá para brincar com o mapa?</summary><p>Sim. Clique ou toque em objetos como a TV, o fliperama, a jukebox, a cafeteira, o aquário, o relógio, as luminárias, o gato, o quadro de avisos, a lousa e o sino de vendas; pelo teclado, a tecla Tab passa pelos objetos visíveis do mapa e Enter aciona. O botão de câmera abre o modo foto, que esconde a interface e salva um PNG no seu aparelho (Esc sai). Para mostrar o produto sem dados reais, abra a <a href="?demo=1">demonstração</a>. E tem um segredo para quem conhece videogame.</p></details>
             <details><summary>Dá para ver de noite ou na chuva sem esperar?</summary><p>Dá: acrescente ao endereço <code>?hora=21</code> (qualquer hora), <code>?clima=tempestade</code> (chuva, garoa, neve, neblina, nublado, limpo) ou <code>?data=2026-12-25</code>. Pode combinar: <code>?hora=21&amp;clima=neve&amp;data=2026-12-24</code>.</p></details>
@@ -697,11 +706,11 @@
           </div>
           <h2 class="faq-grupo">Segurança e instalação</h2>
           <div class="cartao faq-lista">
-            <details><summary>Isso gasta tokens ou usa IA?</summary><p>Não. O servidor só lê o agentes.chat a cada 30 segundos pelo conector de apps externos (MCP), com permissão só de leitura (escrita só no modo <code>"responder"</code>, se ligado). Tudo o que você vê (animações, conversas, sons) é desenhado no seu navegador, sem modelo de IA.</p></details>
+            <details><summary>Isso gasta tokens ou usa IA?</summary><p>Não. Com o agentes.chat ligado, o servidor só o lê a cada 30 segundos pelo conector de apps externos (MCP), com permissão só de leitura (escrita só no modo <code>"responder"</code>, se ligado). A ponte local só recebe os avisos dos programas e lê o Tucano, sem chamar modelo. Tudo o que você vê (animações, conversas, sons) é desenhado no seu navegador, sem modelo de IA.</p></details>
             <details><summary>Quem consegue abrir o escritório?</summary><p>Quem chega ao endereço e tem usuário e senha. Instalado com o <code>instalar.sh</code>, o escritório fica só na sua rede Tailscale: no celular, basta ligar o app da Tailscale e abrir o endereço.</p><p>Num endereço público (Docker ou Coolify), qualquer pessoa vê a tela de entrar, com o nome e o logo, e a senha passa a ser a única barreira. Use uma senha longa (14 caracteres ou mais, ou uma frase) e crie o usuário logo depois de instalar. Se puder, ponha uma camada na frente, como Cloudflare Access, Tailscale ou uma lista de IPs no proxy. Os detalhes estão na seção Segurança do README.</p></details>
             <details><summary>Esqueci a senha. E agora?</summary><p>Apague o usuário e as sessões, reinicie o serviço e leia o novo código de primeiro acesso para criar o usuário de novo.</p><p>Instalado com o <code>instalar.sh</code>:</p><p class="comandos"><code class="cmd">sudo rm /var/lib/escritorio/usuarios.json /var/lib/escritorio/sessoes.json</code> <code class="cmd">sudo systemctl restart escritorio</code> <code class="cmd">sudo cat /var/lib/escritorio/codigo-primeiro-acesso.txt</code></p><p>No Docker, troque <code>&lt;container&gt;</code> pelo nome que aparece em <code>docker ps</code> (no Coolify, rode no Terminal do serviço só o que vem depois de <code>&lt;container&gt;</code> e reinicie pelo painel):</p><p class="comandos"><code class="cmd">docker exec &lt;container&gt; rm /dados/usuarios.json /dados/sessoes.json</code> <code class="cmd">docker restart &lt;container&gt;</code> <code class="cmd">docker exec -it &lt;container&gt; python3 -I -B escritorio.py codigo</code></p></details>
-            <details><summary>Como conecto (ou reconecto) ao agentes.chat?</summary><p>Enquanto o escritório não estiver conectado, a faixa acima do mapa traz o botão “Conectar ao agentes.chat”. Ele também está aqui: <a href="/oauth/conectar" data-conectar>Conectar ao agentes.chat</a>. Autorize com uma conta da organização do escritório; na volta, a primeira leitura sai na hora. “Copiar o link” serve para abrir a conexão em outra aba ou navegador.</p><p>Se a faixa disser que o agentes.chat recusou a leitura (HTTP 401, 402 ou 403), confira se a conta conectada é da organização e se o plano permite apps externos, e use “Reconectar”. O endereço que você abre precisa ser o mesmo de <code>ESCRITORIO_BASE</code>, porque é para lá que o agentes.chat devolve você; se não for, a faixa avisa.</p><p>Com as conversas desligadas ou em <code>"ler"</code>, o escritório só pede leitura; se o agentes.chat conceder mais que isso, a conexão é recusada. Com <code>"responder"</code>, ele pede também escrita (“Lê e manda tarefas”, na tela de autorização), para mandar as mensagens que você escrever na página Conversas; permissão de administrar é recusada sempre. Trocar de modo pede uma conexão nova. Os detalhes estão na seção Segurança do README.</p></details>
-            <details><summary>O que fica guardado no servidor?</summary><p>Na pasta de dados, que só o serviço lê (<code>/var/lib/escritorio</code> com o <code>instalar.sh</code>, o volume <code>/dados</code> no Docker): o token do agentes.chat, o hash da sua senha, as sessões (só o hash), a marca, o logo e a planta. Nenhuma conversa é gravada; o estado dos agentes fica só na memória. No Docker, faça backup cifrado do volume e nunca o deixe público.</p></details>
+            <details><summary>Como conecto (ou reconecto) ao agentes.chat?</summary><p>O agentes.chat é uma das fontes, e não é obrigatório. Para ligar, abra o assistente de instalação (Personalizar &gt; Assistente de instalação, ou “Conectar uma fonte” na faixa acima do mapa, que aparece enquanto nenhuma fonte está ligada) e, no passo das fontes, o guia do agentes.chat. O link também está aqui: <a href="/oauth/conectar" data-conectar>Conectar ao agentes.chat</a>. Autorize com uma conta da organização do escritório; na volta, a primeira leitura sai na hora. Se o guia disser que o agentes.chat está indisponível, o servidor está sem a <code>AGENTES_ORG</code>: quem administra define a variável e reinicia o serviço. “Copiar o link”, no guia, serve para abrir a conexão em outra aba ou navegador.</p><p>Se o agentes.chat recusar a leitura (HTTP 401, 402 ou 403), o guia e Personalizar &gt; Fontes de agentes mostram “Recusou a leitura”: confira se a conta conectada é da organização e se o plano permite apps externos, e use “Reconectar”. O endereço que você abre precisa ser o mesmo de <code>ESCRITORIO_BASE</code>, porque é para lá que o agentes.chat devolve você; se não for, o guia avisa.</p><p>Com as conversas desligadas ou em <code>"ler"</code>, o escritório só pede leitura; se o agentes.chat conceder mais que isso, a conexão é recusada. Com <code>"responder"</code>, ele pede também escrita (“Lê e manda tarefas”, na tela de autorização), para mandar as mensagens que você escrever na página Conversas; permissão de administrar é recusada sempre. Trocar de modo pede uma conexão nova. Os detalhes estão na seção Segurança do README.</p></details>
+            <details><summary>O que fica guardado no servidor?</summary><p>Na pasta de dados, que só o serviço lê (<code>/var/lib/escritorio</code> com o <code>instalar.sh</code>, o volume <code>/dados</code> no Docker): o token do agentes.chat (se você o conectou), o hash da sua senha, as sessões (só o hash), a marca, o logo e a planta. Nenhuma conversa é gravada; o estado dos agentes fica só na memória. No Docker, faça backup cifrado do volume e nunca o deixe público.</p></details>
             <details><summary>É open source? Posso usar na minha empresa?</summary><p>Sim. Cada empresa instala o seu, com a própria marca, times, clima e sons. A arte dos móveis foi gerada para o projeto, os pisos, paredes e avatares são desenhados em código e as fontes são de licença livre. Veja o README para instalar e personalizar.</p></details>
           </div>
         </div>
@@ -758,11 +767,85 @@
       <p id="as-progresso" class="as-progresso"></p>
       <h2 id="as-titulo" tabindex="-1"></h2>
     </div>
-    <section class="form-bv as-passo" data-passo="conectar" hidden>
-      <p class="ajuda">Conecte ao agentes.chat para os seus agentes aparecerem no mapa. Você autoriza na tela do agentes.chat e volta para cá, neste passo.</p>
-      <p id="as-conexao" class="as-status" role="status"></p>
-      <p id="as-base" class="as-alerta" hidden></p>
-      <div class="acoes"><a id="as-conectar" class="botao" href="/oauth/conectar" data-conectar>Conectar ao agentes.chat</a><button class="botao fantasma" type="button" data-seguir>Pular</button></div>
+    <section class="form-bv as-passo" data-passo="fontes" hidden>
+      <div id="as-fontes">
+        <p class="ajuda">Cada fonte traz uma família de agentes para o mapa. Ligue uma, várias ou nenhuma agora: tudo isto fica também em Personalizar.</p>
+        <ul class="as-fontes" aria-label="Fontes de agentes">
+          <li class="as-fonte" data-fonte="agenteschat">
+            <canvas class="as-fonte-sprite" width="44" height="44" aria-hidden="true"></canvas>
+            <div class="as-fonte-txt"><h3 id="as-n-agenteschat">agentes.chat</h3><p>Os bichinhos de feltro do seu workspace no agentes.chat.</p><p class="as-fonte-estado" id="as-e-agenteschat"></p></div>
+            <button class="botao secundario" type="button" data-guia="agenteschat" aria-describedby="as-n-agenteschat as-e-agenteschat">Como ligar</button>
+          </li>
+          <li class="as-fonte" data-fonte="ponte">
+            <canvas class="as-fonte-sprite" width="44" height="44" aria-hidden="true"></canvas>
+            <div class="as-fonte-txt"><h3 id="as-n-ponte">Ponte local</h3><p>Os terminalzinhos do Maestri, Claude Code, Codex, agy, OpenCode e MiniMax.</p><p class="as-fonte-estado" id="as-e-ponte"></p></div>
+            <button class="botao secundario" type="button" data-guia="ponte" aria-describedby="as-n-ponte as-e-ponte">Como ligar</button>
+          </li>
+          <li class="as-fonte" data-fonte="tucano">
+            <canvas class="as-fonte-sprite" width="44" height="44" aria-hidden="true"></canvas>
+            <div class="as-fonte-txt"><h3 id="as-n-tucano">Tucano</h3><p>Os tucaninhos do seu Tucano, pela ponte, na sala Ninho.</p><p class="as-fonte-estado" id="as-e-tucano"></p></div>
+            <button class="botao secundario" type="button" data-guia="tucano" aria-describedby="as-n-tucano as-e-tucano">Como ligar</button>
+          </li>
+          <li class="as-fonte as-breve" data-fonte="mausbot">
+            <canvas class="as-fonte-sprite" width="44" height="44" aria-hidden="true"></canvas>
+            <div class="as-fonte-txt"><h3>MausBot</h3><p>Em breve.</p></div>
+            <span class="as-selo-breve" aria-hidden="true">Em breve</span>
+          </li>
+          <li class="as-fonte as-breve" data-fonte="openbot">
+            <canvas class="as-fonte-sprite" width="44" height="44" aria-hidden="true"></canvas>
+            <div class="as-fonte-txt"><h3>OpenBot</h3><p>Em breve.</p></div>
+            <span class="as-selo-breve" aria-hidden="true">Em breve</span>
+          </li>
+        </ul>
+      </div>
+      <div id="as-guia-agenteschat" class="as-guia" data-guia-de="agenteschat" hidden>
+        <h3 class="as-guia-titulo" tabindex="-1">agentes.chat</h3>
+        <p class="ajuda">Autorize com uma conta do workspace na tela do agentes.chat e volte para cá. O escritório pede só leitura.</p>
+        <p id="as-conexao" class="as-status" role="status"></p>
+        <p id="as-base" class="as-alerta" hidden></p>
+        <div class="acoes"><a id="as-conectar" class="botao" href="/oauth/conectar" data-conectar>Conectar ao agentes.chat</a><button id="as-copiar-link" class="botao secundario" type="button">Copiar o link</button></div>
+        <p id="as-link" class="as-link" hidden><label for="as-link-campo">Copie o endereço e abra na barra do navegador:</label><input id="as-link-campo" class="as-campo" type="text" readonly spellcheck="false" autocomplete="off"></p>
+      </div>
+      <div id="as-guia-ponte" class="as-guia" data-guia-de="ponte" hidden>
+        <h3 class="as-guia-titulo" tabindex="-1">Ponte local</h3>
+        <p class="ajuda">Um programa pequeno, em Go, que roda no computador dos terminais e não gasta token. Quem lê a ponte é este navegador: nada vai para o servidor.</p>
+        <ol class="as-guia-passos">
+          <li>Compile a ponte, na pasta <code>ponte/</code> do código-fonte:
+            <div class="as-cmd"><code id="as-cmd-build">go build -o ~/.local/bin/ponte ./cmd/ponte</code><button class="botao secundario" type="button" data-copiar="as-cmd-build" aria-label="Copiar o comando de compilar">Copiar</button></div>
+            <p class="ajuda">No Windows, compile em <code>%LOCALAPPDATA%\Firmopolis\bin\ponte.exe</code>; o guia da ponte tem o passo a passo.</p></li>
+          <li>Instale os ganchos dos programas deste computador:
+            <div class="as-cmd"><code id="as-cmd-ganchos">ponte setup --aplicar</code><button class="botao secundario" type="button" data-copiar="as-cmd-ganchos" aria-label="Copiar o comando de instalar os ganchos">Copiar</button></div></li>
+          <li>Libere este endereço; o comando mostra o token:
+            <div class="as-cmd"><code id="as-cmd-setup">ponte setup --aplicar --origem</code><button class="botao secundario" type="button" data-copiar="as-cmd-setup" aria-label="Copiar o comando de liberar este endereço">Copiar</button></div></li>
+          <li>Deixe a ponte rodando:
+            <div class="as-cmd"><code id="as-cmd-rodar">ponte</code><button class="botao secundario" type="button" data-copiar="as-cmd-rodar" aria-label="Copiar o comando de rodar">Copiar</button></div></li>
+          <li><form id="as-form-ponte" novalidate><label for="as-pt-token">Cole o token que o passo 3 mostrou</label>
+            <div class="st-linha"><input id="as-pt-token" class="as-campo" type="password" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="as-pt-estado"><button id="as-pt-ligar" class="botao" type="submit">Ligar</button></div></form></li>
+        </ol>
+        <p id="as-pt-estado" class="as-status" role="status"></p>
+        <details class="as-programas"><summary>O que cada programa pede</summary>
+          <ul class="ajuda">
+            <li><strong>Maestri:</strong> nada a mais. Cada terminal ganha o próprio nome e a sala do workspace.</li>
+            <li><strong>Claude Code, agy, OpenCode e MiniMax:</strong> o comando do passo 2 instala os ganchos. Sessões já abertas entram depois de reiniciar.</li>
+            <li><strong>Codex:</strong> depois do passo 2, abra o <code>codex</code>, rode <code>/hooks</code> e aprove.</li>
+          </ul>
+        </details>
+        <p class="ajuda">Os terminais estão em outra máquina, como uma VM? Use o espelho, em Personalizar &gt; Ponte local.</p>
+      </div>
+      <div id="as-guia-tucano" class="as-guia" data-guia-de="tucano" hidden>
+        <h3 class="as-guia-titulo" tabindex="-1">Tucano</h3>
+        <p class="ajuda">Os agentes do Tucano chegam pela ponte local: ligue a ponte primeiro. A leitura usa uma chave de nível Ler, que nunca sai da ponte.</p>
+        <ol class="as-guia-passos">
+          <li>No Tucano, em Configurações &gt; Harnesses, gere uma chave de nível <strong>Ler</strong> (o padrão é Configurar: troque antes de gerar).</li>
+          <li>Guarde a chave num arquivo só seu (cole e aperte Ctrl+D):
+            <div class="as-cmd"><code id="as-cmd-chave">umask 077; cat &gt; ~/tucano-chave.txt</code><button class="botao secundario" type="button" data-copiar="as-cmd-chave" aria-label="Copiar o comando de guardar a chave">Copiar</button></div></li>
+          <li>Ligue o Tucano na ponte e apague o arquivo:
+            <div class="as-cmd"><code id="as-cmd-tucano">ponte setup --aplicar --tucano http://127.0.0.1:7337/mcp --tucano-chave-arquivo ~/tucano-chave.txt &amp;&amp; rm ~/tucano-chave.txt</code><button class="botao secundario" type="button" data-copiar="as-cmd-tucano" aria-label="Copiar o comando de ligar o Tucano">Copiar</button></div></li>
+        </ol>
+        <p id="as-tc-estado" class="as-status" role="status"></p>
+        <p class="ajuda">Responder aos tucaninhos por aqui é opcional: usa outra chave, de nível <strong>Falar</strong>, e o relé do servidor. Veja <a id="as-tc-guia" href="https://github.com/HelbertMoura/escritorio-agentes/blob/main/ponte/README.md#responder-pelo-firmópolis-opcional" target="_blank" rel="noopener noreferrer">o guia da ponte (abre em nova aba)</a>.</p>
+      </div>
+      <div class="acoes"><button id="as-voltar" class="botao secundario" type="button" hidden>Voltar às fontes</button><button class="botao fantasma" type="button" data-seguir>Pular</button></div>
     </section>
     <section class="form-bv as-passo" data-passo="cidade" hidden>
       <p class="ajuda">O céu, a chuva e a noite lá fora seguem o tempo da cidade do escritório.</p>
@@ -896,38 +979,38 @@
       </div>
     </div>
   </dialog>
-  <script src="abertura.js?v=153"></script>
-  <script src="avatar.js?v=153"></script>
-  <script src="regiao.js?v=153"></script>
-  <script src="mapa.js?v=153"></script>
-  <script src="expediente.js?v=153"></script>
-  <script src="vida.js?v=153"></script>
-  <script src="apresentacao.js?v=153"></script>
-  <script src="sprites.js?v=153"></script>
-  <script src="ponte.js?v=153"></script>
-  <script src="zeladoria.js?v=153"></script>
-  <script src="som.js?v=153"></script>
-  <script src="radio.js?v=153"></script>
-  <script src="ceu.js?v=153"></script>
-  <script src="clima.js?v=153"></script>
-  <script src="festas.js?v=153"></script>
-  <script src="simular.js?v=153"></script>
-  <script src="efeitos.js?v=153"></script>
-  <script src="brincar.js?v=153"></script>
-  <script src="tv.js?v=153"></script>
-  <script src="jornal.js?v=153"></script>
-  <script src="novidades.js?v=153"></script>
-  <script src="timelapse.js?v=153"></script>
-  <script src="avisar.js?v=153"></script>
-  <script src="resposta_rapida.js?v=153"></script>
-  <script src="linha_tempo.js?v=153"></script>
-  <script src="reunioes.js?v=153"></script>
-  <script src="times_auto.js?v=153"></script>
-  <script src="recepcao.js?v=153"></script>
-  <script src="app.js?v=153"></script>
-  <script src="personalizar.js?v=153"></script>
-  <script src="ajustes.js?v=153"></script>
-  <script src="assistente.js?v=153"></script>
-  <script src="chat_sala.js?v=153"></script>
+  <script src="abertura.js?v=157"></script>
+  <script src="avatar.js?v=157"></script>
+  <script src="regiao.js?v=157"></script>
+  <script src="mapa.js?v=157"></script>
+  <script src="expediente.js?v=157"></script>
+  <script src="vida.js?v=157"></script>
+  <script src="apresentacao.js?v=157"></script>
+  <script src="sprites.js?v=157"></script>
+  <script src="ponte.js?v=157"></script>
+  <script src="zeladoria.js?v=157"></script>
+  <script src="som.js?v=157"></script>
+  <script src="radio.js?v=157"></script>
+  <script src="ceu.js?v=157"></script>
+  <script src="clima.js?v=157"></script>
+  <script src="festas.js?v=157"></script>
+  <script src="simular.js?v=157"></script>
+  <script src="efeitos.js?v=157"></script>
+  <script src="brincar.js?v=157"></script>
+  <script src="tv.js?v=157"></script>
+  <script src="jornal.js?v=157"></script>
+  <script src="novidades.js?v=157"></script>
+  <script src="timelapse.js?v=157"></script>
+  <script src="avisar.js?v=157"></script>
+  <script src="resposta_rapida.js?v=157"></script>
+  <script src="linha_tempo.js?v=157"></script>
+  <script src="reunioes.js?v=157"></script>
+  <script src="times_auto.js?v=157"></script>
+  <script src="recepcao.js?v=157"></script>
+  <script src="app.js?v=157"></script>
+  <script src="personalizar.js?v=157"></script>
+  <script src="ajustes.js?v=157"></script>
+  <script src="assistente.js?v=157"></script>
+  <script src="chat_sala.js?v=157"></script>
 </body>
 </html>

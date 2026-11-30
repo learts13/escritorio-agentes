@@ -6,6 +6,20 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## Unreleased
 
+## 2.5.1 · 2026-11-29 · Guides for every source
+
+Release [`v2.5.1`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.5.1). Commits: [`v2.5.0...v2.5.1`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.5.0...v2.5.1).
+
+### Added
+- **Demo account:** created only from the server command line (`escritorio.py demo criar <user>`), it signs in with a username and password and sees only the preview's fictional data, under the **Modo demonstração · dados fictícios** (demo mode, fictional data) banner. Every route outside its list answers 403 and no write leaves the server. Built for the Google Play review.
+
+### Changed
+- **Site:** the World floor shows all 90 cities as single pixel art scenes (27 state capitals plus Mateus Leme, 50 mid-sized cities and 12 abroad), with new recordings of the globe, Brazil and nine cities, including Recife, Tokyo and Caruaru at São João, plus descriptive alt text on every switch. The office, waiting-for-you and Ninho shots come from the current preview, with fictional felt critters, little terminals, little toucans and little humans, and the Recife and Foz do Iguaçu festivals use the new scenes. The board lists the session lock, and **Get the app** has pixel buttons: **Google Play · awaiting review** (it becomes **Get it on Google Play** once the app is out) and **App Store · coming soon**.
+- **Agent sources in the setup wizard:** step 1 is now **De onde vêm os seus agentes?** (where do your agents come from?), with one card per source (agentes.chat, local bridge and Tucano; MausBot and OpenBot coming soon), each source's status and a short guide with copyable commands. The bridge token is pasted right there. Turn on one, several or none.
+- **Bar only with no source:** the bar above the map shows up only when no source is on, with **Conectar uma fonte** (connect a source). With the bridge on, a disconnected agentes.chat raises no alert; its status lives in **Personalizar > Fontes de agentes**, with a low-key **Reconnect**.
+- **Optional `AGENTES_ORG`:** `instalar.sh`, `docker-compose.yml` and the server start without it. agentes.chat shows as unavailable (no Connect, no shortcuts, one log line at startup) and the office runs on the local bridge and Tucano. When set, it still has to be a valid id.
+- **Help:** the texts no longer treat agentes.chat as the only source and point to the source guides.
+
 ## 2.5.0 · 2026-11-29 · Little toucan replies and session lock
 
 Release [`v2.5.0`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.5.0). Commits: [`v2.4.0...v2.5.0`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.4.0...v2.5.0).
