@@ -549,11 +549,36 @@
             <p id="equipe-aviso" class="aviso-form" role="status"></p>
             <div class="acoes"><button id="equipe-salvar" class="botao" type="button">Salvar times</button><button id="equipe-desfazer" class="botao fantasma" type="button">Desfazer</button><button id="equipe-arquivo" class="link-botao" type="button" hidden>Voltar ao times.json</button></div>
           </section>
+          <section id="a-temas" class="cartao ajuste so-admin" aria-labelledby="t-temas" hidden>
+            <h2 id="t-temas">Tema do escritório</h2>
+            <p id="temas-ajuda-predio" class="ajuda">A arte do mapa, do Modo construção e da tela de visita: móveis, pisos, paredes e enfeites. Vale para o prédio inteiro e para os andares que não escolheram um tema próprio. Para ter um tema próprio, quem administra o servidor gera o atlas com a ferramenta e coloca em <code>dados/temas/&lt;nome&gt;/</code>; a lista abaixo mostra os que estão lá, com a licença de cada um.</p>
+            <p id="temas-ajuda-andar" class="ajuda" hidden>A arte deste andar no mapa e no Modo construção: móveis, pisos, paredes e enfeites. Sem escolha própria, o andar segue o tema do prédio. A lista de temas é a mesma do prédio.</p>
+            <p id="temas-origem" class="ajuda" hidden></p>
+            <ul id="temas-lista" class="temas-lista"></ul>
+            <p id="temas-vazio" class="ajuda" hidden>Nenhum tema disponível.</p>
+            <div class="acoes"><button id="temas-seguir" class="botao secundario" type="button" hidden>Seguir o prédio</button></div>
+            <p id="temas-aviso" class="aviso-form" role="status"></p>
+          </section>
           <section id="a-reunioes" class="cartao ajuste so-admin" aria-labelledby="t-reunioes" hidden>
             <h2 id="t-reunioes">Links das salas de reunião</h2>
             <p class="ajuda">Cole o link fixo de cada sala, de Google Meet, Zoom, Jitsi, Teams ou Whereby. Quem é do andar vê o botão “Entrar na reunião”, que abre a chamada em outra aba.</p>
             <ul id="reunioes-links" class="reunioes-links"></ul>
             <p id="reunioes-links-aviso" class="aviso-form" role="status"></p>
+          </section>
+          <section id="a-voz" class="cartao ajuste so-admin" aria-labelledby="t-voz" hidden>
+            <h2 id="t-voz">Voz por proximidade</h2>
+            <p class="ajuda">A equipe fala pelo mapa: quem está perto se ouve, quem se afasta some. O áudio vai direto de um navegador para o outro e não passa pelo servidor. Sem TURN, a voz usa só o STUN público e pode não atravessar algumas redes; com TURN, ela passa por um retransmissor.</p>
+            <form id="form-voz" class="form-andar" novalidate aria-labelledby="t-voz">
+              <label for="voz-turn-urls">Endereços do TURN (um por linha)</label>
+              <textarea id="voz-turn-urls" rows="3" maxlength="900" spellcheck="false" autocomplete="off" placeholder="turn:turn.exemplo.com:3478" aria-describedby="voz-turn-ajuda"></textarea>
+              <label for="voz-turn-usuario">Usuário do TURN</label>
+              <input id="voz-turn-usuario" type="text" maxlength="128" autocomplete="off">
+              <label for="voz-turn-senha">Senha do TURN</label>
+              <input id="voz-turn-senha" type="password" maxlength="128" autocomplete="off" aria-describedby="voz-turn-ajuda">
+              <p id="voz-turn-ajuda" class="ajuda">Até 4 endereços, com esquema stun, stuns, turn ou turns. Quem tem conta no escritório vê a credencial, porque o navegador precisa dela para falar com o TURN.</p>
+              <p id="voz-aviso" class="aviso-form" role="status"></p>
+              <div class="acoes"><button id="voz-salvar" class="botao" type="submit">Salvar TURN</button><button id="voz-tirar" class="botao secundario" type="button">Tirar o TURN</button></div>
+            </form>
           </section>
           <section id="a-conexao" class="cartao ajuste so-admin" aria-labelledby="t-conexao" hidden>
             <h2 id="t-conexao">Conexão deste andar</h2>
@@ -1007,6 +1032,7 @@
   <script src="reunioes.js?v=157"></script>
   <script src="times_auto.js?v=157"></script>
   <script src="recepcao.js?v=157"></script>
+  <script src="voz.js?v=157"></script>
   <script src="app.js?v=157"></script>
   <script src="personalizar.js?v=157"></script>
   <script src="ajustes.js?v=157"></script>

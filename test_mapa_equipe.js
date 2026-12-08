@@ -416,5 +416,28 @@ async function montar(lista, eu = "eu", globais = {}) {
     }
   }
 
+  // a voz por proximidade (voz.js): a presença leva voz e aba; 409 de outra aba avisa e desliga; a lista do andar segue sem o usuario
+  {
+    const { t, m } = await montar([pessoa("bia", "Bia", 150, 100, "recepcao", { voz: true }), pessoa("caio", "Caio", 140, 100, "recepcao")]);
+    assert.deepEqual(JSON.parse(JSON.stringify(t.Vida.pessoas().filter(p => !p.eu).map(p => [p.usuario, p.voz]))), [["bia", true], ["caio", false]]);
+    assert.ok(!JSON.stringify(t.Vida.equipe(m)).includes("bia"), "o usuario não vai para a lista");
+    t.agora += 1000; await t.timers(); await t.okPosts(); t.agora += 1000;
+    const antes = t.pedidos.filter(p => p.url.startsWith("api/presenca")).length;
+    t.Vida.voz(true, "a1b2c3d4");
+    const posts = t.pedidos.filter(p => p.url.startsWith("api/presenca"));
+    assert.equal(posts.length, antes + 1, "a presença sai na hora");
+    assert.deepEqual(JSON.parse(posts.at(-1).opcoes.body).voz, true);
+    assert.equal(JSON.parse(posts.at(-1).opcoes.body).aba, "a1b2c3d4");
+    await t.responder("api/presenca", 409, { codigo: "voz", mensagem: "A voz está ligada em outra aba ou aparelho." });
+    const ev = t.eventos.find(e => e.type === "voz-mudou");
+    assert.ok(ev, "o 409 avisa o voz.js");
+    assert.deepEqual(JSON.parse(JSON.stringify(ev.detail)), { ligada: false, motivo: "outra-aba" });
+    t.agora += 2000; await t.timers();
+    const depois = t.pedidos.filter(p => p.url.startsWith("api/presenca")).at(-1);
+    assert.equal(JSON.parse(depois.opcoes.body).voz, false, "a perdedora não insiste");
+    assert.equal(JSON.parse(depois.opcoes.body).aba, "a1b2c3d4");
+    await t.okPosts();
+  }
+
   console.log("test_mapa_equipe: ok");
 })().catch(e => { console.error(e); process.exit(1); });

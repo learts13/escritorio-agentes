@@ -84,8 +84,12 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Os runners da dm-maestri são compartilhados entre repositórios (mesmo usuário e mesmo Docker), e o
+      # builder "atual" do buildx vale para todos. O builder default (o Docker do runner) não depende
+      # do builder que outro job deixou como atual (falha de 30/11 no eco-plataforma, PR #69).
       - uses: docker/build-push-action@v6
         with:
+          builder: default
           context: .
           push: true
           tags: |

@@ -42,9 +42,9 @@ async function iniciar() {
   if (!Brincar.demo && Andar.seguir(config)) marcarAndarNaUrl();
   Expediente.definir(config.expediente);   // sem a chave (demonstração, servidor antigo): 07:00 às 20:00
   if (window.Radio) Radio.configurar(config.radio);   // a rádio da internet do andar (Personalizar), ou nenhuma
-  const pasta = `tema/`;
-  const mapaJson = await json(pasta + "atlas.json");
-  const img = await imagem(`${pasta}atlas.png?v=${encodeURIComponent(mapaJson.versao || "")}`);
+  if (window.Voz) Voz.configurar(config.voz);   // a voz por proximidade: sem a chave (servidor antigo, demonstração, prévia), indisponível
+  const mapaJson = await json(Andar.com("tema/atlas.json"));   // o atlas do andar atual (o principal não leva ?andar=)
+  const img = await imagem(Andar.com(`tema/atlas.png?v=${encodeURIComponent(mapaJson.versao || "")}`));
   atlas = { img, json: mapaJson };
   try { logoImg = await imagem(config.logo || "logo.png"); } catch (e) { logoImg = null; }
   aplicarConfig();
@@ -553,6 +553,7 @@ for (const ev of ["pointerdown", "pointermove", "wheel", "keydown"]) addEventLis
 const climaMexendo = () => !!window.Clima && (Clima.chove() || Clima.tipo() === "neve") && !menosMovimento.matches;
 function quadro(t) {
   requestAnimationFrame(quadro);   // no topo: um erro neste quadro não para o laço
+  if (window.Voz) Voz.passo();   // a voz por proximidade: volume, quem fala e a malha, a toda taxa (não depende do modo econômico)
   if (predio && mundo) {
     const mexendo = Vida.mexendo(mundo) || !!cam.alvo || !!arrasto || !!pinca || t - mexeuEm < 9000;
     const animando = climaMexendo() || (!!festa && !menosMovimento.matches);
@@ -852,7 +853,19 @@ function desenharGente(p, t) {
   const acao = p.pose === "andando" ? "andar" : p.pose === "acenando" ? "acenar" : "parar";
   if (escala !== 1) { ctx.save(); ctx.scale(escala, escala); }
   Sprites.gente(ctx, Math.round(p.x - 6), Math.round(p.y), Math.floor(p.passos / 3) % 4, p.lado < 0, p.semente, acao, menosMovimento.matches ? 0 : t, Avatar.visualGente(p.ap));
+  balaoVoz(p, t);
   if (escala !== 1) ctx.restore();
+}
+
+// a voz por proximidade (voz.js): o balão de quem está transmitindo, do lado de trás do boneco; com "reduzir movimento", parado
+function balaoVoz(p, t) {
+  if (!window.Voz) return;
+  if (p.eu ? Voz.estado() !== "falando" : !Voz.falando(p.usuario)) return;
+  const x = Math.round(p.x) + (p.lado < 0 ? 6 : -19), y = Math.round(p.y) - 22, q = menosMovimento.matches ? 0 : Math.floor(t / 170) % 3;
+  ctx.fillStyle = "#1b1b22"; ctx.fillRect(x - 1, y - 1, 13, 11); ctx.fillRect(x + 3, y + 10, 2, 2);
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, 11, 9);
+  ctx.fillStyle = "#1b1b22";
+  [3, 5, 4].forEach((h, i) => { const a = q === i ? 2 : 0; ctx.fillRect(x + 2 + i * 3, y + 7 - h - a, 2, h + a); });
 }
 
 // o entregador da greve atendida é um figurante (não está no mundo.bonecos): o mesmo avatar, com o item nas mãos enquanto traz
@@ -3141,7 +3154,7 @@ $("tentar").addEventListener("click", () => { $("faixa-erro-txt").textContent = 
 
 // ---------- som --------------------------------------------------------------------
 // painel de som: liga/desliga geral, volume e cada tipo de som
-const CATEGORIAS = [["teclado", "Teclado de quem digita"], ["conversa", "Conversas (simlês)"], ["jogos", "Jogos"], ["avisos", "Avisos de aprovação"], ["clima", "Chuva e trovão"], ["ambiente", "Portas e ambiente"]];
+const CATEGORIAS = [["teclado", "Teclado de quem digita"], ["conversa", "Conversas (simlês)"], ["jogos", "Jogos"], ["avisos", "Avisos de aprovação"], ["clima", "Chuva e trovão"], ["ambiente", "Portas e ambiente"], ["voz", "Voz das pessoas"]];
 function montarPainelSom() {
   const p = $("painel-som"), c = Som.config;
   p.replaceChildren();
@@ -3152,13 +3165,17 @@ function montarPainelSom() {
   vol.addEventListener("input", () => Som.ajustar({ volume: +vol.value }));
   const lv = elem("label", "linha-som volume"); lv.append(elem("span", null, "Volume"), vol); p.append(lv);
   for (const [k, rot] of CATEGORIAS) { const i = elem("input"); i.type = "checkbox"; i.checked = c[k]; i.addEventListener("change", () => Som.ajustar({ [k]: i.checked })); p.append(linha(rot, i)); }
+  const volVoz = elem("input"); volVoz.type = "range"; volVoz.min = "0"; volVoz.max = "1"; volVoz.step = "0.05"; volVoz.value = c.vozVolume ?? 0.8; volVoz.setAttribute("aria-label", "Volume da voz");
+  volVoz.addEventListener("input", () => Som.ajustar({ vozVolume: +volVoz.value }));
+  const lvVoz = elem("label", "linha-som volume"); lvVoz.append(elem("span", null, "Volume da voz"), volVoz); lvVoz.hidden = !(window.Voz && Voz.disponivel()); p.append(lvVoz);
+  if (window.Voz) Voz.painel(p, document);
 }
 function atualizarBotaoSom() {
   const on = Som.ligado;
   $("som").setAttribute("aria-pressed", String(on));
   $("som").setAttribute("aria-label", on ? "Sons ligados: abrir ajustes" : "Sons desligados: abrir ajustes");
 }
-function fecharPainelSom(devolverFoco) { const p = $("painel-som"); if (p.hidden) return; p.hidden = true; $("som").setAttribute("aria-expanded", "false"); if (devolverFoco) $("som").focus(); }
+function fecharPainelSom(devolverFoco) { const p = $("painel-som"); if (p.hidden) return; p.hidden = true; if (window.Voz) Voz.fecharPainel(); $("som").setAttribute("aria-expanded", "false"); if (devolverFoco) $("som").focus(); }
 if (window.Simular) { $("simular").hidden = false; $("simular").addEventListener("click", () => Simular.abrir()); }   // simular.js: data, hora e clima (só visual)
 $("som").addEventListener("click", ev => {
   ev.stopPropagation();
@@ -3419,11 +3436,19 @@ function abrirEquipe(abre, foco) {
   const alvo = foco && $("equipe-lista").querySelector(`li[data-chave="${CSS.escape(foco)}"] button`);
   if (alvo) { alvo.focus(); alvo.closest("li").scrollIntoView({ block: "nearest" }); }
 }
+// a voz por proximidade (voz.js): quem está transmitindo, pelo texto "falando" na lista (nunca só a cor do balão)
+function falandoDe(p) {
+  if (!window.Voz) return false;
+  if (p.eu) return Voz.estado() === "falando";
+  const q = Vida.pessoas().find(x => x.ref === p.chave);
+  return !!q && Voz.falando(q.usuario);
+}
+if (window.Voz) Voz.aoMudar(() => { equipeAssinatura = ""; desenharEquipe(); });
 function desenharEquipe() {
   if (!equipeAberta || !mundo || !config) return;
   const eq = config.equipe, lista = Vida.equipe(mundo), noSaguao = Andar.perfil(config).noSaguao, total = Vida.noPredio();
   const dm = { equipe: eq, noSaguao }, comPainel = !!(window.ChatSala && ChatSala.abrirDM);   // o painel carrega depois do app.js
-  const assinatura = JSON.stringify([lista, !!eq, total, minhaSala, comPainel]);
+  const assinatura = JSON.stringify([lista, !!eq, total, minhaSala, comPainel, lista.map(falandoDe)]);
   if (assinatura === equipeAssinatura) return;
   equipeAssinatura = assinatura;
   const comTotal = noSaguao && total !== null;   // só no saguão: o total do prédio, sem nome (D12 a)
@@ -3439,7 +3464,7 @@ function desenharEquipe() {
     const ico = elem("span", "status-ico"); ico.dataset.status = p.status || "nenhum"; ico.setAttribute("aria-hidden", "true");
     const quem = elem("span", "equipe-quem");
     quem.append(elem("span", "equipe-nome", p.eu ? `${p.nome} (você)` : p.nome),
-      elem("span", "equipe-onde", [p.sala, p.status && NOME_STATUS[p.status], p.texto].filter(Boolean).join(" · ")));
+      elem("span", "equipe-onde", [p.sala, p.status && NOME_STATUS[p.status], p.texto, falandoDe(p) && "falando"].filter(Boolean).join(" · ")));
     li.append(ico, quem);
     if (!p.eu) {
       const acoes = elem("span", "equipe-acoes");
@@ -3769,11 +3794,14 @@ async function trocarAndar(id, aviso) {
   fecharResumoSala(false);   // o resumo da sala do andar de antes também
   try {
     const c = await json("api/config");   // com o andar novo; falhando, nada do andar de antes é mexido
+    const mapaJson = await json(Andar.com("tema/atlas.json"));   // a arte do andar novo, antes de remontar o prédio
+    const img = await imagem(Andar.com(`tema/atlas.png?v=${encodeURIComponent(mapaJson.versao || "")}`));
     reiniciarAndar();
     enquadradoInicial = false; cam.mexeu = false;   // o novo andar enquadra de novo, mesmo se a câmera foi mexida no anterior
     Andar.seguir(c);   // pediu o principal sem ter acesso: o servidor respondeu pelo primeiro andar da conta
-    config = c; Expediente.definir(c.expediente); if (window.Radio) Radio.configurar(c.radio); aplicarConfig();
+    config = c; Expediente.definir(c.expediente); if (window.Radio) Radio.configurar(c.radio); if (window.Voz) Voz.configurar(c.voz); aplicarConfig();
     await trocarLogo(config.logo);   // o logo do mapa é o do andar novo (o do topo já trocou no aplicarMarca)
+    atlas = { img, json: mapaJson };   // a arte do andar novo; o prédio é remontado na leitura seguinte
     marcarAndarNaUrl();
     if (!$("v-personalizar").hidden) Ajustes.abrir(config);
     trocando = false;

@@ -2,8 +2,8 @@
  * crachás, TV passando o tour em vídeo e a rua à noite no rodapé. Segredo: digite "pizza" em qualquer lugar da página. */
 (function () {
   'use strict';
-  /* O app Android ainda espera a aprovação da Google Play. Quando sair, troque para true: o "Em breve" some e o selo vira o link da loja. */
-  var PLAY_PUBLICADO = false;
+  /* O app Android está na Google Play: o "Em breve" some e o selo vira o link da loja. */
+  var PLAY_PUBLICADO = true;
   var A = window.Abertura;
   var parado = window.matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]estatico\b/.test(location.search);
   var COR = A ? A.COR : {};

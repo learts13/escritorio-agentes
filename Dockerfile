@@ -10,8 +10,8 @@ WORKDIR /app
 COPY requirements-webauthn.txt ./
 RUN python3 -m pip install --no-cache-dir --require-hashes -r requirements-webauthn.txt
 
-COPY escritorio.py acesso.py acesso_webauthn.py andares.py presenca.py social.py planta.py ajustes.py jornal.py avisos.py vapid.py novidades.py visitas_sala.py ./
-COPY conversas_equipe.py migracao_saguao.py anexos.py linha.py ponte_espelho.py tucano_respostas.py ./
+COPY escritorio.py acesso.py acesso_webauthn.py andares.py presenca.py social.py planta.py ajustes.py jornal.py avisos.py vapid.py novidades.py visitas_sala.py voz.py ./
+COPY conversas_equipe.py migracao_saguao.py anexos.py linha.py ponte_espelho.py tucano_respostas.py temas.py ./
 COPY CHANGELOG.pt-BR.md ./
 # os dados fictícios da conta de demonstração (os mesmos da prévia): só o exemplo, nada de ferramentas/*.py
 COPY times.exemplo.json ./

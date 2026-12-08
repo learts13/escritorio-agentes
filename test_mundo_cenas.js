@@ -406,7 +406,7 @@ async function guardadas() {
 async function textosELuzes() {
   const dados = { ...falsa("manaus"), luzes: [[100, 120, 7, 0.5]] };
   for (const escuro of [0, 1]) {
-    const m = await abrirFalsas("manaus", { escuro, jsonCena: () => json(dados) });
+    const m = await abrirFalsas("manaus", { escuro, busca: "?data=2026-03-10", jsonCena: () => json(dados) });   // um dia sem festa
     await decodificar(m);
     const c = m.M.niveis.cidade;
     assert.equal(c.rotulo(), "Cena de manaus. Vida de manaus, com a portaria do escritório no prédio de manaus");
@@ -416,6 +416,12 @@ async function textosELuzes() {
     assert.equal(m.contexto.gravar.some(r => r.join() === "93,113,14,14"), escuro === 1, "a luz da cena, só à noite");
     assert.deepEqual(m.contexto.erros || [], []);
   }
+  // num dia de festa o rótulo ganha a festa do dia: o teste fixa as duas datas em vez de depender da de hoje
+  const f = await abrirFalsas("manaus", { busca: "?data=2026-12-25", jsonCena: () => json(dados) });
+  await decodificar(f);
+  assert.equal(f.M.niveis.cidade.rotulo(),
+    "Cena de manaus. Vida de manaus, com a portaria do escritório no prédio de manaus. Hoje é Natal: a cidade está enfeitada");
+  assert.deepEqual(f.contexto.erros || [], []);
 }
 
 // (e) o que não confere deixa a planta de reserva, sem erro no console, e a reentrada tenta de novo

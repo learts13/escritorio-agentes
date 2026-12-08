@@ -6,6 +6,19 @@ As mudanças que importam neste projeto ficam aqui, da mais nova para a mais ant
 
 ## Não lançado
 
+## 2.6.0 · 2026-12-06 · Voz por proximidade e temas do escritório
+
+Commits: [`v2.5.1...main`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.5.1...main).
+
+### Adicionado
+- **Voz por proximidade:** quem tem conta fala pelo mapa, com áudio ponto a ponto entre navegadores (o servidor só apresenta um ao outro, em memória, sem disco e sem log). O volume cai com a distância, o balão e o texto "falando" mostram quem está transmitindo, e o painel de som tem o botão **Falar**, o mudo e o volume da voz. Só com HTTPS; TURN opcional em **Personalizar > Voz por proximidade**; uma conta usa a voz em uma aba ou aparelho por vez.
+- **Tema do escritório:** a arte do mapa, do Modo construção e da tela de visita (móveis, pisos, paredes e enfeites) pode ser trocada por instalação, sem tocar no tema padrão do repositório. Quem administra o prédio escolhe em **Personalizar > Tema do escritório**; a lista mostra a licença e a quantidade de peças de cada tema e a página recarrega com a arte nova. A escolha fica em `dados/tema.json` e os temas em `dados/temas/<nome>/`; sem escolha, vale o tema padrão, e um tema com arquivo inválido é recusado. O `python ferramentas/montar_tema.py <pasta de PNGs> --nome minha-empresa --licenca "arte da empresa"` gera um tema próprio.
+- **Tema por andar:** num andar extra, a mesma seção vira **Tema deste andar**: quem administra o andar (ou o prédio) escolhe o tema dele, que fica em `dados/andares/<id>/tema.json`, e **Seguir o prédio** apaga a escolha e o andar volta ao tema do prédio. A biblioteca de temas é uma só. No mapa, trocar de andar troca a arte sem recarregar a página; se o atlas do andar não carregar, a troca volta atrás. O atlas de um andar extra só é servido a quem tem sessão e acesso ao andar, e uma escolha que não vale mais (tema apagado ou atlas inválido) não derruba nada: o andar segue o prédio e a tela avisa.
+- **App Android na Google Play:** o app do Firmópolis está disponível na Google Play: o mesmo site em tela cheia (Trusted Web Activity), com os avisos do escritório entregues como notificações do app. A seção **Baixe o app** do site trocou o "aguardando revisão" pelo botão **Baixar no Google Play**.
+
+### Corrigido
+- **Personalizar pelo menu:** abrir o Personalizar pelo menu ou por um link com `#personalizar` mostra de novo os blocos de **Tema**, **Andares** e **Membros**. A troca de `#` disparava uma nova conferência da sessão, que cobria a tela e abortava os pedidos em andamento; agora ela não é disparada nessa troca, e uma leitura interrompida pela cobertura da sessão refaz quando a cobertura levanta.
+
 ## 2.5.1 · 2026-11-29 · Guias para todas as fontes
 
 Release [`v2.5.1`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.5.1). Commits: [`v2.5.0...v2.5.1`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.5.0...v2.5.1).

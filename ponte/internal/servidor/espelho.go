@@ -31,7 +31,7 @@ import (
 const ArquivoEspelho = "espelho.json"
 
 // Versao vai no User-Agent (a Cloudflare barra o do Go).
-const Versao = "2.5.1"
+const Versao = "2.6.0"
 
 const (
 	// MaxEspelho é o teto do corpo; o servidor aceita até 256 KiB. Acima, o dia vai

@@ -6,6 +6,19 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## Unreleased
 
+## 2.6.0 · 2026-12-06 · Proximity voice and office themes
+
+Commits: [`v2.5.1...main`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.5.1...main).
+
+### Added
+- **Proximity voice:** anyone with an account can talk on the map, with peer-to-peer audio between browsers (the server only introduces one to the other, in memory, with no disk and no log). Volume fades with distance, the bubble and the "falando" (speaking) text show who is transmitting, and the sound panel has the **Falar** (talk) button, mute and the voice volume. HTTPS only; optional TURN under **Personalizar > Voz por proximidade**; one account uses voice in one tab or device at a time.
+- **Office theme:** the art of the map, construction mode and the visitor screen (furniture, floors, walls and decorations) can be swapped per installation, without touching the repository's default theme. Whoever runs the building picks one under **Personalizar > Tema do escritório**; the list shows each theme's license and piece count, and the page reloads with the new art. The choice lives in `dados/tema.json` and the themes in `dados/temas/<name>/`; with no choice the default theme applies, and a theme with an invalid file is refused. `python ferramentas/montar_tema.py <PNG folder> --nome minha-empresa --licenca "arte da empresa"` builds your own theme.
+- **Per-floor theme:** on an extra floor, the same section becomes **Tema deste andar** (this floor's theme): whoever runs the floor (or the building) picks its theme, saved in `dados/andares/<id>/tema.json`, and **Seguir o prédio** (follow the building) deletes that choice so the floor goes back to the building's theme. There is a single theme library. On the map, switching floors swaps the art without reloading the page; if the floor's atlas fails to load, the switch rolls back. An extra floor's atlas is only served to whoever has a session and access to that floor, and a choice that no longer works (theme deleted or invalid atlas) breaks nothing: the floor follows the building and the screen says so.
+- **Android app on Google Play:** the Firmópolis app is available on Google Play: the same site in full screen (Trusted Web Activity), with the office's notifications delivered as app notifications. The site's **Baixe o app** (get the app) section swapped "awaiting review" for the **Baixar no Google Play** (get it on Google Play) button.
+
+### Fixed
+- **Personalizar from the menu:** opening Personalizar from the menu or from a link with `#personalizar` shows the **Tema**, **Andares** and **Membros** blocks again. Changing the `#` started a new session check that covered the screen and aborted requests in flight; it is no longer started on that change, and a read interrupted by the session cover runs again once the cover lifts.
+
 ## 2.5.1 · 2026-11-29 · Guides for every source
 
 Release [`v2.5.1`](https://github.com/HelbertMoura/escritorio-agentes/releases/tag/v2.5.1). Commits: [`v2.5.0...v2.5.1`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.5.0...v2.5.1).

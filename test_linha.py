@@ -230,9 +230,15 @@ class Rotas(unittest.TestCase):
         andar = cls.srv.andares[cls.B]
         andar.linha = Linha(andar.pasta, FUSO)
         cls.hoje = datetime.datetime.now(FUSO).date().isoformat()
+        # as duas transições no dia de hoje, em qualquer hora: na primeira hora do dia, a de uma hora atrás cairia no dia
+        # anterior e o /api/linha (que lê hoje por padrão) não a veria. A janela é o dia de hoje ou as duas últimas horas
+        # (o "desde" do resumo), o que for menor; as duas caem em um e dois terços dela
         agora = datetime.datetime.now().timestamp()
-        andar.linha.gravar([("b1", "livre", "aprovacao")], agora - 3600)
-        andar.linha.gravar([("b1", "aprovacao", "livre")], agora - 1800)
+        dia = datetime.datetime.fromtimestamp(agora, FUSO)
+        comeco = max(dia.replace(hour=0, minute=0, second=0, microsecond=0).timestamp(), agora - 7200)
+        janela = agora - comeco
+        andar.linha.gravar([("b1", "livre", "aprovacao")], comeco + janela / 3)
+        andar.linha.gravar([("b1", "aprovacao", "livre")], comeco + janela * 2 / 3)
 
     def test_membro_le_a_linha_e_o_resumo_do_andar(self):
         q = f"?andar={self.B}"

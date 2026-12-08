@@ -34,6 +34,12 @@ const Ajustes = (() => {
     return d;
   }
   function aviso(id, t, tipo) { const a = $(id); a.textContent = t; a.className = "aviso-form" + (tipo ? ` ${tipo}` : ""); }
+  // a cobertura da sessão (acesso.js) aborta o pedido enquanto confere o estado: a seção fica como está e a leitura refaz
+  // quando a cobertura levantar, em vez de sumir com o bloco
+  const abortado = e => e && e.name === "AbortError";
+  function refazerAoRetomar(ler) {
+    window.addEventListener("acesso:retomar", () => { if (cfg && !$("v-personalizar").hidden) ler(); }, { once: true });
+  }
 
   // ---------- clima -----------------------------------------------------------------------
   const climaOk = c => c && typeof c.cidade === "string" && Number.isFinite(c.lat) && Number.isFinite(c.lon);
@@ -627,7 +633,7 @@ const Ajustes = (() => {
         .map(a => ({ id: a.id, nome: a.nome, org: typeof a.org === "string" ? a.org : "", conexao: typeof a.conexao === "string" ? a.conexao : "", cidade: Andar.cidadeOk(a.cidade) }));
       $("a-andares").hidden = false;
       mostrarAndares();
-    } catch (e) { if (e.status === 401) return; $("a-andares").hidden = true; }
+    } catch (e) { if (e.status === 401) return; if (abortado(e)) return refazerAoRetomar(lerAndares); $("a-andares").hidden = true; }
   }
   $("form-andar").addEventListener("submit", async ev => {
     ev.preventDefault();
@@ -799,7 +805,7 @@ const Ajustes = (() => {
         .map(v => ({ id: v.id, nome: typeof v.nome === "string" ? v.nome : "", andares: listaAndares(v.andares), expira: typeof v.expira === "string" ? v.expira : "" }));
       $("a-membros").hidden = false;
       mostrarMembros();
-    } catch (e) { if (e.status === 401) return; $("a-membros").hidden = true; }
+    } catch (e) { if (e.status === 401) return; if (abortado(e)) return refazerAoRetomar(lerMembros); $("a-membros").hidden = true; }
   }
   $("form-convite").addEventListener("submit", async ev => {
     ev.preventDefault();
@@ -894,6 +900,101 @@ const Ajustes = (() => {
     }
   });
 
+  // ---------- voz por proximidade: o TURN (POST /api/voz/config, só o admin do prédio) --------------
+  // Sem TURN a voz usa só o STUN público; com TURN, um retransmissor para atravessar redes fechadas. A credencial vai no
+  // /api/config para quem tem sessão, porque o navegador precisa dela para falar com o TURN.
+  function mostrarVoz() {
+    const t = cfg && cfg.voz && cfg.voz.turn && typeof cfg.voz.turn === "object" ? cfg.voz.turn : null;
+    $("voz-turn-urls").value = t && Array.isArray(t.urls) ? t.urls.join("\n") : "";
+    $("voz-turn-usuario").value = t && typeof t.usuario === "string" ? t.usuario : "";
+    $("voz-turn-senha").value = t && typeof t.senha === "string" ? t.senha : "";
+    aviso("voz-aviso", "");
+  }
+  async function salvarVoz(turn) {
+    const botoes = [...document.querySelectorAll("#a-voz button")];
+    botoes.forEach(b => { b.disabled = true; });
+    aviso("voz-aviso", "Salvando…");
+    try {
+      await pedir("api/voz/config", { turn }, true);
+      if (cfg) cfg.voz = { ...(cfg.voz || {}), turn };
+      mostrarVoz();
+      if (window.Voz && cfg) Voz.configurar(cfg.voz);   // esta aba já passa a usar o que vale
+      aviso("voz-aviso", turn ? "Pronto: a voz passa a usar este TURN." : "Pronto: a voz voltou a usar só o STUN público.", "ok");
+    } catch (e) { aviso("voz-aviso", `Não salvou: ${e.message}`, "ruim"); }
+    finally { botoes.forEach(b => { b.disabled = false; }); }
+  }
+  function ligarVoz() {
+    $("form-voz").addEventListener("submit", ev => {
+      ev.preventDefault();
+      const urls = $("voz-turn-urls").value.split("\n").map(u => u.trim()).filter(Boolean);
+      const usuario = $("voz-turn-usuario").value.trim(), senha = $("voz-turn-senha").value;
+      if (urls.length > 4) { aviso("voz-aviso", "No máximo 4 endereços.", "ruim"); $("voz-turn-urls").focus(); return; }
+      if (!urls.length) { salvarVoz(null); return; }
+      if (!usuario || !senha) { aviso("voz-aviso", "Com endereço, o TURN precisa de usuário e senha.", "ruim"); (!usuario ? $("voz-turn-usuario") : $("voz-turn-senha")).focus(); return; }
+      salvarVoz({ urls, usuario, senha });
+    });
+    $("voz-tirar").addEventListener("click", () => salvarVoz(null));
+  }
+  ligarVoz();
+
+  // ---------- tema do andar (GET /api/temas e POST /api/tema; quem administra o andar) ----------------
+  // O tema é a arte do mapa (o atlas): a do prédio, ou a do andar, quando ele escolheu uma. A lista vem do servidor;
+  // "Aplicar" manda só o nome e "Seguir o prédio" manda null; a página recarrega depois da confirmação, porque o
+  // atlas é lido na abertura. Texto do servidor só por textContent.
+  let temas = [], botoesTema = [], estadoTema = "";
+  const ORIGEM_TEMA = { herdado: "Este andar segue o tema do prédio.", aplicado: "Tema escolhido para este andar.",
+                        padrao: "Tema escolhido para este andar.",
+                        invalido: "A escolha deste andar não vale mais; está seguindo o prédio." };
+  $("temas-seguir").addEventListener("click", () => aplicarTema(null));
+  function mostrarTemas() {
+    botoesTema = [];
+    $("temas-vazio").hidden = temas.length > 0;
+    $("temas-lista").replaceChildren(...temas.map(t => {
+      const nome = t.padrao ? "Tema padrão" : t.nome, li = el("li", "tema-linha"), txt = el("div", "tema-txt");
+      txt.append(el("strong", null, nome), el("span", "suave", `${t.pecas} ${t.pecas === 1 ? "peça" : "peças"}${t.licenca ? ` · ${t.licenca}` : ""}`));
+      const bt = el("button", "botao secundario", t.ativo ? "Em uso" : "Aplicar");   // o estado fica por texto, não só por cor
+      bt.type = "button"; bt.disabled = t.ativo;
+      bt.setAttribute("aria-label", t.ativo ? `${nome}: em uso` : `Aplicar o tema ${nome}`);
+      bt.addEventListener("click", () => aplicarTema(t.nome));
+      botoesTema.push(bt);
+      li.append(txt, bt);
+      return li;
+    }));
+    // de onde vem o tema em uso, e o caminho de volta para o do prédio (só num andar extra)
+    const seguir = $("temas-seguir");
+    $("temas-origem").textContent = modoAndar ? ORIGEM_TEMA[estadoTema] || "" : "";
+    $("temas-origem").hidden = !modoAndar;
+    seguir.hidden = !(modoAndar && estadoTema !== "" && estadoTema !== "herdado");
+    seguir.disabled = false;   // depois de uma falha, o caminho de volta continua clicável
+    botoesTema.push(seguir);
+  }
+  async function aplicarTema(nome) {   // o nome do tema, ou null para o andar voltar a seguir o prédio
+    botoesTema.forEach(b => { b.disabled = true; });
+    aviso("temas-aviso", nome ? "Aplicando…" : "Voltando ao tema do prédio…");
+    try {
+      await pedir("api/tema", { tema: nome });
+      aviso("temas-aviso", "Pronto: recarregando para o mapa usar a arte nova…", "ok");
+      location.reload();
+    } catch (e) {
+      aviso("temas-aviso", `Não aplicou: ${e.message}`, "ruim");
+      mostrarTemas();   // sem a confirmação do servidor nada muda: os botões voltam ao que eram
+    }
+  }
+  async function lerTemas() {   // não admin (403) ou prévia: a seção continua escondida
+    if (demo()) return;
+    temas = []; estadoTema = "";   // nada do andar de antes fica na tela enquanto a lista não chega
+    $("temas-lista").replaceChildren(); $("temas-vazio").hidden = true;
+    try {
+      const d = await pedir("api/temas");
+      temas = (Array.isArray(d.temas) ? d.temas : []).filter(t => t && typeof t.nome === "string")
+        .map(t => ({ nome: t.nome, licenca: typeof t.licenca === "string" ? t.licenca : "", pecas: Number.isInteger(t.pecas) ? t.pecas : 0,
+                     padrao: t.padrao === true, ativo: t.ativo === true }));
+      estadoTema = typeof d.estado === "string" ? d.estado : "";
+      $("a-temas").hidden = false;
+      mostrarTemas();
+    } catch (e) { if (e.status === 401) return; if (abortado(e)) return refazerAoRetomar(lerTemas); $("a-temas").hidden = true; }
+  }
+
   // ---------- abrir (a cada ida ao Personalizar) -------------------------------------------
   function abrir(c) {
     if (!c) return;
@@ -908,10 +1009,17 @@ const Ajustes = (() => {
     // extra, onde quem administra o andar escolhe a cidade dele; no saguão não há times nem conexão
     const p = Andar.perfil(c);
     $("a-datas").hidden = !p.predio;
+    $("a-voz").hidden = !p.predio;   // o TURN da voz é do prédio
+    $("a-temas").hidden = !p.admin;   // o tema é do andar: quem administra o andar escolhe
+    $("t-temas").textContent = modoAndar ? "Tema deste andar" : "Tema do escritório";
+    $("temas-ajuda-andar").hidden = !modoAndar;
+    $("temas-ajuda-predio").hidden = modoAndar;
     $("a-clima").hidden = modoAndar ? !p.admin : !p.predio;
     $("a-equipe").hidden = p.noSaguao;
     if (p.admin) { if (p.predio) lerAndares(); else $("a-andares").hidden = true; lerMembros(); }   // membro e pessoa não têm estas abas (o servidor também barra)
+    if (p.admin) lerTemas();   // o membro não vê (o servidor também barra)
     mostrarConexaoAndar();
+    mostrarVoz();
     if (primeira) {   // as datas em edição ficam enquanto a página estiver aberta, mesmo saindo e voltando
       const f = c.festas && typeof c.festas === "object" ? c.festas : {};
       const rev = aj.rev && Number.isInteger(aj.rev.festas) ? aj.rev.festas : 0;

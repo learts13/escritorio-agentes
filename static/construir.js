@@ -56,8 +56,8 @@
     try {
       if (DEMO) ({ cfg: config, agentes } = demo());
       else { config = await json("api/config"); agentes = (await json("api/estado")).agentes || []; }
-      const mapaJson = await json("tema/atlas.json");
-      atlas = { img: await imagem(`tema/atlas.png?v=${encodeURIComponent(mapaJson.versao || "")}`), json: mapaJson };
+      const mapaJson = await json(Andar.com("tema/atlas.json"));   // o atlas do andar em edição
+      atlas = { img: await imagem(Andar.com(`tema/atlas.png?v=${encodeURIComponent(mapaJson.versao || "")}`)), json: mapaJson };
       try { await document.fonts.load(Mapa.PLACA_FONTE); } catch (e) { /* sem a fonte, o nome usa a reserva */ }
     } catch (e) {
       $("carregando").textContent = "Não deu para abrir o editor agora. Recarregue a página.";
