@@ -191,7 +191,9 @@ window.AcessoSessao = (() => {
     document.addEventListener("freeze", pausar);
     window.addEventListener("pagehide", pausar);
     window.addEventListener("pageshow", ev => { if (ev.persisted) revalidar(); });
-    window.addEventListener("popstate", revalidar);
+    // popstate não: no Chromium ele dispara a cada troca de # (antes do hashchange) e revalidar ali cobriria a tela e abortaria
+    // os pedidos em andamento a cada navegação interna — abrir o Personalizar pelo menu ficaria sem os blocos. O documento é o
+    // mesmo, então a sessão também é: ela é conferida na volta do bfcache (pageshow), na visibilidade, no storage, no online e a cada 5 s.
     window.addEventListener("online", revalidar);
     window.addEventListener("storage", ev => { if (ev.key === canal) revalidar(); });
     for (const evento of ["keydown", "pointerdown", "touchstart", "touchmove", "wheel"]) {

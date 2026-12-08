@@ -6,7 +6,7 @@
 "use strict";
 
 const Som = (() => {
-  const PADRAO = { ligado: false, volume: 0.6, teclado: true, conversa: true, jogos: true, avisos: true, clima: true, ambiente: true };
+  const PADRAO = { ligado: false, volume: 0.6, teclado: true, conversa: true, jogos: true, avisos: true, clima: true, ambiente: true, voz: true, vozVolume: 0.8 };
   let cfg = { ...PADRAO };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem("escritorio.som2") || "{}")); } catch (e) { /* sem storage */ }
   let ctx = null, mestre = null, ruidoBuf = null, gesto = false;

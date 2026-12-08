@@ -7,6 +7,7 @@
 !requirements-webauthn.txt
 !andares.py
 !presenca.py
+!voz.py
 !social.py
 !planta.py
 !ajustes.py
@@ -21,6 +22,7 @@
 !linha.py
 !ponte_espelho.py
 !tucano_respostas.py
+!temas.py
 !CHANGELOG.pt-BR.md
 !times.exemplo.json
 !ferramentas/previa.exemplo.json

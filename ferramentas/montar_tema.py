@@ -1,20 +1,53 @@
-"""Monta o tema livre do escritório: static/tema/atlas.png + atlas.json.
+"""Monta o tema do escritório: atlas.png + atlas.json.
 
 Móveis: PNGs gerados no PixelLab (arte própria, pode ser redistribuída), escolhidos em
 ESCOLHA abaixo e recortados. Pisos e paredes: desenhados aqui em código. Animações (vapor do
 café, gato respirando, telas piscando) também são feitas aqui a partir dos sprites.
 
-Uso: python ferramentas/montar_tema.py <pasta com os PNGs gerados>
-     python ferramentas/montar_tema.py --logo   (só o logo padrão: static/logo.png, também o favicon)
+Uso: python ferramentas/montar_tema.py <pasta com os PNGs gerados>   (grava em static/tema)
+     python ferramentas/montar_tema.py --saida <pasta>               (grava na pasta pedida)
+     python ferramentas/montar_tema.py --nome <tema>                 (grava em dados/temas/<tema>)
+     python ferramentas/montar_tema.py --logo                        (só o logo padrão: static/logo.png, também o favicon)
+Com --saida ou --nome, passe --licenca com a licença da arte: a tela do escritório mostra ela.
 """
+import argparse
 import json
 import os
 import random
 import sys
 from PIL import Image, ImageDraw
 
-ORIGEM = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "arte", "pixellab")
-SAIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "static", "tema")
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if RAIZ not in sys.path:
+    sys.path.insert(0, RAIZ)
+from temas import JSON_MAX, NOME as NOME_TEMA, PNG_MAX  # noqa: E402
+
+ORIGEM = os.path.join(RAIZ, "arte", "pixellab")
+SAIDA = os.path.join(RAIZ, "static", "tema")
+LOGO_SAIDA = os.path.join(RAIZ, "static", "logo.png")
+LICENCA = "arte própria (PixelLab) e desenhada em código"
+
+
+def argumentos():
+    """A pasta de PNGs (opcional), --saida <pasta>, --nome <tema>, --licenca <texto> e --logo."""
+    p = argparse.ArgumentParser(description="Monta o atlas do tema do escritório: atlas.png e atlas.json.")
+    p.add_argument("origem", nargs="?", default=ORIGEM, help="pasta com os PNGs gerados (padrão: arte/pixellab)")
+    grupo = p.add_mutually_exclusive_group()
+    grupo.add_argument("--saida", help="pasta onde gravar o atlas (padrão: static/tema)")
+    grupo.add_argument("--nome", help="grava em dados/temas/<nome>, sem tocar no tema padrão")
+    p.add_argument("--licenca", default=LICENCA, help="a licença da arte, que a tela mostra (padrão: a do projeto)")
+    p.add_argument("--logo", action="store_true", help="só o logo padrão (static/logo.png)")
+    args = p.parse_args()
+    if args.logo and (args.saida or args.nome or args.licenca != LICENCA):
+        p.error("--logo não aceita --saida, --nome nem --licenca: o logo padrão é sempre static/logo.png")
+    if args.nome is not None and not NOME_TEMA.fullmatch(args.nome):
+        p.error("--nome: de 1 a 32 caracteres, só letras minúsculas, números e hífen")
+    return args
+
+
+def pasta_do_tema(nome):
+    """A pasta de um tema próprio: dados/temas/<nome> (dados/ ou o que ESCRITORIO_DADOS apontar)."""
+    return os.path.join(os.environ.get("ESCRITORIO_DADOS", os.path.join(RAIZ, "dados")), "temas", nome)
 
 # nome usado pelo mapa -> arquivo gerado (sem .png)
 ESCOLHA = {
@@ -405,12 +438,15 @@ def main():
     for nome, (px, py, _, _) in pos.items():
         atlas.alpha_composite(pecas[nome], (px, py))
     os.makedirs(SAIDA, exist_ok=True)
-    atlas.save(os.path.join(SAIDA, "atlas.png"), optimize=True)
+    png, json_ = os.path.join(SAIDA, "atlas.png"), os.path.join(SAIDA, "atlas.json")
+    atlas.save(png, optimize=True)
     import hashlib
-    versao = hashlib.sha256(open(os.path.join(SAIDA, "atlas.png"), "rb").read()).hexdigest()[:12]
-    with open(os.path.join(SAIDA, "atlas.json"), "w", encoding="utf-8") as f:
-        json.dump({"versao": versao, "sprites": pos, "quadros": quadros, "licenca": "arte própria (PixelLab) e desenhada em código"}, f, separators=(",", ":"))
-    print("atlas", atlas.size, len(pos), "peças")
+    versao = hashlib.sha256(open(png, "rb").read()).hexdigest()[:12]
+    with open(json_, "w", encoding="utf-8") as f:
+        json.dump({"versao": versao, "sprites": pos, "quadros": quadros, "licenca": LICENCA}, f, separators=(",", ":"))
+    print("atlas", atlas.size, len(pos), "peças ·", LICENCA)
+    if os.path.getsize(png) > PNG_MAX or os.path.getsize(json_) > JSON_MAX:   # o servidor recusa o que passa do teto
+        print("aviso: o atlas passou do teto do servidor (PNG de 2 MB ou JSON de 256 KB) e não será servido")
 
 
 # Logo padrão do projeto (neutro, sem marca de ninguém): um prédio de escritório em pixel art, 13x13, ampliado 16x
@@ -446,10 +482,12 @@ def montar_logo():
         for x, ch in enumerate(linha):
             if ch != ".":
                 img.putpixel((x, y), tuple(int(CORES_LOGO[ch][i:i + 2], 16) for i in (1, 3, 5)) + (255,))
-    destino = os.path.join(SAIDA, "..", "logo.png")
-    img.resize((13 * 16, 13 * 16), Image.NEAREST).save(destino, optimize=True)
-    print("logo:", os.path.normpath(destino))
+    img.resize((13 * 16, 13 * 16), Image.NEAREST).save(LOGO_SAIDA, optimize=True)
+    print("logo:", LOGO_SAIDA)
 
 
 if __name__ == "__main__":
-    montar_logo() if "--logo" in sys.argv[1:] else main()
+    args = argumentos()
+    ORIGEM, LICENCA = args.origem, args.licenca
+    SAIDA = args.saida or (pasta_do_tema(args.nome) if args.nome else SAIDA)
+    montar_logo() if args.logo else main()

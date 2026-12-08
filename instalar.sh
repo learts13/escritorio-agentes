@@ -81,8 +81,8 @@ MUNDO=/opt/escritorio/static/mundo
 rm -rf /opt/escritorio/static/mundo.novo /opt/escritorio/static/mundo.velho   # sobras de uma instalação interrompida
 install -d -o root -g root -m 0755 "$MUNDO.novo" "$MUNDO.novo/perto" "$MUNDO.novo/perto4x" "$MUNDO.novo/cenas"
 # o CHANGELOG.pt-BR.md é a página Novidades (novidades.py)
-install -o root -g root -m 0644 escritorio.py acesso.py acesso_webauthn.py requirements-webauthn.txt andares.py presenca.py social.py planta.py ajustes.py jornal.py avisos.py vapid.py novidades.py visitas_sala.py \
-  conversas_equipe.py migracao_saguao.py anexos.py linha.py ponte_espelho.py tucano_respostas.py CHANGELOG.pt-BR.md /opt/escritorio/
+install -o root -g root -m 0644 escritorio.py acesso.py acesso_webauthn.py requirements-webauthn.txt andares.py presenca.py social.py planta.py ajustes.py jornal.py avisos.py vapid.py novidades.py visitas_sala.py voz.py \
+  conversas_equipe.py migracao_saguao.py anexos.py linha.py ponte_espelho.py tucano_respostas.py temas.py CHANGELOG.pt-BR.md /opt/escritorio/
 if [ ! -f /opt/escritorio/times.json ]; then
   TIMES=times.json; [ -f "$TIMES" ] || TIMES=times.exemplo.json   # sem times.json, começa pelo exemplo
   install -o root -g root -m 0644 "$TIMES" /opt/escritorio/times.json
@@ -101,8 +101,8 @@ install -o root -g root -m 0644 static/fontes/* /opt/escritorio/static/fontes/
 rm -f /opt/escritorio/static/maquete.js; rm -rf /opt/escritorio/static/vendor   # sobras da maquete 3D (removida), caminho fixo
 python3 -I -m py_compile /opt/escritorio/escritorio.py /opt/escritorio/acesso.py /opt/escritorio/acesso_webauthn.py /opt/escritorio/andares.py /opt/escritorio/presenca.py /opt/escritorio/social.py /opt/escritorio/planta.py \
   /opt/escritorio/ajustes.py /opt/escritorio/jornal.py /opt/escritorio/avisos.py /opt/escritorio/vapid.py \
-  /opt/escritorio/novidades.py /opt/escritorio/visitas_sala.py \
-  /opt/escritorio/conversas_equipe.py /opt/escritorio/migracao_saguao.py /opt/escritorio/anexos.py /opt/escritorio/linha.py /opt/escritorio/ponte_espelho.py /opt/escritorio/tucano_respostas.py && rm -rf /opt/escritorio/__pycache__
+  /opt/escritorio/novidades.py /opt/escritorio/visitas_sala.py /opt/escritorio/voz.py \
+  /opt/escritorio/conversas_equipe.py /opt/escritorio/migracao_saguao.py /opt/escritorio/anexos.py /opt/escritorio/linha.py /opt/escritorio/ponte_espelho.py /opt/escritorio/tucano_respostas.py /opt/escritorio/temas.py && rm -rf /opt/escritorio/__pycache__
 # Comando do administrador: em /usr/sbin, que está no secure_path do sudo (RHEL e Debian; /usr/local/bin não está).
 # Lê o .env como root e roda o Python como o usuário do serviço: só lê o que o próprio serviço já lê.
 cat > /usr/sbin/escritorio-codigo <<'EOF'

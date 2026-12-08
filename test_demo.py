@@ -43,9 +43,11 @@ NEGADAS = frozenset({
     "/api/ponte/decisoes", "/api/ponte/espelho", "/api/presenca", "/api/push/assinar", "/api/push/chave",
     "/api/push/sair", "/api/reunioes", "/api/reunioes/cancelar", "/api/reunioes/convocar", "/api/reunioes/editar",
     "/api/reunioes/link", "/api/reunioes/links", "/api/reunioes/marcar", "/api/sair-todos", "/api/sala/enviar",
-    "/api/social/briga", "/api/social/greve/atender", "/api/status", "/api/visitas/anfitrioes", "/api/visitas/criar",
+    "/api/social/briga", "/api/social/greve/atender", "/api/status", "/api/tema", "/api/temas",
+    "/api/visitas/anfitrioes", "/api/visitas/criar",
     "/api/visitas/entrar", "/api/visitas/enviar", "/api/visitas/mapa", "/api/visitas/receber",
     "/api/visitas/recepcao", "/api/visitas/recepcionista", "/api/visitas/revogar", "/api/visitas/sair", "/convite",
+    "/api/voz/sinal", "/api/voz/sinais", "/api/voz/config",
     "/convite/aceitar", "/convite/ver", "/oauth/conectar", "/oauth/desconectar", "/oauth/retorno", "/primeiro-acesso",
     "/api/acesso/preferencia", "/api/acesso/revogar", "/api/acesso/credencial/opcoes",
     "/api/acesso/credencial/confirmar", "/api/acesso/desbloquear/opcoes", "/api/acesso/desbloquear/confirmar",
@@ -315,6 +317,18 @@ class Demo(unittest.TestCase):
                          (True, "principal", False, False, None))
         self.assertEqual([a["id"] for a in cfg["andares"]], ["principal"])
         self.assertNotIn("previa", cfg)
+
+    def test_voz_so_na_sessao_de_verdade(self):
+        turno = {"urls": ["turn:host:3478"], "usuario": "u", "senha": "s"}
+        with tempfile.TemporaryDirectory() as pasta, mock.patch.object(e, "ARQ_VOZ", os.path.join(pasta, "voz.json")):
+            e.gravar(e.ARQ_VOZ, json.dumps({"turn": turno}).encode("utf-8"))
+            with contextlib.redirect_stdout(io.StringIO()):
+                demo = json.loads(self.get("/api/config", self.demo)[1])["voz"]
+                dono = json.loads(self.get("/api/config", self.dono)[1])["voz"]
+        self.assertIs(demo["disponivel"], False)   # a demonstração não tem voz
+        self.assertIsNone(demo["turn"])   # nem a credencial do TURN do prédio
+        self.assertIs(dono["disponivel"], True)
+        self.assertEqual(dono["turn"], turno)   # a sessão de verdade recebe a credencial
 
     def test_conversa_so_a_ficticia(self):
         estado = json.loads(self.get("/api/estado", self.demo)[1])

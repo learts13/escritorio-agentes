@@ -1512,6 +1512,7 @@ const Vida = (() => {
   const AO_VIVO_VISIVEL = 1500, AO_VIVO_ESCONDIDO = 10000, ENVIO_MIN = 500, RENOVAR = 20000, PERFIL_A_CADA = 15000, COORD_MAX = 8192;
   const vivo = { ger: 0, ligado: false, lido: false, andar: null, seq: 0, falhas: 0, timer: 0, envio: 0, enviado: -1e9, perfilEm: -1e9,
     invisivel: () => true, perfil: null, m: null, eu: null, avisada: null,   // avisada: a última sala do evento "minha-sala"
+    voz: false, aba: null,   // a voz por proximidade (voz.js): se a minha aba está com a voz ligada e o nonce dela
     status: null, muralV: {}, noPredio: null,   // 1.6 Onda 2 (só com o store ligado): o meu status, a versão do mural por canal e o total do prédio
     reunioesV: null, reunioes: [], convocada: null, convocacao: null,   // 1.6 Onda 3: a agenda (só sala e horário) e a reunião geral
     pessoas: new Map() };   // pessoas: os outros, pelo "usuario" da lista (só chave: no saguão é um id opaco, nunca vai para a tela)
@@ -1583,6 +1584,7 @@ const Vida = (() => {
       if (!p) { p = novaPessoa(it.usuario, it.x, it.y); vivo.pessoas.set(it.usuario, p); }
       mostrar(p, nomeDe(it.nome, "Alguém")); p.ap = apDe(it.aparencia, it.usuario);   // sem nome: "Alguém", nunca o usuario
       p.parado = DIRECOES.has(it.olha) ? it.olha : "baixo"; p.sala = typeof it.sala === "string" ? it.sala : ""; p.status = statusDe(it.status); p.texto = textoDe(it.status_texto);
+      p.voz = it.voz === true;   // a voz por proximidade: quem está com a voz ligada neste andar
       if (p.alvo && p.alvo[0] === alvo[0] && p.alvo[1] === alvo[1]) continue;
       p.alvo = alvo;   // destino novo: anda até lá (sem caminho, aparece direto)
       p.rota = (m && rotaAte(m, [p.x, p.y], alvo)) || [];
@@ -1594,7 +1596,7 @@ const Vida = (() => {
   // ref: a chave da pessoa fora daqui (lista do andar, ir até, aceno), um contador; o "usuario" (no saguão, o id opaco) não sai
   let refs = 0;
   const novaPessoa = (id, x, y) => ({ id: "pessoa:" + id, usuario: id, ref: "r" + ++refs, nome: "", ap: null, x, y, rota: [], alvo: null, sala: "", pose: "parado",
-    olha: "baixo", parado: "baixo", lado: 1, passos: 0, pausa: 0, aceno: 0, status: null, semente: semente(id) });
+    olha: "baixo", parado: "baixo", lado: 1, passos: 0, pausa: 0, aceno: 0, status: null, voz: false, semente: semente(id) });
   // 1.6 Onda 2: o status de cada pessoa (o ícone no boneco e na lista); fora da lista, sem status
   const STATUS = Object.freeze(["disponivel", "ocupado", "reuniao", "ausente"]);
   const statusDe = s => (STATUS.includes(s) ? s : null);
@@ -1801,20 +1803,34 @@ const Vida = (() => {
     window.dispatchEvent(new CustomEvent("minha-sala", { detail: { sala, nome: sala === null ? null : nome, andar: vivo.andar, seq } }));
   }
 
+  // a voz por proximidade (voz.js): a minha aba liga ou desliga; a presença sai na hora, sem esperar o próximo envio.
+  // aoFechar (a aba fechando): o POST sai na hora e com keepalive, senão o navegador cancela o pedido e a conta fica com a voz ligada
+  function voz(ligada, aba, aoFechar) {
+    vivo.voz = !!ligada; vivo.aba = aba || vivo.aba;
+    vivo.enviado = -1e9; enviarPresenca(aoFechar);
+  }
+
   // POST /api/presenca com a posição e o destino do meu boneco: no máximo 1 a cada ENVIO_MIN ms (o que chega no meio
-  // espera e sai com o estado mais novo). Falhou (429, queda): tenta de novo em 2 s
-  function enviarPresenca() {
-    if (!vivo.eu || vivo.envio) return;
+  // espera e sai com o estado mais novo). Falhou (429, queda): tenta de novo em 2 s. aoFechar: a aba está fechando, o
+  // POST sai na hora (sem esperar o ENVIO_MIN nem um envio já marcado) e com keepalive
+  function enviarPresenca(aoFechar) {
+    if (!vivo.eu || (vivo.envio && !aoFechar)) return;
     const falta = vivo.enviado + ENVIO_MIN - performance.now();
-    if (falta > 0) { vivo.envio = setTimeout(() => { vivo.envio = 0; enviarPresenca(); }, falta); return; }
+    if (falta > 0 && !aoFechar) { vivo.envio = setTimeout(() => { vivo.envio = 0; enviarPresenca(); }, falta); return; }
     const eu = vivo.eu, fim = eu.rota.length ? eu.rota[eu.rota.length - 1] : null;
     vivo.enviado = performance.now();
-    const corpo = { x: coord(eu.x), y: coord(eu.y), destino: fim && [coord(fim[0]), coord(fim[1])], sala: eu.sala, olha: eu.olha };
+    const corpo = { x: coord(eu.x), y: coord(eu.y), destino: fim && [coord(fim[0]), coord(fim[1])], sala: eu.sala, olha: eu.olha, voz: !!vivo.voz, aba: vivo.aba || null };
     const ger = vivo.ger, nome = eu.salaNome, falhou = () => {
       if (ger === vivo.ger && vivo.eu && !vivo.envio) vivo.envio = setTimeout(() => { vivo.envio = 0; enviarPresenca(); }, 2000);
     };
-    fetch(Andar.com("api/presenca", vivo.andar), { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(corpo) }).then(async r => {
+    const opcoes = { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) };
+    if (aoFechar) opcoes.keepalive = true;   // a aba fecha: o navegador precisa levar o pedido até o fim
+    fetch(Andar.com("api/presenca", vivo.andar), opcoes).then(async r => {
+      if (r.status === 409) {   // outra aba ou aparelho da mesma conta está com a voz ligada: esta aba desliga (voz.js)
+        vivo.voz = false;
+        window.dispatchEvent(new CustomEvent("voz-mudou", { detail: { ligada: false, motivo: "outra-aba" } }));
+        return falhou();
+      }
       if (!r.ok) return falhou();
       const d = await r.json().catch(() => null);
       if (ger === vivo.ger && vivo.eu === eu) avisarSala(corpo.sala, nome, d && Number.isInteger(d.seq) ? d.seq : vivo.seq);
@@ -2193,7 +2209,7 @@ const Vida = (() => {
     return n;
   }
 
-  return { criarMundo, sincronizar, passo, renomear, digitando, momento, objetoClicado, festaGeral, dancarPerto, social, aoVivo, irAte, irAtePessoa, acenar, mudarStatus, equipe, dmCom, emReuniao, STATUS,
+  return { criarMundo, sincronizar, passo, renomear, digitando, momento, objetoClicado, festaGeral, dancarPerto, social, aoVivo, irAte, irAtePessoa, acenar, mudarStatus, voz, equipe, dmCom, emReuniao, STATUS,
     muralV: canal => (Object.hasOwn(vivo.muralV, canal) ? vivo.muralV[canal] : null), noPredio: () => vivo.noPredio, pessoas, terminais, necessidades, afinidades, olhando, textoGreve, horaExtra, mexendo, intervaloQuadro, FRASES };
 })();
 

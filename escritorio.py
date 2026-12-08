@@ -12,7 +12,8 @@ Rotas: /entrar /primeiro-acesso /sair /logo  /  /<estático>  /api/estado /api/c
        /api/logo /api/conversa/modo /api/conversa/modo/fechar /api/conversa/responder /api/social /api/social/briga
        /api/social/greve/atender /api/social/placar /api/planta /api/clima /api/clima/andar /api/clima/busca /api/festas
        /api/equipe /api/sair-todos /api/jornal /api/novidades /api/push/chave /api/push/assinar /api/push/sair /api/avisos
-       /api/conta/excluir /oauth/conectar /oauth/retorno
+       /api/conta/excluir /oauth/conectar /oauth/retorno /api/temas /api/tema (o tema do andar: ?andar=)
+       /tema/atlas.json /tema/atlas.png (públicas sem ?andar=: o atlas do tema do prédio; com ?andar=, o do andar, com sessão)
        /privacidade /excluir-conta /.well-known/assetlinks.json (públicas: a política, a exclusão e o app Android)
        (as quatro primeiras e os estáticos do login sem sessão)
 Uso: python3 -I escritorio.py           serviço (variáveis no /etc/escritorio.env)
@@ -68,11 +69,13 @@ from novidades import Novidades  # noqa: E402
 from planta import PLANTA_BYTES, Planta, validar_planta  # noqa: E402
 from social import PLACAR_BYTES, PLACAR_MAX, PLACAR_TETO, Social  # noqa: E402
 from visitas_sala import Salas, LimiteRequisicoes  # noqa: E402
-from presenca import Limite as LimitePresenca, Presenca  # noqa: E402
+from presenca import Limite as LimitePresenca, Presenca, VozEmUso  # noqa: E402
 import ponte_espelho  # noqa: E402
 import tucano_respostas as tucano  # noqa: E402
+from voz import Fora as ForaVoz, Limite as LimiteVoz, Voz  # noqa: E402
+from temas import TemaInvalido, Temas  # noqa: E402
 
-VERSAO = "2.5.1"
+VERSAO = "2.6.0"
 AGENTES_PADRAO = "https://app.agentes.chat"
 # a nuvem ou a sua instalação self-host (o PUBLIC_URL dela): o main() confere (erro_agentes)
 AGENTES = os.environ.get("AGENTES_URL", "").strip().rstrip("/") or AGENTES_PADRAO
@@ -218,6 +221,7 @@ ARQUIVOS = {  # estáticos servidos (lista fechada)
     "index.html": "text/html; charset=utf-8", "app.js": "text/javascript; charset=utf-8",
     "avatar.js": "text/javascript; charset=utf-8", "mapa.js": "text/javascript; charset=utf-8",
     "vida.js": "text/javascript; charset=utf-8", "zeladoria.js": "text/javascript; charset=utf-8", "som.js": "text/javascript; charset=utf-8",
+    "voz.js": "text/javascript; charset=utf-8",
     "radio.js": "text/javascript; charset=utf-8",
     "sprites.js": "text/javascript; charset=utf-8", "ponte.js": "text/javascript; charset=utf-8",
     "ceu.js": "text/javascript; charset=utf-8", "clima.js": "text/javascript; charset=utf-8",
@@ -2432,6 +2436,38 @@ ARQ_VAPID = os.path.join(DADOS, "vapid.json")   # a chave privada VAPID (vapid.p
 ARQ_PONTE_CHAVE = os.path.join(DADOS, "ponte-espelho.chave")   # a chave do espelho da ponte gerada pela tela, 0600
 ARQ_SEGREDO_PESSOA = os.path.join(DADOS, "pessoa.chave")   # o segredo do id opaco do saguão (IdPessoa), 0600; nunca sai
 ARQ_JORNAL = os.path.join(DADOS, "jornal.json")   # jornal da semana (jornal.py); só a leitura grava, no máximo 1 vez por minuto
+ARQ_VOZ = os.path.join(DADOS, "voz.json")
+STUN_PADRAO = "stun:stun.l.google.com:19302"
+TURN_URL = re.compile(r"(stun|stuns|turn|turns):[^\s]{1,200}")
+
+
+def validar_turn(turn):
+    """O TURN opcional: None, ou {"urls": [...], "usuario": str, "senha": str}, com esquema stun/stuns/turn/turns."""
+    if turn is None:
+        return None
+    if not isinstance(turn, dict) or set(turn) != {"urls", "usuario", "senha"}:
+        raise ValueError("TURN inválido.")
+    urls = turn["urls"]
+    if not isinstance(urls, list) or not 1 <= len(urls) <= 4 or not all(isinstance(u, str) and TURN_URL.fullmatch(u) for u in urls):
+        raise ValueError("TURN inválido.")
+    usuario, senha = turn["usuario"], turn["senha"]
+    if not isinstance(usuario, str) or not isinstance(senha, str) or len(usuario) > 128 or len(senha) > 128:
+        raise ValueError("TURN inválido.")
+    return {"urls": list(urls), "usuario": usuario, "senha": senha}
+
+
+def carregar_voz():
+    """A configuração da voz (dados/voz.json): sem arquivo ou com arquivo inválido, sem TURN."""
+    try:
+        with open(ARQ_VOZ, encoding="utf-8") as f:
+            return {"turn": validar_turn(json.load(f).get("turn"))}
+    except (OSError, ValueError, AttributeError):
+        return {"turn": None}
+
+
+def voz_publica(cfg):
+    """O campo voz do /api/config: se está disponível, o STUN padrão e o TURN gravado (ou None)."""
+    return {"disponivel": True, "stun": STUN_PADRAO, "turn": (cfg or {}).get("turn")}
 
 
 def _numero(x, minimo):
@@ -2944,7 +2980,7 @@ def nome_cookie_modo():
     return "__Host-esc_resposta" if BASE.startswith("https://") else "esc_resposta"
 
 
-def geometria_visita(config, foto, planta):
+def geometria_visita(config, foto, planta, temas):
     """Projeção mínima para o mapa: sem nomes, identificadores ou estado dos agentes."""
     agentes = foto.get("agentes", [])
     conhecidos = {a.get("handle") for a in agentes if isinstance(a, dict) and isinstance(a.get("handle"), str)}
@@ -2967,12 +3003,11 @@ def geometria_visita(config, foto, planta):
         salas["time:Novos"] = "time:Outros"
     pinturas = {salas[k]: {campo: v[campo] for campo in ("parede", "piso") if campo in v}
                 for k, v in planta.get("salas", {}).items() if k in salas}
-    # Só nomes conhecidos do atlas público podem atravessar: identificadores arbitrários
+    # Só nomes conhecidos do atlas do tema ativo podem atravessar: identificadores arbitrários
     # aceitos na planta não devem se tornar um canal para texto interno.
     try:
-        with open(os.path.join(ESTATICO, "tema", "atlas.json"), encoding="utf-8") as arquivo:
-            pecas = set(json.load(arquivo)["sprites"])
-    except (OSError, ValueError, KeyError, TypeError):
+        pecas = temas.pecas()
+    except Exception:   # a visita é pública: um arquivo de tema inesperado esvazia os móveis em vez de derrubar a planta
         pecas = set()
     moveis = {}
     for chave, valor in planta.get("moveis", {}).items():
@@ -3021,29 +3056,31 @@ REUNIAO_ADMIN_POST = frozenset({"/api/reunioes/link", "/api/reunioes/convocar"})
 EQUIPE_GET, EQUIPE_POST = EQUIPE_GET | REUNIAO_GET, EQUIPE_POST | REUNIAO_POST
 MEMBRO_GET = frozenset({"/", "", "/api/estado", "/api/config", "/api/social", "/api/social/placar", "/api/jornal",
                         "/api/linha", "/api/fora", "/api/novidades", "/api/avisos", "/api/push/chave", "/api/perfil", "/api/ao-vivo",
-                        "/api/ponte"}) | EQUIPE_GET
+                        "/api/ponte", "/api/voz/sinais"}) | EQUIPE_GET
 # o /api/ponte/decidir passa pela guarda para quem é do andar: a rota confere se a pessoa decide (admin do prédio ou
 # ESCRITORIO_PONTE_DECISORES); membro comum só vê
 MEMBRO_POST = frozenset({"/sair", "/api/sair-todos", "/api/conta/excluir", "/api/push/assinar", "/api/push/sair", "/api/perfil",
-                         "/api/presenca", "/api/sala/enviar", "/api/ponte/decidir"}) | EQUIPE_POST
+                         "/api/presenca", "/api/sala/enviar", "/api/ponte/decidir", "/api/voz/sinal"}) | EQUIPE_POST
 # 1.6: a guarda decide pelo papel NO ANDAR do pedido (?andar=). Do prédio, para toda conta com pelo menos 1 andar: a
-# própria conta, o push e as novidades. O admin da empresa, só no andar dele: o do membro, mais marca, logo, times,
-# planta, membros e convites, a conexão OAuth, as conversas e o modo resposta. A pessoa do prédio (modo saguão), só no
+# própria conta, o push e as novidades. O admin da empresa, só no andar dele: o do membro, mais marca, logo, tema,
+# times, planta, membros e convites, a conexão OAuth, as conversas e o modo resposta. A pessoa do prédio (modo saguão), só no
 # saguão. Nada do prédio (andares, clima, datas, visitas) passa para quem não administra o prédio.
 PREDIO_GET = frozenset({"/", "", "/api/novidades", "/api/avisos", "/api/push/chave", "/api/perfil"})
 PREDIO_POST = frozenset({"/sair", "/api/sair-todos", "/api/conta/excluir", "/api/push/assinar", "/api/push/sair",
                          "/api/perfil"})
-ADMIN_EMPRESA_GET = MEMBRO_GET | {"/api/membros", "/api/conversa", "/oauth/conectar", "/api/clima/busca"} | AUDITORIA_GET
+ADMIN_EMPRESA_GET = MEMBRO_GET | {"/api/membros", "/api/conversa", "/oauth/conectar", "/api/clima/busca",
+                                  "/api/temas"} | AUDITORIA_GET
 ADMIN_EMPRESA_POST = MEMBRO_POST | {"/api/membros", "/api/planta", "/api/equipe", "/api/marca", "/api/logo",
                                     "/api/logo/remover", "/api/social/briga", "/api/social/greve/atender",
                                     "/api/conversa/modo", "/api/conversa/modo/fechar", "/api/conversa/responder",
-                                    "/oauth/desconectar", "/api/canal/retencao", "/api/clima/andar"} | REUNIAO_ADMIN_POST
+                                    "/oauth/desconectar", "/api/canal/retencao", "/api/clima/andar",
+                                    "/api/tema"} | REUNIAO_ADMIN_POST
 # no saguão: o geral do prédio, o mural, o status e o aceno; sem DM, anexo, pessoas nem auditoria (os GET dão 404)
 SAGUAO_GET = PREDIO_GET | {"/api/estado", "/api/config", "/api/ao-vivo", "/api/canal/historico", "/api/canal/busca",
-                           "/api/mural"}
+                           "/api/mural", "/api/voz/sinais"}
 SAGUAO_POST = PREDIO_POST | {"/api/presenca", "/api/sala/enviar", "/api/canal/enviar", "/api/canal/apagar",
                              "/api/canal/lida", "/api/canal/reagir", "/api/mural/fixar", "/api/mural/tirar",
-                             "/api/status", "/api/aceno"}
+                             "/api/status", "/api/aceno", "/api/voz/sinal"}
 SAGUAO_NAO_TEM = frozenset({"/api/social", "/api/social/placar", "/api/jornal", "/api/linha", "/api/fora",
                             "/api/conversa", "/oauth/conectar",
                             "/api/dm", "/api/pessoas", "/api/anexo", "/api/ponte"}) | AUDITORIA_GET | REUNIAO_GET   # 404
@@ -3970,7 +4007,7 @@ class Pagina(BaseHTTPRequestHandler):
                                if k.startswith("recepcao|")},
                     "novos": [v for v in dados_planta.get("novos", []) if v.get("sala") == "recepcao"],
                 }
-                resposta = geometria_visita({"times": []}, {}, publica)
+                resposta = geometria_visita({"times": []}, {}, publica, self.server.temas)
                 # para o céu do bairro, só o tipo de tempo e o vento arredondado de 10 em 10 km/h:
                 # sem cidade, coordenadas nem temperatura
                 clima = getattr(self.server, "clima", None)
@@ -4004,7 +4041,7 @@ class Pagina(BaseHTTPRequestHandler):
                 leitor = getattr(self.server, "leitor", None)
                 planta = getattr(self.server, "planta", None)
                 return self._json(200, geometria_visita(config_publica(), leitor.foto() if leitor else {},
-                                                        planta.publica() if planta else {}))
+                                                        planta.publica() if planta else {}, self.server.temas))
             elif rota == "/api/visitas/sair" and set(dados) == {"sessao"}:
                 return self._json(200, {"ok": salas.sair(dados["sessao"])})
             return self._json(400, {"erro": "Pedido inválido."})
@@ -4138,6 +4175,8 @@ class Pagina(BaseHTTPRequestHandler):
         if rota in ("/entrar", "/primeiro-acesso"):
             primeiro = acesso.precisa_configurar()
             return self._envia(200, pagina_login(primeiro=primeiro), "text/html; charset=utf-8")
+        if nome in ("tema/atlas.json", "tema/atlas.png") and not self._demo():   # o atlas do tema ativo da instalação
+            return self._tema(nome)
         if nome in PUBLICOS:
             return self._estatico(nome)
         if rota in ("/privacidade", "/excluir-conta"):   # públicas: a ficha da Play aponta para elas
@@ -4184,12 +4223,14 @@ class Pagina(BaseHTTPRequestHandler):
         barrado = self._barrado("GET", rota, nome)
         if barrado is not None:
             return barrado
+        if rota == "/api/temas":
+            return self._get_temas()
         if rota in EQUIPE_GET or rota in AUDITORIA_GET:   # as conversas da equipe e a auditoria de DM (Onda 2)
             return self._get_equipe(rota, caminho, usuario)
         if rota == "/api/ponte":
             return self._get_ponte()
         por_andar =("/api/estado", "/api/config", "/api/social", "/api/social/placar", "/api/jornal", "/api/conversa",
-                     "/oauth/conectar", "/api/ao-vivo", "/api/membros", "/api/linha", "/api/fora")
+                     "/oauth/conectar", "/api/ao-vivo", "/api/membros", "/api/linha", "/api/fora", "/api/voz/sinais")
         andar = self._andar() if rota in por_andar else None
         if rota in por_andar and andar is None:
             return self._sem_andar()
@@ -4241,6 +4282,9 @@ class Pagina(BaseHTTPRequestHandler):
                 cfg["planta"] = planta.publica()
             cfg["andar"], cfg["andares"] = andar.id, andares_publicos(self.server, self._pode_andar)
             cfg["equipe"] = self._config_equipe(andar, usuario, cfg.get("empresa") or andar.nome)
+            cfg["voz"] = voz_publica(carregar_voz())
+            if self._previa() or andar.id == ANDAR_DEMO:   # a prévia e a demonstração não têm voz nem a credencial do TURN
+                cfg["voz"] = {**cfg["voz"], "disponivel": False, "turn": None}
             if andar.id == ANDAR_DEMO:   # a tela vê o principal de um prédio de um andar só, o fictício
                 cfg.update(demo=True, andar=ANDAR_PRINCIPAL, terreo="classico", andares=[
                     {"id": ANDAR_PRINCIPAL, "nome": andar.nome, "conexao": "conectado", "cidade": CIDADE_DEMO["cidade"]}])
@@ -4258,6 +4302,19 @@ class Pagina(BaseHTTPRequestHandler):
                 return self._json(200, self._ao_vivo_equipe(andar, usuario, vivo, q))
             except LimitePresenca as x:
                 return self._json(*erro(429, "limite", str(x)))
+        if rota == "/api/voz/sinais":   # a sinalização da voz: só o que é endereçado a quem pediu
+            if self._previa() or self._demo():
+                return self._json(200, {"seq": 0, "sinais": []})
+            q = urllib.parse.parse_qs(caminho.query)
+            desde = q.get("desde", ["0"])[0]
+            try:
+                vivo = self.server.voz.receber(andar.id, usuario, int(desde) if desde.isdigit() else 0)
+            except LimiteVoz as x:
+                return self._json(*erro(429, "limite", str(x)))
+            if andar.saguao:   # no saguão o login não sai: quem mandou vira o id opaco
+                mascara = self.server.id_pessoa
+                vivo["sinais"] = [{**s, "de": mascara(s["de"])} for s in vivo["sinais"]]
+            return self._json(200, vivo)
         if rota == "/api/perfil":   # o próprio perfil (nome e boneco), qualquer papel; "aparencia": o boneco que os outros veem
             if self._previa():
                 return self._json(*erro(404, "previa", "Na prévia não há conta."))
@@ -4435,6 +4492,49 @@ class Pagina(BaseHTTPRequestHandler):
             return self._envia(404, b"")
         extra = validadores if cache != "no-store" else None
         return self._envia(200, corpo, ARQUIVOS[nome], extra=extra, cache=cache, moldura=nome == "mundo.html", midia=midia)
+
+    def _tema(self, nome):
+        """O atlas do tema que vale no andar pedido em /tema/atlas.json e /tema/atlas.png: os mesmos caminhos, tipos e
+        validadores do estático, para o mapa, o modo construção e a visita não mudarem de URL. Sem ?andar= (a tela de
+        visita, pública), o do prédio; com ?andar= de uma empresa, só com sessão e acesso ao andar, como o logo. Sem
+        tema que sirva (nem o padrão), o arquivo de static/tema, como sempre."""
+        temas, do_predio = self.server.temas, True
+        if urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("andar", [ANDAR_PRINCIPAL])[0] != ANDAR_PRINCIPAL:
+            andar = self._andar() if self._usuario() else None
+            if andar is None:
+                return self._sem_andar()
+            temas, do_predio = self.server.temas_do_andar(andar), False
+        png = nome.endswith(".png")
+        if png:
+            corpo = temas.bytes_png()
+        else:
+            ativo = temas.ativo()
+            corpo = (json.dumps({k: ativo[k] for k in ("versao", "sprites", "quadros", "licenca")}, ensure_ascii=False)
+                     .encode("utf-8") if ativo["versao"] else b"")
+        if not corpo:
+            return self._estatico(nome)
+        mtime = temas.atualizado()
+        validadores = {"ETag": f'"{hashlib.sha256(corpo).hexdigest()[:16]}-{len(corpo):x}"'}
+        if mtime is not None:
+            validadores["Last-Modified"] = email.utils.formatdate(mtime, usegmt=True)
+        if png:
+            cache = "public, max-age=3600" if do_predio else "private, max-age=3600"
+        else:
+            cache = "no-cache" if do_predio else "private, no-cache"   # o JSON de um andar não vai para cache compartilhado
+        if nao_mudou(self.headers.get("If-None-Match"), self.headers.get("If-Modified-Since"), validadores["ETag"], mtime):
+            return self._nao_mudou(validadores, cache, ())
+        return self._envia(200, corpo, ARQUIVOS[nome], extra=validadores, cache=cache)
+
+    def _get_temas(self):
+        """GET /api/temas: os temas da instalação, com licença, quantidade de peças e qual está ativo, e de onde vem o
+        que vale (estado). O tema é do andar do pedido (?andar=; sem ele, o do prédio): quem administra o andar escolhe."""
+        andar = self._andar()
+        if andar is None:
+            return self._sem_andar()
+        if not self._admin_do_andar(andar.id):
+            return self._proibido("/api/temas")
+        temas = self.server.temas_do_andar(andar)
+        return self._json(200, {"temas": temas.listar(), "estado": temas.ativo()["estado"]})
 
     def _nao_mudou(self, validadores, cache, midia):
         """304 do estático: sem corpo e sem Content-Length (o cache guarda o tamanho da resposta inteira). Os cabeçalhos
@@ -5099,9 +5199,10 @@ class Pagina(BaseHTTPRequestHandler):
         return self._json(200, {"ok": True}, {"Set-Cookie": self._cookie(token, 30 * 86400)})
 
     def _post_presenca(self, rota):
-        """A posição de quem pediu e o chat da sala, por andar (?andar=). Origin igual à BASE, sessão e JSON exato de até
-        1 KB (posição) ou 2 KB (mensagem). Nome e boneco saem da conta, nunca do pedido; a sala é conferida contra as
-        do andar. Nada daqui vai ao log: nem posição, nem texto."""
+        """A posição de quem pediu e o chat da sala, por andar (?andar=). Origin igual à BASE, sessão e JSON de até
+        1 KB (posição, com voz e aba opcionais) ou 2 KB (mensagem). Nome e boneco saem da conta, nunca do pedido; a sala é
+        conferida contra as do andar. 409: outra aba ou aparelho da mesma conta já está com a voz ligada. Nada daqui vai
+        ao log: nem posição, nem texto."""
         if self.headers.get("Origin") != BASE:
             log(evento="http", rota=rota[:40], resultado="origem_recusada")
             return self._json(*erro(403, "origem", "Origem não permitida."))
@@ -5130,16 +5231,77 @@ class Pagina(BaseHTTPRequestHandler):
                     self._depois_de_enviar(andar, eq, usuario, nome, msg, mencoes)
                     resposta["id"] = msg["id"]
                 return self._json(200, resposta)
-            if dados is None or set(dados) != {"x", "y", "destino", "sala", "olha"} or dados["sala"] not in salas_do_andar(andar):
+            campos = {"x", "y", "destino", "sala", "olha"}
+            if dados is None or not campos <= set(dados) or set(dados) - campos - {"voz", "aba"} or dados["sala"] not in salas_do_andar(andar):
                 return self._json(*erro(400, "pedido", "Pedido inválido."))
             perfil = self.server.acesso.perfil(usuario)
             nome = perfil["nome"]
             if andar.saguao and nome.strip().lower() == perfil["usuario"]:   # no saguão, nem o login vira nome (M2)
                 nome = NOME_PESSOA_SAGUAO
             seq = presenca.marcar(andar.id, usuario, nome, aparencia_da_conta(usuario, perfil), dados["x"], dados["y"],
-                                  dados["destino"], dados["sala"], dados["olha"])
+                                  dados["destino"], dados["sala"], dados["olha"], dados.get("voz", False), dados.get("aba"))
             return self._json(200, {"seq": seq})
         except LimitePresenca as x:
+            return self._json(*erro(429, "limite", str(x)))
+        except VozEmUso as x:
+            return self._json(*erro(409, "voz", str(x)))
+        except (ValueError, TypeError) as x:
+            return self._json(*erro(400, "pedido", str(x)[:120]))
+
+    def _post_voz(self, rota):
+        """A sinalização da voz por proximidade e a configuração do TURN. Origin igual à BASE, sessão e JSON de até 16 KB
+        (sinal) ou 1 KB (config). No saguão o destino vem como id opaco e é traduzido para o login. O áudio nunca passa
+        por aqui."""
+        if self.headers.get("Origin") != BASE:
+            log(evento="http", rota=rota[:40], resultado="origem_recusada")
+            return self._json(*erro(403, "origem", "Origem não permitida."))
+        if self._previa():
+            return self._json(*erro(403, "previa", "Na prévia não há voz."))
+        usuario = self._usuario()
+        if not usuario:
+            return self._json(401, {"erro": "entre de novo"})
+        andar = self._andar()
+        if andar is None:
+            return self._sem_andar()
+        if rota == "/api/voz/config":
+            if not self._admin_do_predio():
+                return self._proibido(rota)
+            dados = self._json_pedido(1024)
+            if dados is False:
+                return self._json(*erro(415, "formato", "Envie JSON (application/json)."))
+            if dados is None or set(dados) != {"turn"}:
+                return self._json(*erro(400, "pedido", "Pedido inválido."))
+            try:
+                turno = validar_turn(dados["turn"])
+            except ValueError as x:
+                return self._json(*erro(400, "pedido", str(x)[:120]))
+            try:
+                gravar(ARQ_VOZ, json.dumps({"turn": turno}).encode("utf-8"))
+            except OSError as x:
+                log(evento="voz", resultado="nao_gravou", detalhe=type(x).__name__)
+                return self._json(*erro(500, "gravar", "Não deu para salvar o TURN agora."))
+            return self._json(200, {"ok": True})
+        tamanho = self.headers.get("Content-Length") or "0"
+        if not re.fullmatch(r"[0-9]{1,7}", tamanho) or int(tamanho) > 16384:   # isdigit() aceita "²", que o int() não lê
+            return self._json(*erro(413, "corpo", "Pedido grande demais."))
+        dados = self._json_pedido(16384)
+        if dados is False:
+            return self._json(*erro(415, "formato", "Envie JSON (application/json)."))
+        if dados is None or set(dados) != {"para", "tipo", "dados"}:
+            return self._json(*erro(400, "pedido", "Pedido inválido."))
+        para = dados["para"]
+        if not isinstance(para, str):   # lista ou objeto não serve de chave: o inverso do saguão levantaria TypeError fora do try
+            return self._json(*erro(400, "pedido", "Pedido inválido."))
+        if andar.saguao:   # o inverso do id opaco sai de quem está no andar agora
+            inverso = {self.server.id_pessoa(u): u for u in self.server.presenca.quem_esta(andar.id)}
+            para = inverso.get(para, "")
+        if usuario not in self.server.presenca.quem_esta(andar.id):   # quem envia precisa estar no andar
+            return self._json(*erro(403, "presenca", "Você não está neste andar."))
+        try:
+            return self._json(200, {"seq": self.server.voz.enviar(andar.id, usuario, para, dados["tipo"], dados["dados"])})
+        except ForaVoz as x:
+            return self._json(*erro(404, "destino", str(x)))
+        except LimiteVoz as x:
             return self._json(*erro(429, "limite", str(x)))
         except (ValueError, TypeError) as x:
             return self._json(*erro(400, "pedido", str(x)[:120]))
@@ -5205,6 +5367,21 @@ class Pagina(BaseHTTPRequestHandler):
         elif os.path.exists(andar.arq_logo):
             os.unlink(andar.arq_logo)
         return self._json(200, config_publica(andar))
+
+    def _post_tema(self, rota, andar):
+        """POST /api/tema (quem administra o andar, mesma origem): {"tema": "<nome>"} escolhe o tema do andar do pedido
+        (?andar=; sem ele, o do prédio) e {"tema": null} faz o andar voltar a seguir o prédio. 400 para nome desconhecido,
+        fora do formato, com atlas que não passa na validação ou null no prédio; responde a lista, já com o novo ativo."""
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            return self._json(*erro(415, "formato", "Envie JSON (application/json)."))
+        temas = self.server.temas_do_andar(andar)
+        try:
+            nome = ajustes.json_estrito(self._corpo(1024))["tema"]
+            temas.escolher(nome)
+        except (ValueError, KeyError, TypeError, TemaInvalido):   # tamanho, JSON, corpo que não é objeto, tema
+            return self._json(*erro(400, "tema", "Tema desconhecido ou inválido."))
+        log(evento="tema", resultado="escolhido", usuario=self._usuario(), andar=andar.id, nome=nome)
+        return self._json(200, {"temas": temas.listar(), "estado": temas.ativo()["estado"]})
 
     def _post_membros(self, rota):
         """Convidar, revogar, papel, andares e remover (a guarda já deixou só admin). Origin igual à BASE e JSON exato de
@@ -5329,6 +5506,7 @@ class Pagina(BaseHTTPRequestHandler):
                 self._esquecer_na_equipe(tirada, [id_andar])
                 if not acesso.andares_da_conta(tirada):   # sem andar nenhum: some do mapa dos outros na hora
                     self.server.presenca.sair(tirada)
+                    self.server.voz.sair(tirada)
         except UltimoAdmin:
             return self._json(*erro(409, "ultimo_admin", "O andar precisa de pelo menos uma pessoa que administra."))
         except ConvitesDemais as x:
@@ -6129,6 +6307,7 @@ class Pagina(BaseHTTPRequestHandler):
         avisos = getattr(self.server, "avisos", None)
         for passo, limpar in (
                 ("presenca", lambda: self.server.presenca.sair(removida)),
+                ("voz", lambda: self.server.voz.sair(removida)),
                 ("equipe", lambda: self._esquecer_na_equipe(removida, [ANDAR_PRINCIPAL, *getattr(self.server, "andares", {})])),
                 ("avisos", lambda: avisos and avisos.esquecer(removida))):
             try:
@@ -6193,6 +6372,8 @@ class Pagina(BaseHTTPRequestHandler):
             return self._post_perfil(rota)
         if rota in ("/api/presenca", "/api/sala/enviar"):
             return self._post_presenca(rota)
+        if rota in ("/api/voz/sinal", "/api/voz/config"):
+            return self._post_voz(rota)
         if rota in EQUIPE_POST or rota in REUNIAO_ADMIN_POST or rota == "/api/canal/retencao":
             return self._post_equipe(rota)
         if rota == "/api/membros":
@@ -6250,6 +6431,7 @@ class Pagina(BaseHTTPRequestHandler):
             usuario = self._usuario()
             if usuario and not self._previa():   # sai do mapa dos outros na hora, sem esperar o TTL
                 self.server.presenca.sair(usuario)
+                self.server.voz.sair(usuario)
             try:
                 acesso.sair(self._token())
             except NaoGravou:
@@ -6258,6 +6440,13 @@ class Pagina(BaseHTTPRequestHandler):
             return self._envia(303, b"", extra={"Location": "/entrar", "Set-Cookie": [self._cookie("", 0), self._cookie_modo("")]})
         if not self._usuario():
             return self._json(401, {"erro": "entre de novo"})
+        if rota == "/api/tema":   # o tema do andar (?andar=; sem ele, o do prédio): quem administra o andar escolhe
+            andar = self._andar()
+            if andar is None:
+                return self._sem_andar()
+            if not self._admin_do_andar(andar.id):
+                return self._proibido(rota)
+            return self._post_tema(rota, andar)
         if rota in ("/api/marca", "/api/logo", "/api/logo/remover"):   # a marca do andar (?andar=; sem ele, a do prédio)
             andar = self._andar()
             if andar is None:
@@ -6307,10 +6496,13 @@ class Servidor(ThreadingHTTPServer):
         self.tucano_respostas = tucano.Fila(DADOS)
         self._proxima_limpeza_tucano = 0
         self.presenca = Presenca()   # as pessoas da equipe no mapa e o chat das salas (só na memória)
+        self.voz = Voz(lambda andar: self.presenca.quem_esta(andar))   # a sinalização da voz por proximidade (só na memória)
         self.id_pessoa = IdPessoa(ARQ_SEGREDO_PESSOA)   # o id opaco das pessoas no saguão (M2)
         self.andares, self.registro_andares = {}, None   # o main() põe os andares extras (andares.py)
         # as conversas da equipe (conversas_equipe.py): um store por andar, aberto no primeiro pedido que precisa dele
         self.dados, self.equipes, self.trava_equipes = DADOS, {}, threading.Lock()
+        self.temas = Temas(self.dados, ESTATICO, registrar=lambda evento, resultado: log(evento=evento, resultado=resultado))
+        self.temas_andares, self.trava_temas = {}, threading.Lock()   # os temas de cada andar extra (temas_do_andar)
         self.acenos, self.trava_acenos = {}, threading.Lock()   # (andar, login) -> [(instante, seq, de, nome, tipo)]
         self.convocacoes = {}   # andar -> (instante, sala, de, nome, seq): a última reunião geral (sob a trava_acenos)
         self._proxima_reuniao = time.monotonic() + 15
@@ -6328,6 +6520,21 @@ class Servidor(ThreadingHTTPServer):
             if eq is None:
                 eq = self.equipes[andar.id] = Equipe(andar.pasta, saguao=andar.saguao)
             return eq
+
+    def temas_do_andar(self, andar):
+        """Os temas que valem no andar: o principal (e a demonstração) usa os do prédio; um andar extra tem a sua escolha
+        em dados/andares/<id>/tema.json e, sem ela, herda a do prédio. A instância é criada uma vez por andar."""
+        if andar is None or andar.id not in self.andares:
+            return self.temas
+        with self.trava_temas:
+            temas = self.temas_andares.get(andar.id)
+            if temas is None:
+                id_andar = andar.id
+                temas = Temas(self.temas.dados, ESTATICO, escolha=os.path.join(self.andares[id_andar].pasta, "tema.json"),
+                              herdar=self.temas,
+                              registrar=lambda evento, resultado: log(evento=evento, resultado=resultado, andar=id_andar))
+                self.temas_andares[id_andar] = temas
+            return temas
 
     def service_actions(self):
         agora = time.monotonic()

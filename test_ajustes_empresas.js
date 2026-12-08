@@ -187,5 +187,41 @@ const caixas = $ => $("cv-andares").filhos.map(l => l.filhos[0].value);
     assert.deepEqual([salvo.url, salvo.corpo], ["api/clima", { clima: { cidade: "Recife", lat: -8.05, lon: -34.88 } }]);
   }
 
+  // a voz por proximidade: só o admin do prédio vê a seção; salvar o TURN (ou tirar) é um POST sem andar; sem usuário e senha, avisa
+  {
+    const respostas = { ...LISTAS, "api/voz/config": { status: 200, corpo: { ok: true } } };
+    const { Ajustes, $, envios } = carregar({ respostas });
+    Ajustes.abrir({ papel: "admin", times: [], andares: [{ id: "principal", nome: "Térreo" }],
+      voz: { disponivel: true, stun: "stun:stun.l.google.com:19302", turn: null } });
+    await espera(); await espera();
+    assert.equal($("a-voz").hidden, false);
+    assert.equal($("voz-turn-urls").value, "");
+    $("voz-turn-urls").value = "turn:turn.exemplo.com:3478\n\n  turns:turn.exemplo.com:5349  ";
+    await enviar($("form-voz"));
+    assert.match($("voz-aviso").textContent, /usuário e senha/);
+    assert.ok(!envios.some(e => e.url.startsWith("api/voz/config")), "sem usuário e senha, não envia");
+    $("voz-turn-usuario").value = "equipe"; $("voz-turn-senha").value = "segredo";
+    await enviar($("form-voz"));
+    const post = envios.find(e => e.url === "api/voz/config");
+    assert.equal(post.metodo, "POST");
+    assert.deepEqual(post.corpo, { turn: { urls: ["turn:turn.exemplo.com:3478", "turns:turn.exemplo.com:5349"], usuario: "equipe", senha: "segredo" } });
+    assert.match($("voz-aviso").textContent, /Pronto/);
+    assert.equal($("voz-turn-urls").value, "turn:turn.exemplo.com:3478\nturns:turn.exemplo.com:5349", "o campo mostra o que passou a valer");
+    await enviar($("voz-tirar"), "click");
+    const tirar = envios.filter(e => e.url === "api/voz/config").at(-1);
+    assert.deepEqual(tirar.corpo, { turn: null });
+    assert.equal($("voz-turn-usuario").value, "");
+    assert.equal($("voz-turn-senha").value, "");
+    const m = carregar({ respostas });
+    m.Ajustes.abrir({ papel: "membro", times: [] });
+    await espera();
+    assert.equal(m.$("a-voz").hidden, true, "membro não vê");
+    const e = carregar({ hash: `#andar=${ID}`, respostas });
+    e.Ajustes.abrir({ papel: "admin", admin_predio: false, terreo: "saguao", andar: ID, times: [],
+      andares: [{ id: "principal", nome: "Saguão", conexao: null }, { id: ID, nome: "Empresa B", conexao: "conferindo" }] });
+    await espera(); await espera();
+    assert.equal(e.$("a-voz").hidden, true, "o admin de um andar não mexe no TURN do prédio");
+  }
+
   console.log("test_ajustes_empresas.js: ok");
 })().catch(e => { console.error(e); process.exit(1); });
