@@ -6,6 +6,17 @@ As mudanças que importam neste projeto ficam aqui, da mais nova para a mais ant
 
 ## Não lançado
 
+## 2.7.0 · 2026-12-10 · Térreo renovado e pendências no mapa
+
+Mudanças no [PR #69](https://github.com/HelbertMoura/escritorio-agentes/pull/69).
+
+### Mudado
+- **Térreo renovado:** a recepção, a fachada e a rua ganharam novas peças em pixel art. A entrada ficou livre do poste e a iluminação acompanha o dia e a noite.
+- **Pendências no mapa:** o atalho **Pendências** aparece por extenso no celular. Filtre a fila do andar por origem e tipo. **Próxima pendência** destaca o item no mapa e abre a ficha dele.
+
+### Corrigido
+- **Pendências espelhadas por andar:** ao trocar de andar, os dados do anterior saem da fila. Respostas atrasadas do espelho de uma visita anterior são descartadas.
+
 ## 2.6.0 · 2026-12-06 · Voz por proximidade e temas do escritório
 
 Commits: [`v2.5.1...main`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.5.1...main).

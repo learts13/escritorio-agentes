@@ -47,10 +47,11 @@ class ChangelogReal(unittest.TestCase):
     def test_entradas_titulos_e_secoes(self):
         primeira = self.entradas[0]
         self.assertEqual((primeira["titulo"], primeira["versao"], primeira["data"]),
-                         ("Voz por proximidade e temas do escritório", e.VERSAO, "2026-12-06"))
+                         ("Térreo renovado e pendências no mapa", e.VERSAO, "2026-12-10"))
         secao_padrao = ["Adicionado", "Mudado", "Corrigido"]
         secao_seguranca = secao_padrao + ["Segurança"]
         historico = [
+            ("Voz por proximidade e temas do escritório", "2.6.0", "2026-12-06", ["Adicionado", "Corrigido"]),
             ("Guias para todas as fontes", "2.5.1", "2026-11-29", ["Adicionado", "Mudado"]),
             ("Conversas com tucaninhos e bloqueio da sessão", "2.5.0", "2026-11-29",
              secao_padrao + ["Agradecimentos"]),
@@ -60,9 +61,8 @@ class ChangelogReal(unittest.TestCase):
             ("A firma ganha vida", "2.1.0", "2026-11-20", secao_seguranca),
             ("Firmópolis", "2.0.0", "2026-11-20", ["Adicionado", "Mudado"]),
             ("Escritório da equipe", "1.6.0", "2026-11-16", ["Adicionado", "Mudado", "Segurança"]),
-            ("Jornal por andar e hora extra", "1.5.2", "2026-11-15", secao_padrao),
         ]
-        self.assertEqual([s["nome"] for s in primeira["secoes"]], ["Adicionado", "Corrigido"])
+        self.assertEqual([s["nome"] for s in primeira["secoes"]], ["Mudado", "Corrigido"])
         self.assertEqual([(ent["titulo"], ent["versao"], ent["data"], [s["nome"] for s in ent["secoes"]])
                           for ent in self.entradas[1:]], historico)
         # o teto de 10 deixa de fora as entradas mais antigas
@@ -77,7 +77,7 @@ class ChangelogReal(unittest.TestCase):
 
     def test_itens_em_markdown_cru_e_links_so_do_repositorio(self):
         itens = [i for ent in self.entradas for sec in ent["secoes"] for i in sec["itens"]]
-        self.assertTrue(itens[0].startswith("**Voz por proximidade:**"))
+        self.assertTrue(itens[0].startswith("**Térreo renovado:**"))
         self.assertFalse(any("] (" in i for i in itens))   # nenhum "](" do changelog real foi desarmado
         todos = [u for i in itens for u in links(i)]
         self.assertTrue(todos)

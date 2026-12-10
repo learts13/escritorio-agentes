@@ -143,9 +143,14 @@ function aparencia(handle) {
 
 // salas automáticas das bands do Maestri em uso (ponte.js): só nesta tela, nunca no servidor; o vigia segura a remontagem
 // (60 s para band nova, 5 min para tirar a sala de quem ficou sem terminal)
-const vigiaBands = window.TimesAuto ? TimesAuto.vigia() : () => [];
+let vigiaBands, origemBands;
 function salasDasBands() {
   if (!window.TimesAuto || Brincar.demo) return [];
+  const origem = window.Ponte?.situacao?.() === "ligada" ? "local" : Andar.geracao;
+  if (!vigiaBands || origem !== origemBands) {
+    origemBands = origem;
+    vigiaBands = TimesAuto.vigia();   // a carência das salas do espelho vale só durante a visita ao andar
+  }
   const emUso = window.Ponte && typeof window.Ponte.bands === "function" ? window.Ponte.bands() : [];
   return TimesAuto.salasDasBands(vigiaBands(emUso, Date.now()), config.times);
 }
@@ -185,10 +190,10 @@ let releCedo = 0, eraCarregando = false, vezesCedo = 0;   // teto: 60 releituras
 async function buscar() {
   clearTimeout(releCedo);
   if (trocando) return;   // a troca de andar chama de novo quando o config novo chegar
-  const pedido = performance.now(), andar = Andar.atual;
+  const pedido = performance.now(), andar = Andar.atual, geracao = Andar.geracao;
   try {
     const lido = Brincar.demo ? Brincar.estadoDemo() : await json(TV.invisivel || !aparecer ? "api/estado?invisivel=1" : "api/estado");   // a TV e quem desligou não contam como visitante
-    if (andar !== Andar.atual) return;   // trocou de andar no meio do pedido: esta leitura é do andar de antes
+    if (geracao !== Andar.geracao) return;   // a leitura é da visita anterior, mesmo se já voltamos ao mesmo andar
     estado = lido;
     estadoAndar = andar;   // só depois da leitura confirmada é que a recepção do andar novo pode aparecer
     modoDoServidor(estado.modo_resposta, pedido);
@@ -214,8 +219,8 @@ async function buscar() {
     else if (eraCarregando && andares.length >= 2) recarregarAndares();
     eraCarregando = carregando;
   } catch (e) {
-    if (e instanceof AndarInvalido && andar === Andar.atual) { voltarAoPrincipal(); return; }
-    if (andar !== Andar.atual) return;
+    if (geracao !== Andar.geracao) return;
+    if (e instanceof AndarInvalido) { voltarAoPrincipal(); return; }
     falhou = true; mostrarConexao();   // o texto do escritório muda na hora: sem leitura, não é "nenhum agente"
     if (mundo && estado) desenharPainel();   // e os widgets vazios deixam de piscar "Conectando…"
     else atualizarEstados();
@@ -615,7 +620,6 @@ function desenharCena(t) {
   const cena = [];
   for (const o of predio.objetos) if ((!o.luta || luta) && !(o.semLuta && luta)) cena.push({ chave: o.chave, desenha: () => desenharObjeto(o, ta) });
   for (const a of predio.animados) if (!a.parede) cena.push({ chave: a.chave, desenha: () => desenharAnimado(a, ta) });
-  for (const s of [...predio.salas, ...predio.baixo]) if (s.placa) cena.push({ chave: s.placa.y + Mapa.PLACA_H, desenha: () => { desenharPlaca(s); } });
   const ent = mundo.entrega;   // entrega da greve atendida (vida.js): o item no ponto e o entregador, na ordem da cena
   if (ent && ent.fase === "entregue") cena.push({ chave: ent.y, desenha: () => Efeitos.entrega(ctx, ent, t) });
   if (ent && ent.entregador) cena.push({ chave: ent.entregador.chave ?? ent.entregador.y + 0.5, desenha: () => desenharEntregador(ent, t) });
@@ -641,6 +645,8 @@ function desenharCena(t) {
   desenharAlertaDasSalas(menosMovimento.matches ? 0 : t);
   Clima.desenhar(ctx, predio, dtQuadro, t, Som.ligado ? Som : null);   // depois da noite: a chuva (só lá fora) não some no escuro
   Efeitos.luzesNoite(ctx, ceu);
+  // As placas de navegação mantêm a tinta legível sob qualquer iluminação, antes das etiquetas dos personagens.
+  for (const s of [...predio.salas, ...predio.baixo]) if (s.placa) desenharPlaca(s);
   Efeitos.festaAr(ctx, festa, t, dtQuadro, ceu);
   Efeitos.particulas(ctx, dtQuadro, mundo, t);
   Efeitos.cena(ctx, mundo, t);   // nuvem da briga e estrelinhas de quem perdeu, embaixo dos nomes e dos balões
@@ -661,7 +667,7 @@ function desenharCena(t) {
   Brincar.desenhar(ctx);   // realce, reações dos objetos e a festa do Konami
   const rotulo = `${String(Math.round((cam.k / dpr) * 10) / 10).replace(".", ",")}x`;
   if (rotulo !== zoomMostrado) { zoomMostrado = rotulo; $("zoom-nivel").textContent = rotulo; }   // o zoom de agora na barra da câmera
-  posicionarRecepcao();   // o atalho acompanha o balcão sem mexer no desenho do mapa
+  posicionarRecepcao();   // acompanha os modos TV, foto e apresentação
   posicionarCamadaSalas();   // os botões invisíveis das salas (teclado e leitor de tela) acompanham as placas
 }
 let zoomMostrado = "";
@@ -712,9 +718,9 @@ function desenharPortas(t) {
       for (const [x0, dir] of [[p.x, -1], [p.x + meia, 1]]) {
         const x = x0 + dir * des;
         ctx.fillStyle = "rgba(170,215,255,.28)"; ctx.fillRect(x, p.y + 2, meia, p.h - 2);
-        ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(x + 2, p.y + 4, 1, p.h - 8);
-        ctx.fillStyle = "#5b6478"; ctx.fillRect(x, p.y + 2, meia, 1); ctx.fillRect(dir < 0 ? x + meia - 1 : x, p.y + 2, 1, p.h - 2);
-        ctx.fillStyle = "#c7ccd8"; ctx.fillRect(dir < 0 ? x + meia - 3 : x + 2, p.y + p.h / 2, 1, 4);   // puxador
+        ctx.fillStyle = "#c8e4f7"; ctx.fillRect(x + 2, p.y + 4, 1, p.h - 8);
+        ctx.fillStyle = "#343b4b"; ctx.fillRect(x, p.y + 2, meia, 1); ctx.fillRect(dir < 0 ? x + meia - 1 : x, p.y + 2, 1, p.h - 2);
+        ctx.fillStyle = "#f3f5f8"; ctx.fillRect(dir < 0 ? x + meia - 4 : x + 2, p.y + p.h / 2, 2, 4);   // puxador
       }
       ctx.restore();
       ctx.fillStyle = "#23212f"; ctx.fillRect(p.x - 2, p.y, 2, p.h); ctx.fillRect(p.x + p.w, p.y, 2, p.h); ctx.fillRect(p.x - 2, p.y, p.w + 4, 2);
@@ -722,14 +728,15 @@ function desenharPortas(t) {
     } else if (p.tipo === "lateral") { // entrada principal: vidro que corre para cima e para baixo
       const meiaH = p.h / 2, d2 = Math.round(A * (meiaH - 2));
       ctx.fillStyle = "rgba(170,215,255,.4)"; ctx.fillRect(p.x, p.y - d2, 3, meiaH); ctx.fillRect(p.x, p.y + meiaH + d2, 3, meiaH);
-      ctx.fillStyle = "#5b6478"; ctx.fillRect(p.x, p.y + meiaH - 1 - d2, 3, 1); ctx.fillRect(p.x, p.y + meiaH + d2, 3, 1);
+      ctx.fillStyle = "#343b4b"; ctx.fillRect(p.x, p.y + meiaH - 1 - d2, 3, 1); ctx.fillRect(p.x, p.y + meiaH + d2, 3, 1);
+      ctx.fillStyle = "#c8e4f7"; ctx.fillRect(p.x, p.y - d2, 1, meiaH - 1); ctx.fillRect(p.x, p.y + meiaH + d2 + 1, 1, meiaH - 1);
     } else if (p.tipo === "vaivem") { // porta vaivém da cozinha, com janelinhas redondas
       const ab = A * 0.85;
       for (const [x0, dir] of [[p.x, -1], [p.x + meia, 1]]) {
         const w = Math.max(2, meia * (1 - ab)), x = dir < 0 ? x0 : x0 + meia - w;
         ctx.fillStyle = "#8a5a3a"; ctx.fillRect(x, p.y + 8, w, p.h - 8);
-        ctx.fillStyle = "#a8744c"; ctx.fillRect(x, p.y + 8, w, 1);
-        ctx.fillStyle = "#6e4a2c"; ctx.fillRect(x, p.y + p.h - 6, w, 1);              // chute de metal embaixo
+        ctx.fillStyle = "#d1a176"; ctx.fillRect(x, p.y + 8, w, 1);
+        ctx.fillStyle = "#38251c"; ctx.fillRect(x, p.y + p.h - 6, w, 1);              // chute de metal embaixo
         if (w > 6) { ctx.fillStyle = "rgba(190,225,255,.7)"; ctx.fillRect(x + w / 2 - 2, p.y + 16, 4, 4); ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillRect(x + w / 2 - 2, p.y + 16, 1, 1); }
       }
       ctx.restore();
@@ -741,10 +748,11 @@ function desenharPortas(t) {
         fosca: ["rgba(200,220,240,.75)", "#ffffff"], cor: [clarear(cor, -0.35), clarear(cor, 0.2)] }[p.tipo] || ["#6e4a2c", "#9a6a40"];
       for (const [x0, dir] of [[p.x, -1], [p.x + meia, 1]]) {
         const x = x0 + dir * des;
+        ctx.fillStyle = "#23212f"; ctx.fillRect(x, p.y - 2, meia, 6);
         ctx.fillStyle = cores[0]; ctx.fillRect(x, p.y - 1, meia, 4);
         ctx.fillStyle = cores[1]; ctx.fillRect(x, p.y - 1, meia, 1);
         ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(dir < 0 ? x + meia - 1 : x, p.y - 1, 1, 4);   // junta entre as folhas
-        ctx.fillStyle = p.tipo === "metal" ? "#3b3f47" : "#e9d9a6"; ctx.fillRect(dir < 0 ? x + meia - 3 : x + 2, p.y + 1, 1, 1); // maçaneta
+        ctx.fillStyle = p.tipo === "metal" ? "#3b3f47" : "#e9d9a6"; ctx.fillRect(dir < 0 ? x + meia - 4 : x + 2, p.y + 1, 2, 1); // maçaneta
       }
     }
     ctx.restore();
@@ -1143,7 +1151,7 @@ function desenharEtiqueta(b, t, ocupadas) {
       Mapa.cor(est.classe === "aprovacao" ? "ambar" : "azul"), e, abre);
     if (S !== 1) ctx.restore();
     // selo "!" (aprovação) ou "?" (pergunta): sempre aparece; pulsa até a pessoa resolver no agentes.chat
-    const r = tam * (est.classe === "aprovacao" ? 1.1 : 0.9);   // sozinho (vista geral), do mesmo tamanho
+    const r = tam * 1.1;   // o ponto de interrogação tem a mesma área legível que a exclamação
     const bx = pilula ? pilula.x + w + r * 0.8 : bx0, by = pilula ? pilula.y + h / 2 : topo - r - 1;
     desenharSelo(b, est, bx, by, r, t);
     ocupadas.push({ x: bx - r * 1.3, y: by - r * 1.3, w: r * 2.6, h: r * 2.6 });   // balões não cobrem o selo
@@ -1160,14 +1168,14 @@ function desenharSelo(b, est, bx, by, r, t) {
     ctx.beginPath(); ctx.arc(bx, by, r * (1 + f * 1.1), 0, Math.PI * 2); ctx.stroke();
   }
   ctx.fillStyle = "#1b1a26"; ctx.beginPath(); ctx.arc(bx, by, r + Math.max(0.5, dpr / cam.k), 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(255,244,220,.8)"; ctx.lineWidth = Math.max(0.5, (1 * dpr) / cam.k); ctx.stroke();   // fio claro: o "!"/"?" se destaca do chão
+  ctx.strokeStyle = "#fff4dc"; ctx.lineWidth = Math.max(0.5, (1.25 * dpr) / cam.k); ctx.stroke();   // fio claro: o "!"/"?" se destaca do chão
   ctx.fillStyle = `rgb(${cor})`; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#111"; ctx.font = fonte(800, aprov ? 5.6 : 4.6); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(est.balao, bx, by + 1);
+  ctx.fillStyle = "#111"; ctx.font = fonte(800, 5.6); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(est.balao, bx, by + 1);
   if (b.trabalho.url) b.selo = { x: bx, y: by, r: r * 1.6 };
 }
 // quem espera você e está fora da tela: o selo pequeno na borda, com a ponta virada para onde ele está (tocar abre o pedido)
 function setaNaBorda(b, est, v, tam, t, ocupadas) {
-  const m = tam * 1.4, r = tam * 0.8, ax = b.x * escala, ay = (b.y - 10) * escala;
+  const m = tam * 1.6, r = tam, ax = b.x * escala, ay = (b.y - 10) * escala;
   let x = Math.max(v.l + m, Math.min(v.r - m, ax)), y = Math.max(v.t + m, Math.min(v.b - m, ay));
   const lado = x !== ax, bate = () => ocupadas.some(o => Math.abs(o.x + o.w / 2 - x) < r * 2.4 && Math.abs(o.y + o.h / 2 - y) < r * 2.4);
   for (let i = 0; i < 8 && bate(); i++) { if (lado) y = Math.min(v.b - m, y + r * 2.6); else x = Math.min(v.r - m, x + r * 2.6); }   // uma do lado da outra, ao longo da borda
@@ -1273,8 +1281,9 @@ function arred(x, y, w, h, r) {
 
 // ---------- painel e telas -----------------------------------------------------------
 function tempoDesde(iso) {
-  if (!iso) return "";
-  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+  const desde = Date.parse(iso);
+  if (!Number.isFinite(desde)) return "";
+  const s = Math.max(0, (Date.now() - desde) / 1000);
   if (s < 60) return "agora"; if (s < 3600) return `há ${Math.floor(s / 60)} min`;
   if (s < 86400) return `há ${Math.floor(s / 3600)} h`; return `há ${Math.floor(s / 86400)} d`;
 }
@@ -1433,13 +1442,13 @@ function desenharPainel() {
   const ags = estado.agentes || [], trs = estado.trabalhos || [];
   const nomeDe = id => (ags.find(a => a.id === id) || {}).nome || "Agente";
   const handleDe = id => (ags.find(a => a.id === id) || {}).handle;
-  const esperandoFonte = trs.filter(t => /^waiting_/.test(t.status)).sort((a, b) => Date.parse(desdeDe(a)) - Date.parse(desdeDe(b)));
+  const esperandoFonte = trs.filter(t => /^waiting_/.test(t.status));
   const termPonte = terminaisDaPonte();
   const espTFonte = termPonte.filter(d => situacaoTerminal(d) === "esp"), trabT = termPonte.filter(d => situacaoTerminal(d) === "trab");
   // a deduplicação roda nos arrays já filtrados: o widget, as Aprovações e o atalho contam exatamente a mesma fila
   const pend = window.Recepcao ? Recepcao.pendentes(esperandoFonte, espTFonte)
     : { agentes: esperandoFonte, terminais: espTFonte, total: esperandoFonte.length + espTFonte.length };
-  const esperando = pend.agentes, espT = pend.terminais;
+  const esperando = [...pend.agentes].sort((a, b) => Date.parse(desdeDe(a)) - Date.parse(desdeDe(b))), espT = pend.terminais;
   const aprov = esperando.filter(t => t.status === "waiting_approval").length, perg = esperando.length - aprov;
   // sino da barra do celular: contador âmbar e o resumo no nome acessível
   const resumo = !esperando.length ? "" : aprov && perg ? `${esperando.length} esperando você` : aprov ? `${aprov} ${aprov === 1 ? "aprovação pendente" : "aprovações pendentes"}` : `${perg} ${perg === 1 ? "pergunta para você" : "perguntas para você"}`;
@@ -1451,7 +1460,7 @@ function desenharPainel() {
   // ficar na primeira dobra); a tela Aprovações mostra todos, completos
   // widgets embaixo do mapa: até 3 pedidos (a tela Aprovações mostra todos) e quem está trabalhando agora
   // os terminais da ponte local entram depois dos agentes (responder é no próprio terminal)
-  atualizarRecepcao(esperando, espT, sit);
+  atualizarRecepcao(pend.agentes, espT, sit);
   $("avisos").replaceChildren(...[...esperando.slice(0, 3).map(t => cartaoPedido(t, nomeDe(t.agente_id), handleDe(t.agente_id), true)),
     ...espT.slice(0, 3).map(d => linhaTerminal(d, true))].slice(0, 3));
   if (!esperando.length && !espT.length) $("avisos").append(elem("p", "widget-vazio" + carregando, txt ? txt.vazio : "Nada esperando você agora."));
@@ -1493,7 +1502,7 @@ function desenharPainel() {
   atualizarResumoSala();   // dados ou agenda mudaram: o resumo aberto acompanha sem refazer o DOM à toa
 }
 
-function cartaoPedido(t, nome, handle, compacto) {
+function cartaoPedido(t, nome, handle, compacto, navegar) {
   const pergunta = t.status === "waiting_input";
   const c = elem("article", "pedido");
   c.setAttribute("aria-label", pergunta ? `${nome} tem uma pergunta para você` : `${nome} pede a sua aprovação`);
@@ -1502,10 +1511,12 @@ function cartaoPedido(t, nome, handle, compacto) {
     const linha = elem("div", "linha-widget"), ir = elem("button", "linha-ir"); ir.type = "button";
     const txt = elem("span", "txt"), quem = elem("span", "quem"), sub = elem("span", "sub");
     quem.append(elem("strong", null, nome), pergunta ? " tem uma pergunta" : " pede aprovação");
-    sub.append(elem("span", pergunta ? "quando pergunta" : "quando", tempoDesde(desdeDe(t))), ` · ${t.rotulo || "Pedido sem descrição"}`);
+    const tempo = tempoDesde(desdeDe(t));
+    if (tempo) sub.append(elem("span", pergunta ? "quando pergunta" : "quando", tempo), " · ");
+    sub.append(t.rotulo || "Pedido sem descrição");
     txt.append(quem, sub); ir.append(mini(aparencia(handle)), txt); ir.title = t.rotulo || "";
-    ir.setAttribute("aria-label", `${nome} ${pergunta ? "tem uma pergunta" : "pede aprovação"} ${tempoDesde(desdeDe(t))}: ${t.rotulo || "pedido sem descrição"}. Ver no mapa`);
-    ir.addEventListener("click", verNoMapa);
+    ir.setAttribute("aria-label", `${nome} ${pergunta ? "tem uma pergunta" : "pede aprovação"}${tempo ? " " + tempo : ""}: ${t.rotulo || "pedido sem descrição"}. Ver no mapa`);
+    ir.addEventListener("click", navegar || verNoMapa);
     linha.append(ir);
     if (t.url) { const a = elem("a", "botao", pergunta ? "Responder" : "Revisar"); a.href = t.url; a.target = "_blank"; a.rel = "noopener"; a.setAttribute("aria-label", pergunta ? `Responder ${nome} no agentes.chat` : `Revisar o pedido de ${nome} no agentes.chat`); linha.append(a); }
     return linha;
@@ -1525,9 +1536,10 @@ function cartaoPedido(t, nome, handle, compacto) {
   return c;
 }
 
-// ---------- recepção no mapa: o atalho "Esperando você" ligado ao balcão (recepcao.js) ----
+// ---------- pendências na recepção (recepcao.js) -------------------------------------
 // Conta a mesma fila do widget (agentes esperando + terminais da ponte), sem pedido novo e sem somar outros andares.
 let recepcaoUI = null, recepcaoOculta = false, recepcaoAssinatura = "";
+let filaRecepcao = [], filaFiltrada = [], situacaoRecepcao = "", ultimaPendencia = null;
 const CHAVE_RECEPC = "escritorio:recepcao";
 try { recepcaoOculta = localStorage.getItem(CHAVE_RECEPC) === "oculta"; } catch (e) { /* só nesta visita */ }
 
@@ -1537,6 +1549,8 @@ function recepcaoDoAndarAtual() { return !trocando && estadoAndar === Andar.atua
 // Some com o atalho e a fila de uma vez: troca de andar, saguão e perfil sem Aprovações não deixam fila antiga para trás.
 function limparFilaRecepcao() {
   recepcaoAssinatura = "";
+  filaRecepcao = []; filaFiltrada = []; situacaoRecepcao = ""; ultimaPendencia = null;
+  $("recepc-origem").value = $("recepc-tipo").value = "";
   if (recepcaoUI) recepcaoUI.fechar(false);
   const b = $("recepc"), lista = $("recepc-lista"), n = $("recepc-n");
   if (b) b.hidden = true;
@@ -1550,7 +1564,7 @@ function aplicarRecepcaoToggle() {
   t.setAttribute("aria-pressed", String(!recepcaoOculta));
   const rot = t.querySelector(".rotulo-menu");
   if (rot) rot.textContent = `${recepcaoOculta ? "Mostrar" : "Esconder"} recepção`;
-  t.setAttribute("aria-label", recepcaoOculta ? 'Mostrar o "Esperando você" no mapa' : 'Esconder o "Esperando você" do mapa');
+  t.setAttribute("aria-label", recepcaoOculta ? "Mostrar Pendências no mapa" : "Esconder Pendências do mapa");
   if (recepcaoOculta && recepcaoUI && recepcaoUI.estaAberto()) recepcaoUI.fechar(false);
   posicionarRecepcao();
 }
@@ -1559,94 +1573,108 @@ function alternarRecepcao() {
   try { localStorage.setItem(CHAVE_RECEPC, recepcaoOculta ? "oculta" : "mostra"); } catch (e) { /* só nesta visita */ }
   aplicarRecepcaoToggle();
 }
-// uma linha da fila com a chave do item: o foco volta para o mesmo pedido quando a leitura muda a lista
-function linhaDaRecepcao(el, chave) {
-  el.dataset.recepcKey = chave;
-  const alvo = el.matches && el.matches("button, a") ? el : (el.querySelector ? el.querySelector(".linha-ir") || el.querySelector("button") : null);
-  if (alvo && alvo !== el) alvo.dataset.recepcKey = chave;
-  return el;
-}
-function linhasDaRecepcao(esperando, espT) {
-  const ags = (estado && estado.agentes) || [];
-  const nomeDe = id => (ags.find(a => a.id === id) || {}).nome || "Agente", handleDe = id => (ags.find(a => a.id === id) || {}).handle;
-  return [
-    ...esperando.map(t => linhaDaRecepcao(cartaoPedido(t, nomeDe(t.agente_id), handleDe(t.agente_id), true), "a:" + (t.run_id || t.id || t.agente_id))),
-    ...espT.map(d => linhaDaRecepcao(linhaTerminal(d, true), "t:" + d.id)),
-  ];
-}
-// a assinatura inclui o andar e o que a linha mostra (estado, rótulo, link e as ações da ponte), sem relógio
-function assinaturaRecepcao(esperando, espT, sit) {
-  const ags = (estado && estado.agentes) || [];
-  const a = esperando.map(t => [t.run_id || t.id || t.agente_id, t.status, t.rotulo || "", t.url || "",
-    (ags.find(x => x.id === t.agente_id) || {}).nome || ""].join("~")).join(",");
-  const t = espT.map(d => {
-    const ps = window.Ponte && typeof Ponte.pendentes === "function" ? (Ponte.pendentes(d.id) || []) : [];
-    return [d.id, d.nome || "", d.provedor || "", d.estado || "", d.projeto || "", d.atividade || "",
-      ps.map(p => [p.id, p.tipo || "", p.enviando ? 1 : 0, p.completo ? 1 : 0, p.erro || ""].join(":")).join("+")].join("~");
-  }).join(",");
-  return [Andar.atual, esperando.length, espT.length, sit, a, t].join("|");
+function navegarPendencia(id) {
+  if ($("recepc").hidden || !recepcaoDoAndarAtual() || !recepcaoPermitida()) return;
+  const item = filaFiltrada.find(p => p.id === id);
+  if (!item) return;
+  const b = item.origem === "agentes" ? boneco(item.dado.agente_id) : null;
+  if (item.origem === "agentes" && !b) return;
+  ultimaPendencia = fichaPendencia = id;
+  recepcaoUI.fechar(false);
+  Recepcao.marcarFichaDaRecepcao();
+  if (b) {
+    irParaEscritorio();
+    focarAgente(b, { seguir: !menosMovimento.matches, foco: true });
+  } else focarTerminal(item.dado);
 }
 function montarRecepcao() {
   if (recepcaoUI || !window.Recepcao) return;
-  const b = $("recepc"), p = $("recepc-painel");
-  if (!b || !p) return;
-  recepcaoUI = Recepcao.criar({ botao: b, painel: p, botaoFechar: $("recepc-fechar"),
-    aoAbrir: () => fecharResumoSala(false),   // fila e resumo não ficam abertos juntos
-    aoFechar: () => {} });
-  b.addEventListener("click", () => {
-    if (!recepcaoUI.estaAberto()) fecharResumoSala(false);
-    recepcaoUI.alternar();
+  const b = $("recepc"), p = $("recepc-painel"), origem = $("recepc-origem"), tipo = $("recepc-tipo");
+  recepcaoUI = Recepcao.criar({ botao: b, painel: p, botaoFechar: $("recepc-fechar"), focoInicial: origem,
+    aoAbrir: () => { fecharResumoSala(false); fecharConversa(false); } });
+  b.addEventListener("click", recepcaoUI.alternar);
+  for (const filtro of [origem, tipo]) filtro.addEventListener("change", () => {
+    ultimaPendencia = null;
+    $("recepc-lista").scrollTop = 0;
+    desenharFilaRecepcao();
   });
-  // a origem da ficha é marcada antes do item abrir o cartão (captura). O Responder da pergunta conta; Permitir/Negar não.
+  $("recepc-proxima").addEventListener("click", () => {
+    const item = Recepcao.proximaPendencia(filaFiltrada, ultimaPendencia);
+    if (item) navegarPendencia(item.id);
+  });
   p.addEventListener("click", ev => {
-    if (ev.target.closest(".linha-ir, .decisao-responder") && window.Recepcao) Recepcao.marcarFichaDaRecepcao();
-  }, true);
-  p.addEventListener("click", ev => {
-    if (ev.target.closest(".linha-ir, a, .decisao-responder")) recepcaoUI.fechar(false);
+    if (ev.target.closest("a")) recepcaoUI.fechar(true);
   });
   $("recepc-toggle").addEventListener("click", alternarRecepcao);
   aplicarRecepcaoToggle();
 }
 function atualizarRecepcao(esperando, espT, sit) {
-  const b = $("recepc");
-  if (!b) return;
-  if (!recepcaoDoAndarAtual()) { limparFilaRecepcao(); return; }   // trocando de andar: a fila antiga fica fora até a leitura nova
-  if (!recepcaoPermitida()) { limparFilaRecepcao(); return; }   // saguão: sem atalho, fila e toggle
-  const total = esperando.length + espT.length, n = $("recepc-n"), rotulo = total ? String(total) : "";
-  if (n.textContent !== rotulo) { n.textContent = rotulo; posicionarRecepcao(); }
-  if (n.hidden !== !total) { n.hidden = !total; posicionarRecepcao(); }
-  const pronto = sit === "pronto";
-  const resumo = total ? `${total} ${total === 1 ? "pendência" : "pendências"}` : pronto ? "nenhuma pendência" : "sem leitura agora";
-  const etiqueta = `Esperando você: ${resumo}. Abrir a lista`;
-  if (b.getAttribute("aria-label") !== etiqueta) { b.setAttribute("aria-label", etiqueta); b.title = `${resumo}. Abrir a lista`; }
-  const assinatura = assinaturaRecepcao(esperando, espT, sit);
+  if (!window.Recepcao) return;
+  if (!recepcaoDoAndarAtual() || !recepcaoPermitida()) { limparFilaRecepcao(); return; }
+  const pedidos = d => window.Ponte && typeof Ponte.pendentes === "function" ? Ponte.pendentes(d.id) : [];
+  filaRecepcao = Recepcao.normalizarFila(esperando, espT, pedidos);
+  situacaoRecepcao = sit;
+  const b = $("recepc"), n = $("recepc-n"), total = filaRecepcao.length;
+  const resumo = total ? `${total} ${total === 1 ? "pendência" : "pendências"}`
+    : sit === "pronto" ? "nenhuma pendência" : sit === "carregando" ? "carregando" : "leitura indisponível";
+  n.hidden = !total && sit !== "pronto";
+  if (n.textContent !== String(total)) n.textContent = String(total);
+  b.toggleAttribute("data-vazio", !total);
+  const etiqueta = `Pendências: ${resumo}`;
+  if (b.getAttribute("aria-label") !== etiqueta) b.setAttribute("aria-label", etiqueta);
+  posicionarRecepcao();
+  desenharFilaRecepcao();
+  if (fichaPendencia && !filaRecepcao.some(p => p.id === fichaPendencia)) {
+    const focada = $("ficha").contains(document.activeElement) || $("conversa").contains(document.activeElement);
+    if (focada) fecharFichaDoAtalho();
+    else fecharFicha();
+  }
+}
+function desenharFilaRecepcao() {
+  const lista = $("recepc-lista"), proxima = $("recepc-proxima"), status = $("recepc-status"), foco = document.activeElement;
+  const chaveFoco = lista.contains(foco) ? foco.closest("[data-recepc-key]")?.dataset.recepcKey : null;
+  const origem = $("recepc-origem"), tipo = $("recepc-tipo");
+  filaFiltrada = Recepcao.filtrarFila(filaRecepcao, origem.value, tipo.value);
+  if (ultimaPendencia && !filaFiltrada.some(p => p.id === ultimaPendencia)) ultimaPendencia = null;
+  const agentes = estado?.agentes || [];
+  const entradas = filaFiltrada.map(item => [item, item.origem === "agentes" ? agentes.find(a => a.id === item.dado.agente_id) : null]);
+  // A leitura periódica só troca o DOM quando a fila visível muda. O foco e o scroll dos filtros ficam no lugar.
+  const assinatura = JSON.stringify([situacaoRecepcao, filaRecepcao.length, origem.value, tipo.value,
+    entradas.map(([p, a]) => p.origem === "agentes"
+      ? [p.id, a?.nome, a?.handle, p.dado.status, p.dado.rotulo, p.dado.url, p.desde]
+      : [p.id, p.dado.nome, p.dado.provedor, p.dado.estado, p.dado.projeto,
+        p.pedidos.map(d => [d.id, d.tipo, d.ferramenta, d.resumo, d.completo, d.enviando, d.erro])])]);
   if (assinatura === recepcaoAssinatura) return;
   recepcaoAssinatura = assinatura;
-  const lista = $("recepc-lista");
-  const aberto = recepcaoUI && recepcaoUI.estaAberto();
-  const foco = aberto && document.activeElement && document.activeElement.closest ? document.activeElement.closest("[data-recepc-key]") : null;
-  const chave = foco ? foco.dataset.recepcKey : "";
-  const linhas = linhasDaRecepcao(esperando, espT);
+  proxima.disabled = !entradas.length;
+  const linhas = entradas.map(([p, a]) => {
+    const navegar = () => navegarPendencia(p.id);
+    const el = p.origem === "agentes" ? cartaoPedido(p.dado, a?.nome || "Agente", a?.handle, true, navegar)
+      : linhaTerminal(p.dado, true, navegar);
+    el.dataset.recepcKey = p.id;
+    return el;
+  });
   lista.replaceChildren(...linhas);
-  if (!linhas.length) lista.append(elem("p", "widget-vazio" + (sit === "carregando" ? " carregando" : ""),
-    pronto ? "Nada esperando você agora." : (TEXTO_LEITURA[sit] ? TEXTO_LEITURA[sit].vazio : "Sem leitura de pendências agora.")));
-  posicionarRecepcao();
-  if (!aberto || !chave) return;
-  // a fila aberta acompanha a leitura: foco no mesmo pedido quando ele continua; se o alvo sumiu, fecha e volta ao gatilho
-  const mesmo = [...lista.querySelectorAll("[data-recepc-key]")].find(e => e.dataset.recepcKey === chave);
-  if (!mesmo) { recepcaoUI.fechar(true); return; }
-  const alvo = mesmo.matches && mesmo.matches("button, a") ? mesmo : (mesmo.querySelector(".linha-ir") || mesmo.querySelector("button"));
-  if (alvo) alvo.focus({ preventScroll: true });
+  const vazio = Recepcao.classeVazio(situacaoRecepcao, filaRecepcao.length);
+  const msg = vazio === "sem-pendencias" ? "Nada esperando você agora."
+    : vazio === "carregando" ? TEXTO_LEITURA.carregando.vazio
+    : vazio ? "Sem leitura de pendências agora."
+    : linhas.length ? "" : "Nenhuma pendência para estes filtros.";
+  status.toggleAttribute("data-vazio", !!msg);
+  const anuncio = msg || `${linhas.length} ${linhas.length === 1 ? "pendência" : "pendências"} na lista.`;
+  if (status.textContent !== anuncio) status.textContent = anuncio;
+  if (chaveFoco || (foco === proxima && proxima.disabled)) {
+    const mesma = linhas.find(el => el.dataset.recepcKey === chaveFoco);
+    (mesma?.querySelector(".linha-ir") || (proxima.disabled ? origem : proxima)).focus({ preventScroll: true });
+  }
 }
-// O chip mora no canto de cima do HUD do mapa (CSS: .hud-se), sem seguir o balcão: aparece só com pendência na fila.
 function posicionarRecepcao() {
   const b = $("recepc");
   if (!b) return;
   const modoDeVer = document.body.classList.contains("tv") || document.body.classList.contains("modo-foto")
     || document.documentElement.classList.contains("apresentacao");
-  const s = predio ? predio.salas.find(x => x.tipo === "recepcao") : null;
-  const vazio = !(Number.parseInt($("recepc-n").textContent, 10) > 0);
-  const oculto = recepcaoOculta || !recepcaoDoAndarAtual() || !recepcaoPermitida() || !s || modoDeVer || vazio;
+  const s = predio && predio.salas.some(x => x.tipo === "recepcao");
+  const oculto = recepcaoOculta || !recepcaoDoAndarAtual() || !recepcaoPermitida() || !s || modoDeVer;
   if (oculto && recepcaoUI && recepcaoUI.estaAberto()) recepcaoUI.fechar(false);
   if (b.hidden !== oculto) b.hidden = oculto;
 }
@@ -1663,8 +1691,15 @@ function miniTerminal(d, espera) {
   Sprites.terminal(c, 5, 22, 0, false, Avatar.semente(d.id), 0, espera ? acaoEspera(d) : "parar", d);   // a mesma cara do mapa
   return cv;
 }
+function focarTerminal(d) {
+  seguir = null;
+  const k = Vida.terminais().find(t => t.id === "terminal:" + d.id);
+  irParaEscritorio(); abrirFichaTerminal(d.id);
+  if (k) moverCamera({ x: k.x, y: k.y - 10, k: Math.max(cam.k, 3.2 * dpr) }, menosMovimento.matches);   // sem k: ainda na rua, entrando
+  if (innerWidth <= 760 && !$("palco-cartao").classList.contains("cheio")) $("palco-cartao").scrollIntoView({ block: "start", behavior: menosMovimento.matches ? "auto" : "smooth" });
+}
 // uma linha do widget: quem (nome · programa), o que pede ou faz, e o clique leva a câmera até ele no mapa
-function linhaTerminal(d, espera) {
+function linhaTerminal(d, espera, navegar) {
   const nome = d.nome === d.provedor ? d.nome : `${d.nome} · ${d.provedor}`;
   const ir = elem("button", "linha-ir" + (espera ? "" : " linha-widget")), txt = elem("span", "txt"), quem = elem("span", "quem"); ir.type = "button";
   quem.append(elem("strong", null, nome), espera ? ` ${ESPERA_TERM[d.estado]}` : "");
@@ -1672,15 +1707,10 @@ function linhaTerminal(d, espera) {
   const sub = espera ? `${pede} no ${onde}${d.projeto ? ` · ${d.projeto}` : ""}` : [d.projeto, d.atividade].filter(Boolean).join(" · ") || `Trabalhando no ${onde}`;
   txt.append(quem, elem("span", "sub", sub)); ir.append(miniTerminal(d, espera), txt);
   ir.setAttribute("aria-label", `${nome} ${espera ? ESPERA_TERM[d.estado] : "trabalhando"}: ${sub}. Ver no mapa`);
-  ir.addEventListener("click", () => {
-    const k = Vida.terminais().find(t => t.id === "terminal:" + d.id);
-    irParaEscritorio(); abrirFichaTerminal(d.id);
-    if (k) moverCamera({ x: k.x, y: k.y - 10, k: Math.max(cam.k, 3.2 * dpr) });   // sem k: ainda na rua, entrando
-    if (innerWidth <= 760 && !$("palco-cartao").classList.contains("cheio")) $("palco-cartao").scrollIntoView({ block: "start", behavior: menosMovimento.matches ? "auto" : "smooth" });
-  });
+  ir.addEventListener("click", navegar || (() => focarTerminal(d)));
   if (!espera) return ir;
   const linha = elem("div", "linha-widget"); linha.append(ir);
-  const decisao = blocoDecisao(d, true);   // o "!" do terminal: Permitir/Negar ali mesmo, para quem decide
+  const decisao = blocoDecisao(d, true, navegar);   // o "!" do terminal: Permitir/Negar ali mesmo, para quem decide
   if (!decisao) return linha;
   const caixa = elem("div", "linha-decisao"); caixa.append(linha, decisao);
   return caixa;
@@ -1690,12 +1720,12 @@ function linhaTerminal(d, espera) {
 // o resumo mascarado e o tempo que falta. Só aparece para quem o servidor diz que decide. Tudo por textContent
 const PRIVACIDADE_DECISAO = "Pelo celular (se ligado com --decidir-remoto na máquina dos terminais), só a ferramenta, um resumo mascarado (até 300 caracteres) e a resposta que você escrever passam pelo servidor. Quem responder primeiro, aqui ou no terminal, leva.";
 const restaDecisao = ate => `vence em ${Math.max(0, Math.ceil((ate - Date.now()) / 1000))} s`;
-function blocoDecisao(d, compacto) {
+function blocoDecisao(d, compacto, navegar) {
   const ps = window.Ponte && typeof Ponte.pendentes === "function" ? Ponte.pendentes(d.id) : [];
   if (!ps.length) return null;
   const caixa = elem("div", "decisao" + (compacto ? " compacta" : ""));
   for (const p of ps) {
-    if (p.tipo === "pergunta") { caixa.append(blocoPergunta(d, p, compacto)); continue; }
+    if (p.tipo === "pergunta") { caixa.append(blocoPergunta(d, p, compacto, navegar)); continue; }
     const item = elem("div", "decisao-item"), oque = elem("p", "decisao-oque");
     oque.append(elem("strong", null, p.ferramenta || "Ferramenta"), p.resumo ? ` · ${p.resumo}` : "");
     const resta = elem("span", "decisao-resta", restaDecisao(p.ate)); resta.dataset.ate = String(p.ate);
@@ -1722,7 +1752,7 @@ function blocoDecisao(d, compacto) {
 const rascunhos = new Map();
 const NOTA_PERGUNTA = { maestri: "O texto é digitado no terminal, seguido de Enter, como se você o escrevesse lá.",
   opencode: "O texto vai como resposta à pergunta do OpenCode." };
-function blocoPergunta(d, p, compacto) {
+function blocoPergunta(d, p, compacto, navegar) {
   const item = elem("div", "decisao-item"), oque = elem("p", "decisao-oque");
   oque.append(elem("strong", null, "Pergunta"), p.resumo ? ` · ${p.resumo}` : " · o texto dela está no terminal");
   const resta = elem("span", "decisao-resta", restaDecisao(p.ate)); resta.dataset.ate = String(p.ate);
@@ -1730,7 +1760,7 @@ function blocoPergunta(d, p, compacto) {
   if (compacto) {
     const acoes = elem("div", "decisao-acoes"), b = elem("button", "botao decisao-sim decisao-responder", "Responder"); b.type = "button";
     b.setAttribute("aria-label", `Responder ${d.nome}`);
-    b.addEventListener("click", () => { irParaEscritorio(); abrirFichaTerminal(d.id); });
+    b.addEventListener("click", navegar || (() => { irParaEscritorio(); abrirFichaTerminal(d.id); }));
     acoes.append(b); item.append(acoes);
   } else {
     const foco = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.pergunta === p.id;
@@ -1808,11 +1838,12 @@ function atualizarSalas() {
 }
 
 // ---------- ficha do agente (abre pela busca, pela lista ou tocando no mapa) ----------
+let fichaPendencia = null;
 let seguir = null, realce = null, assinaturaFicha = "", fichaTerm = null;   // fichaTerm: o id (da ponte) do terminal no cartão
 function focarAgente(b, { seguir: seg = false, foco = false } = {}) {
   selecionado = b.id;
   seguir = seg ? b.id : null;
-  moverCamera({ x: b.x, y: b.y - 10, k: Math.max(cam.k, 3.2 * dpr) });
+  moverCamera({ x: b.x, y: b.y - 10, k: Math.max(cam.k, 3.2 * dpr) }, menosMovimento.matches);
   Som.evento("selecionar");   // um bipe curto de 2 notas, só com o som ligado
   abrirFicha(b, foco);
   if (innerWidth <= 760 && !$("palco-cartao").classList.contains("cheio")) $("palco-cartao").scrollIntoView({ block: "start", behavior: menosMovimento.matches ? "auto" : "smooth" });
@@ -1823,6 +1854,7 @@ function abrirFicha(b, foco) {
   fecharConversa(false);
   // aberta por um item da recepção: no celular ela vira folha de 40dvh; as outras origens seguem como sempre
   const daRecepcao = !!(window.Recepcao && Recepcao.consumirFichaDaRecepcao());
+  if (!daRecepcao) fichaPendencia = null;
   $("ficha").classList.toggle("ficha-recepc", daRecepcao);
   fecharFichaTucano();
   selecionado = b.id; assinaturaFicha = ""; fichaTerm = null;
@@ -1834,6 +1866,7 @@ function abrirFicha(b, foco) {
 }
 function fecharFicha() {
   fecharFichaTucano();
+  fichaPendencia = null;
   const estava = !$("ficha").hidden || !$("conversa").hidden;
   const daRecepcao = $("ficha").classList.contains("ficha-recepc");
   fecharConversa(false);
@@ -1844,15 +1877,20 @@ function fecharFicha() {
 // o × e o Esc da ficha aberta pela recepção devolvem o foco ao atalho; as outras origens não mudam
 function fecharFichaDoAtalho() {
   const daRecepcao = fecharFicha(), b = $("recepc");
-  if (daRecepcao && b && !b.hidden) b.focus({ preventScroll: true });
+  if (daRecepcao && b && !b.hidden) {
+    const alvo = recepcaoUI.estaAberto() ? $("recepc-origem") : b;
+    alvo.focus({ preventScroll: true });
+  }
 }
 function renderFicha() {
   if (fichaTerm) return renderFichaTerminal();
   const f = $("ficha"), b = boneco(selecionado);
   if (!b) { if (!f.hidden) fecharFicha(); return; }
-  const t = b.trabalho, resp = itemParaResponder(b), social = socialLigada(), motivo = social ? motivoRingue(b) : "";
+  const t = filaRecepcao.find(p => p.id === fichaPendencia)?.dado || b.trabalho;
+  const contexto = t === b.trabalho ? b : { ...b, trabalho: t };
+  const resp = itemParaResponder(contexto), social = socialLigada(), motivo = social ? motivoRingue(b) : "";
   const extra = Vida.horaExtra(b, mundo.fora);
-  const chave = [b.id, t && t.status, t && t.rotulo, t && t.url, ondeEsta(b), extra, seguir === b.id, resp && resp.id,
+  const chave = [b.id, t && t.run_id, t && t.status, t && t.rotulo, t && t.url, ondeEsta(b), extra, seguir === b.id, resp && resp.id,
     social && (amizades && amizades.id === b.id ? amizades.v : 0), motivo].join("|");
   if (chave === assinaturaFicha) { const q = f.querySelector(".ficha-tempo"); if (q && t) q.textContent = tempoNoEstado(t); return; }
   assinaturaFicha = chave;
@@ -1868,7 +1906,7 @@ function renderFicha() {
   const acrescentar = (destino, rot, conteudo) => { const dd = elem("dd"); dd.append(...conteudo); destino.append(elem("dt", null, rot), dd); };
   const linha = (rot, ...conteudo) => acrescentar(dl, rot, conteudo);
   const linhaDetalhe = detalhe ? (rot, ...conteudo) => acrescentar(detalhe, rot, conteudo) : linha;
-  const chip = elem("span", `chip ${classeDe(b)}`, textoEstado(b));
+  const chip = elem("span", `chip ${classeDe(contexto)}`, textoEstado(contexto));
   linha("Estado", chip, ...(extra ? [document.createTextNode(" "), elem("span", "chip hora-extra", "Hora extra")] : []),
     ...(t ? [document.createTextNode(" "), elem("span", "ficha-tempo suave", tempoNoEstado(t))] : []));
   if (t) linha("Fazendo", document.createTextNode(t.rotulo || "Tarefa sem descrição"));
@@ -1890,7 +1928,7 @@ function renderFicha() {
   acoes.append(seg);
   if (t && t.url && conversaLigada()) {
     const vc = elem("button", "botao fantasma ver-conversa", "Ver conversa"); vc.type = "button"; vc.setAttribute("aria-haspopup", "dialog");
-    vc.addEventListener("click", () => abrirConversa(b)); acoes.append(vc);
+    vc.addEventListener("click", () => abrirConversa(contexto)); acoes.append(vc);
   }
   const fim = [];
   if (social) { // o motivo fica à vista embaixo do botão desabilitado (o servidor confere tudo de novo no envio)
@@ -1921,6 +1959,7 @@ function abrirFichaTerminal(id) {
   fecharResumoSala(false);
   fecharConversa(false);
   const daRecepcao = !!(window.Recepcao && Recepcao.consumirFichaDaRecepcao());
+  if (!daRecepcao) fichaPendencia = null;
   $("ficha").classList.toggle("ficha-recepc", daRecepcao);
   selecionado = null; fichaTerm = id; assinaturaFicha = "";
   renderFicha();
@@ -2158,7 +2197,10 @@ function renderFichaTerminal() {
   const ic = elem("span", "ic"); ic.append(iconeSvg("alvo")); seg.append(ic, document.createTextNode(seguir === sid ? "Seguindo" : "Seguir"));
   seg.addEventListener("click", () => { seguir = seguir === sid ? null : sid; renderFicha(); $("ficha").querySelector(".seguir").focus(); });
   const fe = elem("button", "botao fantasma", "Fechar"); fe.type = "button";
-  fe.addEventListener("click", () => { const veio = $("ficha").classList.contains("ficha-recepc"); fecharFicha(); if (veio && !$("recepc").hidden) $("recepc").focus({ preventScroll: true }); else focoNoMapa(); });
+  fe.addEventListener("click", () => {
+    if ($("ficha").classList.contains("ficha-recepc")) fecharFichaDoAtalho();
+    else { fecharFicha(); focoNoMapa(); }
+  });
   acoes.append(seg, fe);
   if (!ehTucano(d)) fecharFichaTucano();
   const decisao = ehTucano(d) ? fichaTucano(d) : blocoDecisao(d, false);
@@ -3386,7 +3428,11 @@ document.addEventListener("keydown", ev => {
       const foco = document.activeElement, campo = foco && /INPUT|SELECT|TEXTAREA/.test(foco.tagName);
       if (!campo && (foco === $("recepc") || foco === tela || foco === document.body)) { recepcaoUI.fechar(true); return; }
     }
-    if (!$("ficha").hidden) { const daRecepcao = $("ficha").classList.contains("ficha-recepc"); fecharFicha(); (daRecepcao && !$("recepc").hidden ? $("recepc") : tela).focus(); return; }
+    if (!$("ficha").hidden) {
+      if ($("ficha").classList.contains("ficha-recepc") && !$("recepc").hidden) fecharFichaDoAtalho();
+      else { fecharFicha(); focoNoMapa(); }
+      return;
+    }
     if (TV.ligada) { TV.desligar(); return; }
     if ($("palco-cartao").classList.contains("cheio")) { telaCheia(false); return; }
   }
@@ -3791,6 +3837,7 @@ async function trocarAndar(id, aviso) {
   trocando = true;
   Andar.definir(id);
   limparFilaRecepcao();   // a fila antiga some já na troca, sem esperar a leitura do andar novo
+  if (fichaPendencia) fecharFicha();
   fecharResumoSala(false);   // o resumo da sala do andar de antes também
   try {
     const c = await json("api/config");   // com o andar novo; falhando, nada do andar de antes é mexido

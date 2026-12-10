@@ -4,6 +4,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const TimesAuto = require("./static/times_auto.js");
+const app = fs.readFileSync("static/app.js", "utf8");
+const salasDaPonte = app.slice(app.indexOf("// salas automáticas das bands"), app.indexOf("// Reconstrói o prédio"));
 
 const TOKEN = "ab".repeat(32);
 const abertos = [], timers = [], pedidos = [];
@@ -22,11 +25,17 @@ function criar(tokenSalvo) {
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {},
     document: { readyState: "complete", hidden: false, getElementById: () => null, addEventListener() {} },
     location: { origin: "https://escritorio.exemplo.com" },
-    fetch: async (url, op) => { pedidos.push({ url, op }); const r = respostaSrv; return { ok: r.status === 200, status: r.status, text: async () => r.corpo, json: async () => JSON.parse(r.corpo || "{}") }; },
+    fetch: async (url, op) => { pedidos.push({ url, op }); const r = await respostaSrv; return { ok: r.status === 200, status: r.status, text: async () => typeof r.corpo === "function" ? r.corpo() : r.corpo, json: async () => JSON.parse(r.corpo || "{}") }; },
   };
   contexto.window = { dispatchEvent: e => eventos.push(e.type), addEventListener() {} };
-  vm.runInNewContext(fs.readFileSync("static/ponte.js", "utf8"), contexto);
-  return { Ponte: contexto.window.Ponte, eventos, guardado };
+  vm.createContext(contexto);
+  vm.runInContext(fs.readFileSync("static/expediente.js", "utf8"), contexto);
+  vm.runInContext(fs.readFileSync("static/ponte.js", "utf8"), contexto);
+  contexto.TimesAuto = contexto.window.TimesAuto = TimesAuto;
+  contexto.Brincar = { demo: false };
+  contexto.config = { times: [] };
+  vm.runInContext(salasDaPonte, contexto);
+  return { Ponte: contexto.window.Ponte, Andar: contexto.window.Andar, salas: contexto.salasDasBands, eventos, guardado };
 }
 const mensagem = (ws, d) => ws.onmessage({ data: JSON.stringify(d) });
 const morador = (id, estado, extra = {}) => ({ id, nome: "Ada", provedor: "codex", estado, projeto: "loja", atividade: { ferramenta: "Edit" }, ...extra });
@@ -296,6 +305,119 @@ assert.equal(religar().ms, 6000, "a espera dobra");
   respostaSrv = { status: 200, corpo: "{}" };
   assert.equal(await q.Ponte.responder(PID, "Postgres"), true);
   assert.equal(q.Ponte.pendentes("s1").length, 0, "respondida, sai");
+
+  // Uma resposta de A só vale durante a visita em que foi requisitada, mesmo ao voltar rápido para A.
+  const principal = "principal", outro = "bbbbbbbb";
+  const nomes = (nome, setor) => [{ id: "w1", nome, bands: [{ id: "b1", nome: setor }] }];
+  const dia = (id, ferramenta) => [{ ts: "2026-11-20T10:00:00Z", morador_id: id, estado: "esperando_permissao", ferramenta }];
+  const terminal = id => morador(id, "esperando_permissao", { workspace_id: "w1", band_id: "b1" });
+  const leituraDoAndar = (id, workspace, setor, ferramenta, pendentes) => espelho([terminal(id)], {
+    workspaces: nomes(workspace, setor), dia: dia(id, ferramenta), decidir: true, pendentes,
+  });
+  const filaSaturada = Array.from({ length: 16 }, (_, i) => ({ ...pedidoSrv, id: String(i).padStart(22, "A") }));
+  const novoA = { ...pedidoSrv, id: "Z".repeat(22) };
+  const novoB = { ...pedidoSrv, id: "Y".repeat(22), morador_id: "s2" };
+  const pendA = leituraDoAndar("s1", "Projeto A", "Setor A", "Revisão A", filaSaturada);
+  const retornoA = leituraDoAndar("s1", "Projeto A atualizado", "Setor A atualizado", "Revisão nova", [novoA]);
+  const pendB = leituraDoAndar("s2", "Projeto B", "Setor B", "Revisão B", [novoB]);
+  const ids = () => Array.from(q.Ponte.terminais(), t => t.id);
+  const salas = () => Array.from(q.salas(), s => s.nome);
+  const conferirLeituras = (workspace, setor, id, historico) => {
+    assert.deepEqual([...q.Ponte.bands()], workspace ? [workspace] : []);
+    assert.equal(q.Ponte.workspace("w1"), workspace);
+    assert.equal(q.Ponte.band("w1", "b1"), setor);
+    assert.deepEqual(Array.from(q.Ponte.dia(id), e => e.ferramenta), historico ? [historico] : []);
+    assert.deepEqual(salas(), workspace ? [workspace] : [], "o mapa só usa salas da fonte válida");
+  };
+  function atrasar(resposta) {
+    let entregar;
+    respostaSrv = { ...resposta, corpo: () => new Promise(r => { entregar = () => r(resposta.corpo); }) };
+    const leitura = lerSrv().fn();
+    return async () => { entregar(); await leitura; };
+  }
+  for (const volta of [false, true]) {
+    respostaSrv = pendA;
+    q = criar(null); await solta();
+    const geracao = q.Andar.geracao;
+    assert.equal(q.Ponte.pendentes("s1").length, 16, "A ocupa todo o limite do espelho");
+    conferirLeituras("Projeto A", "Setor A", "s1", "Revisão A");
+    q.Andar.definir(principal);
+    assert.equal(q.Andar.geracao, geracao, "o mesmo andar conserva a geração");
+    const entregar = atrasar(pendA);
+    await solta();   // o GET já respondeu os headers, o navegador ainda lê o corpo
+    q.Andar.definir(outro);
+    assert.deepEqual(ids(), [], "o snapshot espelhado de A sai ao trocar");
+    conferirLeituras("", "", "s1", "");
+    assert.equal(q.Ponte.pendentes("s1").length, 0);
+    const totalChamadas = pedidos.length;
+    await q.Ponte.decidir(filaSaturada[0].id, "negar");
+    assert.equal(pedidos.length, totalChamadas, "um controle antigo não envia pedido pelo andar novo");
+    if (volta) q.Andar.definir(principal);
+    assert.equal(q.Andar.geracao, geracao + (volta ? 2 : 1));
+    await entregar();
+    assert.deepEqual(ids(), [], "o corpo da visita encerrada não repovoa a fila");
+    conferirLeituras("", "", "s1", "");
+    assert.equal(q.Ponte.pendentes("s1").length, 0);
+    respostaSrv = volta ? retornoA : pendB;
+    await lerSrv().fn();
+    assert.equal(pedidos.at(-1).url, volta ? "api/ponte" : `api/ponte?andar=${outro}`);
+    assert.deepEqual(ids(), [volta ? "s1" : "s2"], "o polling continua lendo o andar ativo");
+    const atual = volta ? novoA : novoB;
+    assert.deepEqual(Array.from(q.Ponte.pendentes(atual.morador_id), p => p.id), [atual.id],
+      "a primeira leitura válida entra mesmo se a fila anterior ocupava as 16 vagas");
+    if (volta) conferirLeituras("Projeto A atualizado", "Setor A atualizado", "s1", "Revisão nova");
+    else {
+      conferirLeituras("Projeto B", "Setor B", "s2", "Revisão B");
+      assert.equal(q.Ponte.dia("s1").length, 0);
+    }
+  }
+
+  // A abertura do WebSocket local dá precedência à fonte local, inclusive se o GET já estiver em andamento.
+  respostaSrv = pendA;
+  q = criar(TOKEN); await solta();
+  const entregar = atrasar(pendA);
+  await solta();
+  const wsLocal = abertos[0];
+  wsLocal.onopen();
+  assert.deepEqual(ids(), [], "entre abrir o socket e receber seu snapshot não reaproveita o espelho");
+  conferirLeituras("", "", "s1", "");
+  mensagem(wsLocal, { v: 1, tipo: "snapshot", moradores: [terminal("l1")], workspaces: nomes("Projeto local", "Setor local") });
+  mensagem(wsLocal, { v: 1, tipo: "dia", eventos: dia("l1", "Revisão local") });
+  conferirLeituras("Projeto local", "Setor local", "l1", "Revisão local");
+  q.Andar.definir(outro);
+  mensagem(wsLocal, { v: 1, tipo: "pendente", pendente: { ...pedidoSrv, morador_id: "l1", expira_em: expira } });
+  await entregar();
+  assert.deepEqual(ids(), ["l1"], "a troca e o GET remoto atrasado preservam o morador local");
+  assert.equal(q.Ponte.pendentes("l1").length, 1, "a geração limita a leitura espelhada");
+  conferirLeituras("Projeto local", "Setor local", "l1", "Revisão local");
+  q.Andar.definir(principal);
+  conferirLeituras("Projeto local", "Setor local", "l1", "Revisão local");
+  assert.equal(q.Ponte.pendentes("s1").length, 0);
+
+  // Um POST em andamento mantém o estado na mesma visita. Ao voltar, ele não pode apagar a nova leitura do mesmo ID.
+  respostaSrv = retornoA; q = criar(null); await solta();
+  let concluir;
+  respostaSrv = new Promise(r => { concluir = r; });
+  const envio = q.Ponte.decidir(novoA.id, "negar");
+  respostaSrv = retornoA;
+  await lerSrv().fn();
+  assert.equal(q.Ponte.pendentes("s1")[0].enviando, true, "a releitura conserva o envio em andamento");
+  q.Andar.definir(outro); q.Andar.definir(principal);
+  await lerSrv().fn();
+  assert.equal(q.Ponte.pendentes("s1")[0].enviando, false, "a nova geração recebe o pedido com estado próprio");
+  concluir({ status: 410, corpo: "{}" });
+  await envio;
+  assert.equal(q.Ponte.pendentes("s1")[0].id, novoA.id, "a confirmação tardia não apaga o pedido da visita atual");
+
+  respostaSrv = new Promise(r => { concluir = r; });
+  const recusado = q.Ponte.decidir(novoA.id, "negar");
+  respostaSrv = retornoA;
+  await lerSrv().fn();
+  concluir({ status: 409, corpo: "{}" });
+  await recusado;
+  const atual = q.Ponte.pendentes("s1")[0];
+  assert.equal(atual.enviando, false, "a recusa encerra o envio mesmo depois de outro GET");
+  assert.equal(atual.erro, "Só dá para negar daqui; para permitir, responda no terminal.");
 
   console.log("test_ponte.js: ok");
 })().catch(e => { console.error(e); process.exit(1); });

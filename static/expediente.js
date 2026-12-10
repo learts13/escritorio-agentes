@@ -34,19 +34,24 @@ const Andar = (() => {
     const c = d.canal, ok = typeof c === "string" && c.length <= 120 && !/[\u0000-\u001f\u007f]/.test(c) && /^(geral|sala:.+|dm:\d{1,9})$/.test(c);
     return { andar: d.andar, canal: ok ? c : null };
   };
-  let atual = PRINCIPAL;
+  let atual = PRINCIPAL, geracao = 0;
+  function mudarPara(novo) {
+    if (novo === atual) return false;
+    atual = novo; geracao++;
+    return true;
+  }
   const guardar = id => { try { if (id === PRINCIPAL) localStorage.removeItem(CHAVE); else localStorage.setItem(CHAVE, id); } catch (e) { /* aba anônima ou armazenamento bloqueado */ } };
   function ler() {   // endereço primeiro, depois o que ficou guardado; nada válido, principal
     let id = null;
     try { id = doHash(location.hash); } catch (e) { /* sem location */ }
     if (!id) try { const g = localStorage.getItem(CHAVE); id = valido(g) ? g : null; } catch (e) { /* sem localStorage */ }
-    atual = id || PRINCIPAL;
+    mudarPara(id || PRINCIPAL);
     return atual;
   }
   // devolve true se o andar mudou; id inválido vira o principal
   function definir(id) {
-    const novo = valido(id) ? id : PRINCIPAL, mudou = novo !== atual;
-    atual = novo; guardar(novo);
+    const novo = valido(id) ? id : PRINCIPAL, mudou = mudarPara(novo);
+    guardar(novo);
     return mudou;
   }
   // põe `andar=<id>` na query da url (relativa ou absoluta, com ou sem #). No principal devolve a url como veio.
@@ -84,6 +89,6 @@ const Andar = (() => {
   // o andar que o /api/config respondeu (conta sem acesso ao principal recebe o primeiro andar dela): passa a valer daqui em diante
   const seguir = c => !!c && valido(c.andar) && definir(c.andar);
   ler();
-  return { PRINCIPAL, valido, rotuloConexao, cidadeOk, rotuloAndar, estadoDoAndar, perfil, telaLiberada, seguir, doHash, doAviso, ler, definir, com, limpar: () => definir(PRINCIPAL), get atual() { return atual; } };
+  return { PRINCIPAL, valido, rotuloConexao, cidadeOk, rotuloAndar, estadoDoAndar, perfil, telaLiberada, seguir, doHash, doAviso, ler, definir, com, limpar: () => definir(PRINCIPAL), get atual() { return atual; }, get geracao() { return geracao; } };
 })();
 window.Andar = Andar;

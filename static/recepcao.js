@@ -1,4 +1,4 @@
-// Recepção no mapa (Firmópolis): o atalho "Esperando você" ligado à recepção, com a lista recolhível.
+// Recepção no mapa (Firmópolis): o atalho "Pendências", com a lista recolhível.
 // Sem chamadas novas: conta os mesmos pedidos que o widget abaixo do mapa (agentes esperando + terminais da ponte).
 // Sem dependência do app.js — funções puras e um controlador de abrir/fechar para poder testar sem navegador.
 "use strict";
@@ -7,7 +7,7 @@
   function chaveAgente(t) {
     if (t.run_id != null) return "run:" + t.run_id;
     if (t.id != null) return "id:" + t.id;
-    return "ag:" + (t.agente_id != null ? t.agente_id : "") + "|" + (t.rotulo || "") + "|" + (t.started_at || t.desde || "");
+    return "ag:" + (t.agente_id != null ? t.agente_id : "") + "|" + (t.rotulo || "") + "|" + (t.inicio || t.started_at || t.desde || "");
   }
 
   // Os arrays chegam JÁ filtrados pela fonte (renders atuais do widget). Aqui só tiramos a duplicata, sem refiltrar
@@ -28,6 +28,38 @@
       ids.add(k); terminais.push(d);
     }
     return { total: agentes.length + terminais.length, agentes, terminais };
+  }
+
+  function horario(...valores) {
+    return valores.map(v => Date.parse(v)).find(Number.isFinite) ?? null;
+  }
+
+  // Um terminal tem uma linha e pode corresponder a vários tipos de pedido da ficha.
+  function normalizarFila(agentes, terminais, pedidosDoTerminal) {
+    const fila = [
+      ...agentes.map(dado => ({
+        id: chaveAgente(dado), origem: "agentes", dado,
+        tipos: [dado.status === "waiting_input" ? "pergunta" : "aprovacao"],
+        desde: horario(dado.desde, dado.inicio, dado.started_at),
+      })),
+      ...terminais.map(dado => {
+        const pedidos = pedidosDoTerminal(dado);
+        const tipos = new Set([dado.estado, ...pedidos.map(p => p.tipo === "pergunta" ? "pergunta" : "aprovacao")]);
+        return { id: "term:" + dado.id, origem: "ponte", dado, pedidos, tipos: [...tipos], desde: horario(dado.desde) };
+      }),
+    ];
+    // O sort é estável: empates e itens sem data mantêm a ordem da leitura.
+    return fila.sort((a, b) => (a.desde ?? Infinity) - (b.desde ?? Infinity));
+  }
+
+  function filtrarFila(fila, origem, tipo) {
+    return fila.filter(item => (!origem || item.origem === origem) && (!tipo || item.tipos.includes(tipo)));
+  }
+
+  function proximaPendencia(fila, atual) {
+    if (!fila.length) return null;
+    const indice = fila.findIndex(item => item.id === atual);
+    return fila[(indice + 1) % fila.length];
   }
 
   // O texto de vazio nunca transforma falha ou carregamento em "zero": só a leitura de pé e sem pedidos é "sem-pendencias".
@@ -71,10 +103,10 @@
   }
 
   // Abre e fecha a lista: fecha com o botão, ou com Esc quando o foco está dentro; devolve o foco ao gatilho.
-  function criar({ botao, painel, botaoFechar, aoAbrir, aoFechar }) {
+  function criar({ botao, painel, botaoFechar, focoInicial, aoAbrir, aoFechar }) {
     let aberto = false;
     function focarPrimeiro() {
-      const alvo = painel.querySelector(".recepc-lista .linha-ir, .recepc-lista a, .recepc-lista button")
+      const alvo = focoInicial || painel.querySelector(".recepc-lista .linha-ir, .recepc-lista a, .recepc-lista button")
         || painel.querySelector(".recepc-fechar") || painel;
       if (alvo && alvo.focus) alvo.focus({ preventScroll: true });
     }
@@ -105,5 +137,5 @@
     return { abrir, fechar, alternar, estaAberto: () => aberto };
   }
 
-  global.Recepcao = { pendentes, classeVazio, encaixar, criar, marcarFichaDaRecepcao, consumirFichaDaRecepcao };
+  global.Recepcao = { pendentes, normalizarFila, filtrarFila, proximaPendencia, classeVazio, encaixar, criar, marcarFichaDaRecepcao, consumirFichaDaRecepcao };
 })(typeof window !== "undefined" ? window : globalThis);

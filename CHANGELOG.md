@@ -6,6 +6,17 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## Unreleased
 
+## 2.7.0 · 2026-12-10 · Refreshed ground floor and pending items on the map
+
+Changes in [PR #69](https://github.com/HelbertMoura/escritorio-agentes/pull/69).
+
+### Changed
+- **Refreshed ground floor:** the reception, building front and street have new pixel art. The entrance is clear of the lamppost, and the lighting changes between day and night.
+- **Pending items on the map:** the shortcut shows the full **Pendências** (pending items) label on mobile. Filter the floor's queue by source and type. **Próxima pendência** (next pending item) highlights the item on the map and opens its details.
+
+### Fixed
+- **Mirrored pending items by floor:** switching floors clears the previous floor's data from the queue. The app discards late mirror responses from a previous visit.
+
 ## 2.6.0 · 2026-12-06 · Proximity voice and office themes
 
 Commits: [`v2.5.1...main`](https://github.com/HelbertMoura/escritorio-agentes/compare/v2.5.1...main).

@@ -385,6 +385,19 @@ def main():
             pecas[nome] = recorte(arq)
         else:
             print("faltando:", arq)
+    # As peças do térreo são exclusivas do tema padrão. Uma origem fornecida pelo
+    # usuário continua inteiramente responsável por sua própria arte e licença.
+    if os.path.abspath(ORIGEM) == os.path.join(RAIZ, "arte", "pixellab"):
+        novas = {"fachada_porta": ("porta", (24, 26)), "fachada_janela": ("janela", (22, 27)),
+                 "fachada_arandela": ("arandela", (8, 20)), "fachada_floreira": ("floreira", (26, 18)),
+                 "recepcao": ("recepcao", (37, 21)), "banco": ("banco", (36, 22))}
+        for nome, (arquivo, tamanho) in novas.items():
+            caminho = os.path.join(RAIZ, "arte", "terreo", "pecas", arquivo + ".png")
+            with Image.open(caminho) as fonte:
+                peca = fonte.convert("RGBA")
+            if peca.size != tamanho:
+                raise ValueError(f"{caminho}: tamanho {peca.size}, esperado {tamanho}")
+            pecas[nome] = peca
     if "pufe_azul" in pecas:
         pecas["pufe_branco"] = recolorir(pecas["pufe_azul"])
     # os veículos da rua: a escala de cada um, sem a sombra do rodapé e sem suavizar (pixel art nítida)

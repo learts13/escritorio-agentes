@@ -65,6 +65,8 @@ jobs:
           python3 -B -I -m unittest discover -p "test_m[!o]*.py"
           python3 -B -I -m unittest discover -p "test_montar_cenas.py"
           python3 -B -I -m unittest discover -p "test_montar_mundo.py"
+          # as regras de login, origem, cookie e limite de tentativas, no servidor de verdade e sem rede
+          python3 -B -I ferramentas/checar_seguranca.py .
       - name: JS
         run: |
           for t in test_*.js; do node "$t"; done
