@@ -14,12 +14,12 @@
   <meta name="theme-color" content="#0f0f0e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="estilo.css?v=157">
-  <link rel="stylesheet" href="chat_sala.css?v=157">
-  <link rel="stylesheet" href="reunioes.css?v=157">
-  <link rel="stylesheet" href="linha_tempo.css?v=157">
-  <link rel="stylesheet" href="/acesso.css?v=157">
-  <script src="/acesso.js?v=157"></script>
+  <link rel="stylesheet" href="estilo.css?v=159">
+  <link rel="stylesheet" href="chat_sala.css?v=159">
+  <link rel="stylesheet" href="reunioes.css?v=159">
+  <link rel="stylesheet" href="linha_tempo.css?v=159">
+  <link rel="stylesheet" href="/acesso.css?v=159">
+  <script src="/acesso.js?v=159"></script>
 </head>
 <body>
   <section id="acesso-cobertura" aria-label="Proteção da sessão">
@@ -176,19 +176,36 @@
           <section id="faixa-ausencia" class="faixa-ausencia" aria-live="polite" hidden></section>
           <div id="palco" class="palco">
             <canvas id="tela" tabindex="0" aria-label="Mapa do escritório. Arraste para mover, use a roda ou a pinça para dar zoom e toque num agente para ver o que ele está fazendo."></canvas>
-            <!-- HUD do mapa, canto de cima à esquerda: o selo da hora e, só com pendência, o "! Esperando você N" (recepcao.js + app.js) -->
+            <!-- HUD do mapa: hora, clima e pendências do andar -->
             <div class="hud-se">
               <!-- selo curto: hora, ícone do tempo e temperatura; o clique (ou o title) mostra a cidade e o tempo por extenso -->
               <button id="selo-vivo" class="selo-vivo" type="button" aria-expanded="false"><span id="ao-vivo" class="ao-vivo" aria-hidden="true"></span><span id="relogio" class="relogio"></span><span id="selo-icone" class="selo-icone" aria-hidden="true"></span><span id="selo-temp" class="relogio"></span><span id="selo-mais" class="selo-mais" hidden></span></button>
-              <!-- o atalho da recepção: só com pendência, abre a lista recolhível -->
-              <button id="recepc" class="recepc" type="button" aria-expanded="false" aria-controls="recepc-painel" hidden><span class="recepc-ponto" aria-hidden="true">!</span><span class="recepc-rot">Esperando você</span><span id="recepc-n" class="recepc-n" aria-hidden="true" hidden></span></button>
+              <!-- o atalho da recepção abre a fila do andar -->
+              <button id="recepc" class="recepc" type="button" aria-expanded="false" aria-controls="recepc-painel" hidden><span class="recepc-ponto" aria-hidden="true">!</span><span>Pendências</span><span id="recepc-n" class="recepc-n" aria-hidden="true" hidden></span></button>
             </div>
             <div id="aviso-greve" class="aviso-greve" hidden>
               <p class="greve-linha"><span class="greve-ic" aria-hidden="true">✊</span><span><strong id="greve-texto">Greve</strong> <span id="greve-motivo" class="greve-motivo"></span></span></p>
               <button id="greve-atender" class="botao so-admin" type="button" aria-describedby="greve-texto greve-motivo">Atender o pedido</button>
             </div>
             <section id="recepc-painel" class="recepc-painel" role="region" aria-labelledby="recepc-titulo" hidden>
-              <div class="recepc-topo"><h2 id="recepc-titulo">Esperando você</h2><button id="recepc-fechar" class="recepc-fechar" type="button" aria-label="Fechar a lista da recepção">×</button></div>
+              <div class="recepc-topo"><h2 id="recepc-titulo">Pendências do andar</h2><button id="recepc-fechar" class="recepc-fechar" type="button" aria-label="Fechar pendências">×</button></div>
+              <div class="recepc-filtros">
+                <label for="recepc-origem">Origem</label>
+                <label for="recepc-tipo">Tipo</label>
+                <select id="recepc-origem" aria-controls="recepc-lista">
+                  <option value="">Todas as origens</option>
+                  <option value="agentes">agentes.chat</option>
+                  <option value="ponte">Ponte</option>
+                </select>
+                <select id="recepc-tipo" aria-controls="recepc-lista">
+                  <option value="">Todos os tipos</option>
+                  <option value="aprovacao">Aprovação</option>
+                  <option value="pergunta">Pergunta</option>
+                  <option value="erro">Erro</option>
+                </select>
+              </div>
+              <button id="recepc-proxima" class="botao recepc-proxima" type="button" disabled>Próxima pendência</button>
+              <p id="recepc-status" class="recepc-status" role="status"></p>
               <div id="recepc-lista" class="recepc-lista"></div>
               <a class="recepc-todos link-suave" href="#aprovacoes">Ver em Aprovações</a>
             </section>
@@ -205,7 +222,7 @@
                 <button id="modo-tv" type="button" aria-label="Modo TV" title="Modo TV: a câmera passeia sozinha e corre para as novidades"><span class="ic" data-icone="tv" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Modo TV</span></button>
                 <button id="abrir-radio" type="button" aria-label="Rádio da firma" title="Rádio da firma: ligar, trocar de estação e mudar o volume"><span class="ic" data-icone="radio" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Rádio da firma</span></button>
                 <button id="abrir-timelapse" type="button" aria-label="Time-lapse do dia" title="Time-lapse do dia"><span class="ic" data-icone="filme" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Time-lapse do dia</span></button>
-                <button id="recepc-toggle" type="button" aria-pressed="true" aria-label="Esconder o &quot;Esperando você&quot; do mapa"><span class="ic" data-icone="sino" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Esconder recepção</span></button>
+                <button id="recepc-toggle" type="button" aria-pressed="true" aria-label="Esconder Pendências do mapa"><span class="ic" data-icone="sino" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Esconder recepção</span></button>
               </div>
             </div>
             <!-- modo TV (tv.js): a faixa do telejornal e os dois botões; o cursor e os botões somem com o mouse parado -->
@@ -701,6 +718,7 @@
             <details><summary>Quais fontes de agentes existem?</summary><p>Três, e dá para ligar uma, várias ou nenhuma: o <strong>agentes.chat</strong> (os bichinhos de feltro do seu workspace), a <strong>ponte local</strong> (os terminalzinhos do Maestri, Claude Code, Codex, agy, OpenCode e MiniMax deste computador, ou de outra máquina pelo espelho) e o <strong>Tucano</strong> (os tucaninhos, pela ponte, na sala Ninho). MausBot e OpenBot vêm em breve. Cada fonte tem um guia curto no assistente de instalação: Personalizar &gt; Assistente de instalação, no passo das fontes. O estado de cada uma fica em Personalizar &gt; Fontes de agentes.</p></details>
             <details><summary>O que significam o “!” e o “?”?</summary><p>“!” (âmbar, com a mão levantada): o agente espera a sua aprovação. “?” (azul): ele tem uma pergunta para você. Tocar no selo abre o pedido certo: no agentes.chat, para os bichinhos; na ficha, para os terminalzinhos e os tucaninhos; os mesmos pedidos aparecem em “Esperando você”, com há quanto tempo cada um espera.</p></details>
             <details><summary>Dá para ler as conversas dos agentes por aqui?</summary><p>Dá, se quem instalou ligou as conversas (<code>"conversas": "ler"</code> no <code>times.json</code>; vem desligado). Aí a página Conversas mostra a lista do dia: primeiro o que espera você, depois as tarefas em andamento e as que terminaram hoje, até a meia-noite de Brasília. A ficha do agente ganha “Ver conversa”. Aparecem as 20 mensagens mais recentes de cada conversa, lidas só quando você abre; numa tarefa que já terminou, só até o fim dela. Os nomes das pessoas e os anexos não aparecem (só a contagem). Quem tem a senha, ou vê uma tela logada, lê o que a conta conectada ao agentes.chat lê. A lista fica só na memória: some à meia-noite e quando o serviço reinicia. Com <code>"conversas": "responder"</code> (e a conexão com o agentes.chat com permissão de escrita), dá também para mandar mensagens nas conversas diretas de hoje que esperam sua resposta ou já terminaram (em canal, por enquanto, responda no agentes.chat): o primeiro envio pede a senha do escritório e abre o modo resposta por 1 hora neste navegador, renovado a cada envio e fechado de vez em 8 horas ou no “Fechar agora” do selo. A mensagem sai como a conta conectada, marcada “via Firmópolis”, e pode começar uma tarefa nova do agente. Imagens e arquivos continuam no agentes.chat. Não abra o modo numa tela que outras pessoas usam. Na demonstração e na Simulação, as conversas não aparecem.</p></details>
+            <details><summary>Como vejo a próxima pendência?</summary><p>Abra Pendências no mapa e, se quiser, escolha uma origem e um tipo. Próxima pendência abre a ficha mais antiga da lista. Volte ao painel para avançar. Cada terminal conta uma vez, e a ficha reúne os pedidos dele. Os horários desconhecidos ficam no fim. Para responder ou revisar, use as ações da ficha.</p></details>
             <details><summary>Posso aprovar pedidos por aqui?</summary><p>Depende da fonte. Dos bichinhos, não, de propósito: aprovar é sempre no agentes.chat, onde você vê o pedido completo, e o botão “Revisar pedido” abre exatamente a conversa do pedido. Dos terminalzinhos, sim: com a ponte local, a ficha traz Permitir e Negar (veja Personalizar &gt; Ponte local). Dos tucaninhos, a ficha oferece “Aprovar no Tucano”.</p></details>
             <details><summary>Como navego pelo mapa?</summary><p>No computador: arraste para mover, use a roda do mouse para dar zoom onde está o cursor e dê duplo clique numa sala para focar. No celular: arraste com um dedo e use a pinça para o zoom. Em qualquer tela, a lista “Salas” leva a câmera até a sala, “Ver tudo” volta ao prédio inteiro e o botão de tela cheia amplia o mapa. Toque num agente para abrir o cartão dele; com “Seguir”, a câmera acompanha o agente.</p></details>
             <details><summary>Dá para brincar com o mapa?</summary><p>Sim. Clique ou toque em objetos como a TV, o fliperama, a jukebox, a cafeteira, o aquário, o relógio, as luminárias, o gato, o quadro de avisos, a lousa e o sino de vendas; pelo teclado, a tecla Tab passa pelos objetos visíveis do mapa e Enter aciona. O botão de câmera abre o modo foto, que esconde a interface e salva um PNG no seu aparelho (Esc sai). Para mostrar o produto sem dados reais, abra a <a href="?demo=1">demonstração</a>. E tem um segredo para quem conhece videogame.</p></details>
@@ -1004,39 +1022,39 @@
       </div>
     </div>
   </dialog>
-  <script src="abertura.js?v=157"></script>
-  <script src="avatar.js?v=157"></script>
-  <script src="regiao.js?v=157"></script>
-  <script src="mapa.js?v=157"></script>
-  <script src="expediente.js?v=157"></script>
-  <script src="vida.js?v=157"></script>
-  <script src="apresentacao.js?v=157"></script>
-  <script src="sprites.js?v=157"></script>
-  <script src="ponte.js?v=157"></script>
-  <script src="zeladoria.js?v=157"></script>
-  <script src="som.js?v=157"></script>
-  <script src="radio.js?v=157"></script>
-  <script src="ceu.js?v=157"></script>
-  <script src="clima.js?v=157"></script>
-  <script src="festas.js?v=157"></script>
-  <script src="simular.js?v=157"></script>
-  <script src="efeitos.js?v=157"></script>
-  <script src="brincar.js?v=157"></script>
-  <script src="tv.js?v=157"></script>
-  <script src="jornal.js?v=157"></script>
-  <script src="novidades.js?v=157"></script>
-  <script src="timelapse.js?v=157"></script>
-  <script src="avisar.js?v=157"></script>
-  <script src="resposta_rapida.js?v=157"></script>
-  <script src="linha_tempo.js?v=157"></script>
-  <script src="reunioes.js?v=157"></script>
-  <script src="times_auto.js?v=157"></script>
-  <script src="recepcao.js?v=157"></script>
-  <script src="voz.js?v=157"></script>
-  <script src="app.js?v=157"></script>
-  <script src="personalizar.js?v=157"></script>
-  <script src="ajustes.js?v=157"></script>
-  <script src="assistente.js?v=157"></script>
-  <script src="chat_sala.js?v=157"></script>
+  <script src="abertura.js?v=159"></script>
+  <script src="avatar.js?v=159"></script>
+  <script src="regiao.js?v=159"></script>
+  <script src="mapa.js?v=159"></script>
+  <script src="expediente.js?v=159"></script>
+  <script src="vida.js?v=159"></script>
+  <script src="apresentacao.js?v=159"></script>
+  <script src="sprites.js?v=159"></script>
+  <script src="ponte.js?v=159"></script>
+  <script src="zeladoria.js?v=159"></script>
+  <script src="som.js?v=159"></script>
+  <script src="radio.js?v=159"></script>
+  <script src="ceu.js?v=159"></script>
+  <script src="clima.js?v=159"></script>
+  <script src="festas.js?v=159"></script>
+  <script src="simular.js?v=159"></script>
+  <script src="efeitos.js?v=159"></script>
+  <script src="brincar.js?v=159"></script>
+  <script src="tv.js?v=159"></script>
+  <script src="jornal.js?v=159"></script>
+  <script src="novidades.js?v=159"></script>
+  <script src="timelapse.js?v=159"></script>
+  <script src="avisar.js?v=159"></script>
+  <script src="resposta_rapida.js?v=159"></script>
+  <script src="linha_tempo.js?v=159"></script>
+  <script src="reunioes.js?v=159"></script>
+  <script src="times_auto.js?v=159"></script>
+  <script src="recepcao.js?v=159"></script>
+  <script src="voz.js?v=159"></script>
+  <script src="app.js?v=159"></script>
+  <script src="personalizar.js?v=159"></script>
+  <script src="ajustes.js?v=159"></script>
+  <script src="assistente.js?v=159"></script>
+  <script src="chat_sala.js?v=159"></script>
 </body>
 </html>

@@ -1503,7 +1503,7 @@ function montar(atlas, config, grupos, planta) {
   const banheiro = { x: wc.portas[0], y: corredorY, sala: wc, cabines, torneiras, sensor: { x: wc.portas[0] - 12, y: wc.py + 7 } };   // o sensor de presença, entre a placa e a porta
   // caminho da entrada lateral até a calçada fica livre (nenhuma árvore ou banco no meio)
   pegadas.push({ x: predioRet.x - 46, y: corredor.ty * T - 10, w: 62, h: predioRet.y + predioRet.h + 24 - corredor.ty * T, livre: true });
-  const externos = montarExterior(atlas, (n, x, y) => obj(n, x, y, true, true), W, H, predioRet, marca, corredor.ty * T);
+  const externos = montarExterior(atlas, (n, x, y) => obj(n, x, y, true, true), W, H, predioRet, marca, corredor.ty * T, fachada?.porta.x);
   const entrada = { x: (MX - 1) * T - 2, calcadaY: predioRet.y + predioRet.h + 14 };
   portas.push({ tipo: "lateral", x: cx0 - 3, y: corredor.ty * T + 8, w: 3, h: corredor.h * T - 16, abre: 0 });
   // E) ponto (pé do agente) no chão de uma sala ou do corredor e fora de móvel sólido, com folga de 5 px
@@ -1669,7 +1669,7 @@ function pintarFachada(c, atlas, p, r, mat = "reboco", regiao = null, marca = 0)
   for (let x = x0 + 40; x < x1 - 20; x += 160) if (!fora.some(f => Math.abs(f - x) < 40)) peca("fachada_floreira", x, y0 + h + 8);
   return { janelas, arandelas, porta: { x: porta, y: y0 + h - 2 }, material: mat, regiao: VASOS[regiao] ? regiao : null };
 }
-function montarExterior(atlas, obj0, W, H, p, marca, portaY) {
+function montarExterior(atlas, obj0, W, H, p, marca, portaY, portaFachadaX) {
   const r = rng(marca ^ 11), ext = { carros: [], postes: [], ruaY: ruaY(p), ruaAlt: RUA_ALT, folga: FOLGA_CARRO };
   const tem = n => !!sprite(atlas, n);
   // planta sai espelhada metade das vezes; fora: balança com o vento do clima (efeitos.js). Sem árvore enfeitando o
@@ -1682,7 +1682,9 @@ function montarExterior(atlas, obj0, W, H, p, marca, portaY) {
   obj("placa_expediente", p.x + 44, meioFio); obj("bicicletario", p.x + 110, meioFio);
   // calçada da rua: postes num passo próprio da empresa e mobiliário baixo sorteado (o alto cobriria a fachada)
   const passo = 190 + r() * 80;
+  const folgaPorta = ((sprite(atlas, "fachada_porta")?.[2] || 0) + (sprite(atlas, "poste")?.[2] || 0)) / 2 + 1;
   for (let x = 160 + r() * 70; x < W - 20; x += passo + (r() - 0.5) * 40) {
+    if (portaFachadaX !== undefined && Math.abs(x - portaFachadaX) < folgaPorta) continue;   // mantém o passo sorteado e libera a vista da porta
     const o = obj("poste", x, meioFio); if (o) ext.postes.push({ x: o.x + o.w / 2, y: o.y + 4 });
   }
   obj("caixa_correio", p.x - 6, meioFio);

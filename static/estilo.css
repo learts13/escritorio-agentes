@@ -312,23 +312,35 @@ h2 { font-size: 15px; margin: 0; font-weight: 600; }
 .controles-menu[hidden] { display: none; }
 .controles .controles-menu button { justify-content: flex-start; gap: 10px; width: 100%; padding: 0 12px; }
 
-/* atalho da recepção no mapa (app.js + recepcao.js): o chip âmbar ligado ao balcão, e a lista recolhível */
-/* o "!" da fila: forma (o "!") + texto + número, nunca só a cor; some com a fila vazia (app.js: posicionarRecepcao) */
+/* Pendências do andar: atalho no HUD e painel com filtros fixos e lista rolável. */
 .recepc { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 6px 0 10px; border: 0; border-radius: 0;
   background: var(--ambar); box-shadow: var(--relevo-ambar); color: var(--ambar-sobre); font: 400 12px/1 var(--fonte-pixel); letter-spacing: .3px; white-space: nowrap; }
 .recepc[hidden] { display: none; }
 .recepc:hover { background: #e8b65e; }
+.recepc[data-vazio] { background: var(--hud); color: var(--creme); box-shadow: var(--relevo-neutro); }
+.recepc[data-vazio] .recepc-n { background: var(--cartao2); color: var(--creme); }
 .recepc:active { box-shadow: var(--afundado); }
 .recepc-ponto { flex: none; font: 400 14px/1 var(--fonte-pixel); }
 .recepc-n { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 0; background: var(--ambar-sobre); color: var(--ambar); font: 400 12px/1 var(--fonte-pixel); font-variant-numeric: tabular-nums; }
-.recepc-painel { position: absolute; left: 12px; top: 56px; z-index: 6; width: min(340px, calc(100% - 24px)); max-height: min(60%, 420px); display: flex; flex-direction: column;
+.recepc-painel { position: absolute; left: 12px; top: 56px; z-index: 8; width: min(380px, calc(100% - 24px)); max-height: min(calc(100% - 68px), 440px); display: flex; flex-direction: column;
   background: var(--cartao); border: 2px solid var(--borda-forte); border-radius: var(--r-cartao); box-shadow: var(--sombra-dura); }
-.recepc-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 8px 6px 12px; border-bottom: 1px solid var(--borda); }
+.recepc-topo { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 8px 6px 12px; border-bottom: 1px solid var(--borda); }
 .recepc-topo h2 { margin: 0; color: var(--creme); font: 400 13px/1.3 var(--fonte-pixel); }
 .recepc-fechar { flex: none; min-width: 36px; min-height: 36px; border: 0; border-radius: var(--r-botao); background: transparent; color: var(--texto); font-size: 20px; line-height: 1; }
 .recepc-fechar:hover { background: rgba(255, 255, 255, .08); }
-.recepc-lista { overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 6px; }
-.recepc-lista .widget-vazio { margin: 0; padding: 12px 8px; color: var(--suave); font-size: 13.5px; }
+.recepc-filtros { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; padding: 8px 12px; }
+.recepc-filtros label { font-size: 13px; color: var(--texto2); }
+.recepc-filtros select { min-height: max(var(--ctl), 36px); width: 100%; padding: 0 6px; border: 1px solid var(--borda-forte);
+  border-radius: var(--r-botao); background: var(--cartao2); color: var(--texto); font: inherit; font-size: 14px; }
+.recepc-proxima { flex: none; align-self: flex-start; margin: 0 12px 8px; }
+.recepc-proxima:disabled { transform: none; cursor: default; }
+.recepc-status { margin: 0; padding: 8px 12px 12px; color: var(--suave); font-size: 13.5px; }
+.recepc-status:not([data-vazio]) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.recepc-lista { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 6px 6px; }
+.recepc-lista:empty { padding: 0; }
+.recepc-lista :focus-visible { outline-offset: -2px; }
+.recepc-lista > * + * { border-top: 1px solid var(--borda); }
+.palco:has(.recepc-painel:not([hidden])) > .ficha { display: none; }
 .recepc-lista .pedido, .recepc-lista .linha-widget { min-height: 44px; }
 .recepc-todos { flex: none; display: block; padding: 10px 12px; border-top: 1px solid var(--borda); color: var(--texto2); font-size: 13px; font-weight: 600; text-decoration: none; }
 .recepc-todos:hover { color: var(--texto); text-decoration: underline; }
@@ -339,8 +351,9 @@ html.apresentacao #resumo-sala { display: none !important; }
 @media (max-width: 760px) {
   /* a lista vira folha embaixo, sobrando o mapa: 40dvh no máximo e rolagem por dentro */
   .recepc-painel { top: auto; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right));
-    bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: 40dvh; }
-  .recepc-topo { position: sticky; top: 0; background: var(--cartao); }
+    bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: min(calc(100% - 60px), 46dvh); }
+  .recepc-fechar, .recepc-proxima, .recepc-filtros select { min-height: 44px; }
+  .recepc-fechar { min-width: 44px; }
 }
 .rotulo-menu { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .so-celular { display: none; }
@@ -1235,8 +1248,7 @@ body.demo [data-rota="personalizar"] { display: none; }
   .palco .sim-aviso { left: 8px; right: 8px; bottom: 62px; max-width: none; }
   .palco .sim-aviso button { min-height: 44px; }
   .hud-se { left: 8px; top: 8px; right: 8px; max-width: none; justify-content: space-between; }
-  .recepc { min-height: 44px; padding: 0 4px 0 12px; }
-  .recepc-rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .recepc { min-height: 44px; gap: 6px; padding: 0 6px 0 8px; }
   .controles .rotulo-ver { display: none; }
   .zoom-nivel { min-width: 28px; }
   .controles-menu { top: auto; bottom: calc(100% + 6px); left: auto; right: 0; }

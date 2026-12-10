@@ -111,6 +111,7 @@ class Rotas(unittest.TestCase):
         self.assertEqual(self.marcar("ana")[0], 200)
         self.assertEqual(self.marcar("bia")[0], 200)
         sinal = {"para": "bia", "tipo": "candidato", "dados": {"candidato": "c"}}
+        self.servidor.voz.relogio = lambda: 1000.0   # relógio parado: a rajada não se repõe entre os pedidos (12 por segundo)
         for _ in range(voz.LIMITES[1]):   # a rajada inteira, no mesmo instante
             self.assertEqual(self.pedir("/api/voz/sinal", sinal)[0], 200)
         self.assertEqual(self.pedir("/api/voz/sinal", sinal)[0], 429)

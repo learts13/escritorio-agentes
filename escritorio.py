@@ -75,7 +75,7 @@ import tucano_respostas as tucano  # noqa: E402
 from voz import Fora as ForaVoz, Limite as LimiteVoz, Voz  # noqa: E402
 from temas import TemaInvalido, Temas  # noqa: E402
 
-VERSAO = "2.6.0"
+VERSAO = "2.7.0"
 AGENTES_PADRAO = "https://app.agentes.chat"
 # a nuvem ou a sua instalação self-host (o PUBLIC_URL dela): o main() confere (erro_agentes)
 AGENTES = os.environ.get("AGENTES_URL", "").strip().rstrip("/") or AGENTES_PADRAO

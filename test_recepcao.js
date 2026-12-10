@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const contexto = { window: {}, Date, console };
 vm.runInNewContext(fs.readFileSync("static/recepcao.js", "utf8"), contexto);
-const { pendentes, classeVazio, encaixar, criar, marcarFichaDaRecepcao, consumirFichaDaRecepcao } = contexto.window.Recepcao;
+const { pendentes, normalizarFila, filtrarFila, proximaPendencia, classeVazio, encaixar, criar, marcarFichaDaRecepcao, consumirFichaDaRecepcao } = contexto.window.Recepcao;
 
 const trabalho = (id, status, extra = {}) => ({ id, agente_id: `agente-${id}`, status, rotulo: `Tarefa ${id}`, started_at: "2026-11-25T10:00:00Z", ...extra });
 
@@ -45,6 +45,38 @@ const trabalho = (id, status, extra = {}) => ({ id, agente_id: `agente-${id}`, s
 {
   const r = pendentes([trabalho(1, "waiting_approval"), trabalho(2, "waiting_input")], []);
   assert.deepEqual([...r.agentes].map(t => t.id), [1, 2]);
+}
+
+// ---------------------------------------------------------------- fila mista, estável e filtrável
+{
+  const iso = hora => `2026-12-09T${hora}:00Z`;
+  const agentes = [
+    trabalho(1, "waiting_approval", { desde: iso("10:00") }),
+    trabalho(2, "waiting_input", { desde: "inválido", inicio: iso("08:00") }),
+    trabalho(3, "waiting_input", { started_at: undefined }),
+    trabalho(4, "waiting_approval", { desde: iso("10:00") }),
+  ];
+  const terminais = [
+    { id: "misto", estado: "aprovacao", desde: iso("09:00") },
+    { id: "erro", estado: "erro", desde: iso("10:00") },
+    { id: "sem-hora", estado: "pergunta" },
+  ];
+  const pedidos = d => d.id === "misto" ? [{ tipo: "permissao" }, { tipo: "pergunta" }] : [];
+  const fila = normalizarFila(agentes, terminais, pedidos);
+  const ids = lista => Array.from(lista, item => item.id);
+  assert.deepEqual(ids(fila), ["id:2", "term:misto", "id:1", "id:4", "term:erro", "id:3", "term:sem-hora"]);
+  assert.deepEqual(ids(filtrarFila(fila, "ponte", "pergunta")), ["term:misto", "term:sem-hora"]);
+  assert.deepEqual(ids(filtrarFila(fila, "ponte", "aprovacao")), ["term:misto"]);
+  assert.deepEqual(ids(filtrarFila(fila, "ponte", "erro")), ["term:erro"]);
+  assert.deepEqual(ids(filtrarFila(fila, "agentes", "pergunta")), ["id:2", "id:3"]);
+  assert.deepEqual(ids(filtrarFila(fila, "", "pergunta")), ["id:2", "term:misto", "id:3", "term:sem-hora"]);
+  assert.deepEqual(ids(filtrarFila(fila, "agentes", "erro")), []);
+  assert.equal(proximaPendencia(fila, null).id, "id:2");
+  assert.equal(proximaPendencia(fila, "id:2").id, "term:misto");
+  assert.equal(proximaPendencia(fila, "term:sem-hora").id, "id:2");
+  assert.equal(proximaPendencia(fila.filter(item => item.id !== "id:2"), "id:2").id, "term:misto");
+  assert.equal(proximaPendencia(fila.slice(0, 1), "id:2").id, "id:2");
+  assert.equal(proximaPendencia([], "id:2"), null);
 }
 
 // ---------------------------------------------------------------- vazio x falha

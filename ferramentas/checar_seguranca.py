@@ -25,7 +25,7 @@ srv.acesso.criar_primeiro(cod, "dono", "senha-bem-grande")
 
 class NR(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None
-op = urllib.request.build_opener(NR)
+op = urllib.request.build_opener(NR, urllib.request.ProxyHandler({}))   # só fala com 127.0.0.1: o proxy do ambiente não entra
 def req(rota, cab=None, dados=None, metodo=None):
     r = urllib.request.Request(base + rota, headers=cab or {}, data=dados, method=metodo)
     try:
@@ -74,10 +74,15 @@ confere("GET /oauth/retorno com error_description hostil: 400 em HTML, sem repet
 st, _, pag = req_corpo("/oauth/retorno?error=" + hostil, sessao)
 confere("GET /oauth/retorno com error hostil: o codigo fora de [a-z_] nao aparece", (st, "evil" in pag, "<script" in pag), (400, False, False))
 emissor, e.EMISSOR = e.EMISSOR, "http://127.0.0.1:9"   # porta fechada: nada sai para o agentes.chat
+org, e.ORG = e.ORG, ""   # sem AGENTES_ORG: desligado, sem erro e sem log (vale com ou sem a variável no ambiente)
 st, h, pag = req_corpo("/oauth/conectar", sessao)
-confere("GET /oauth/conectar sem rede: 502 com a pagina de aviso", (st, h.get("Content-Type"), 'href="/oauth/conectar"' in pag),
+confere("GET /oauth/conectar sem AGENTES_ORG: 409 com a pagina de aviso", (st, h.get("Content-Type"), "AGENTES_ORG" in pag),
+        (409, "text/html; charset=utf-8", True))
+e.ORG = "org-do-teste"   # com a org, o /oauth/conectar vai atrás do agentes.chat
+st, h, pag = req_corpo("/oauth/conectar", sessao)
+confere("GET /oauth/conectar com AGENTES_ORG e sem rede: 502 com a pagina de aviso", (st, h.get("Content-Type"), 'href="/oauth/conectar"' in pag),
         (502, "text/html; charset=utf-8", True))
-e.EMISSOR = emissor
+e.ORG, e.EMISSOR = org, emissor
 confere("ESCRITORIO_BIND=0.0.0.0 sem ESCRITORIO_BASE definida nao sobe", e.erro_rede(base, "0.0.0.0", 7371, False) is None, False)
 confere("ESCRITORIO_BIND fora de 127.0.0.1 e 0.0.0.0 nao sobe", e.erro_rede(base, "::", 7371, True) is None, False)
 confere("ESCRITORIO_BASE com caminho ou barra no fim nao sobe", [e.erro_rede(base + x, "127.0.0.1", 7371, True) is None for x in ("/", "/app")], [False, False])

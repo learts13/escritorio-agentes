@@ -25,6 +25,13 @@ const dev = predio.salas.find(s => s.nome === "Dev");
 assert.ok(dev && c.Mapa.funcaoDaSala(dev) === "dev", "funcaoDaSala identifica o Dev");
 assert.ok(predio.animados.some(a => a.tipo === "telas_noc"), "o Dev ganhou a faixa de monitores");
 
+// Com a semente da demonstração, o poste que cai no vão da fachada sai sem ressemear a rua.
+{
+  const p = c.Mapa.montarPredio({ json: ATLAS, img: {} }, { empresa: "Estúdio Exemplo" }, [], null);
+  assert.deepEqual(Array.from(p.externos.postes, poste => poste.x), [164.5, 403.5, 852.5, 1095.5]);
+  assert.deepEqual(Array.from(p.externos.carros, carro => carro.x), [291, 918, 274, 879]);
+}
+
 // ---------- app.js, CSS e agenda: o resumo de sala e a entrega em duas etapas
 const app = fs.readFileSync("static/app.js", "utf8"), css = fs.readFileSync("static/estilo.css", "utf8");
 const html = fs.readFileSync("static/index.html", "utf8"), vida = fs.readFileSync("static/vida.js", "utf8");
