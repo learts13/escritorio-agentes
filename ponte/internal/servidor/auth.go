@@ -125,3 +125,9 @@ func (s *Servidor) origemDoApp(r *http.Request, origem string) bool {
 	}
 	return slices.Contains(s.op.Origens(), origem)
 }
+
+// origemLiberada diz se a origem do navegador está na lista do setup (relida a cada uso).
+// Sem lista, ou sem origem (o jogo, que se autentica pelo token), não vale.
+func (s *Servidor) origemLiberada(origem string) bool {
+	return origem != "" && s.op.Origens != nil && slices.Contains(s.op.Origens(), origem)
+}

@@ -6,6 +6,34 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## Unreleased
 
+## 3.1.0 · 2026-12-16 · Bridge quotas and local meeting history
+
+### Added
+- **Bridge quotas and live usage bar:** the local bridge now enforces default sliding-window and daily quotas for bot actions and AI debates (`6/min` and `60/day` sends, `6/hour` and `20/day` debates, `30/min` queries), customizable via `cotas` in `acoes-bots.json`. The **Debate** and **Bot actions** dialogs show live bridge usage (`bots_cotas`).
+- **Explicit debate cancellation:** cancel an active debate directly from the dialog (**Interromper**), from the floating map bar (**Cancelar**), or release a room held by another tab (**Liberar sala**) via `bots_cancelar_debate`; closing the WebSocket also cancels the debate on the bridge automatically.
+- **Local meeting history and Markdown export:** **Mesa de agentes** can save up to 10 minutes snapshots per floor in the browser (`localStorage`), reopen or delete them, and export minutes as Markdown (`.md`) alongside `.txt`. Signing out or ending the session (`acesso:descartar`) wipes all saved meeting history across floors.
+
+### Security
+- **MausBot scope checks:** the bridge rejects wide-scope key prefixes statically (`sk-`, `AIza`, `ghp_`, `github_pat_`, in addition to `omb_sess_`, `dmf_`, `whsec_`) and introspects `GET /api/auth/session` before the first MausBot send to refuse `session`, `admin`/`owner`, or `actsAsMe` credentials.
+- **CLI debate isolation:** official CLI engines (`claude`, `codex`, `agy`) run in an empty temporary directory with secret environment variables stripped, tool execution disabled, and untrusted debate prompts wrapped in `<pauta_equipe>...</pauta_equipe>` tags.
+- **Bridge trust model documented:** [`ponte/README.md`](./ponte/README.md#acoes-bots) now explicitly describes the local bridge token as a full local-machine write credential for configured origins and destinations.
+
+## 3.0.0 · 2026-12-12 · Five sources and a meeting table
+
+### Your team on the map
+- **agentes.chat, Maestri and Tucano** keep their place in the office. Follow requests, visit each workspace and meet the toucans in the Nest. Approvals for agentes.chat and Tucano stay in their original apps.
+- **MausBot** gets mice with green scarves. Send a question, check its status and bring the reply to the table.
+- **OpenBot** gets copper robots. Review and send a task to a configured routine. The receipt confirms delivery. Check the queue for execution status.
+
+### Meetings and decisions
+- **Mesa de agentes** opens from Meetings or the map menu. Lia organizes the minutes and Bento flags missing owners, overdue tasks and scheduling conflicts. Local review requires no AI or bot installation.
+- **Ver no mapa** follows a three- or five-turn debate in the meeting room. Return to the summary and choose what to save. Download the minutes before exiting or switching floors. The meeting stays in this tab. Switching to presentation mode also closes the meeting.
+
+### Connections and costs
+- **Local bridge** separates read access from sending. Update the bridge and configure the origin, destinations and credentials on your computer. Mirroring does not forward debates.
+- **One engine per character** with local Ollama or an optional external profile. Preview with `ponte debate` and save with `--aplicar`. Official clients include Codex, Claude Code and Antigravity. OpenAI, Gemini, MiniMax and OpenCode Go use API keys on the bridge.
+- **Before sending**, check the engines and billing. External debates may share the question and earlier turns across providers. Bot actions can also incur charges. See the [bridge guide](./ponte/README.md#debate).
+
 ## 2.7.0 · 2026-12-10 · Refreshed ground floor and pending items on the map
 
 Changes in [PR #69](https://github.com/HelbertMoura/escritorio-agentes/pull/69).

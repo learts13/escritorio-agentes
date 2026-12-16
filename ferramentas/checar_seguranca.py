@@ -69,10 +69,12 @@ confere("... mostra o endereco configurado e nao ecoa o Origin", (base in pag, "
 sessao = {"Cookie": ck.split(";")[0]}
 hostil = urllib.parse.quote("<script>alert(1)</script> evil.example")
 st, h, pag = req_corpo("/oauth/retorno?error=access_denied&error_description=" + hostil, sessao)
+def sem_ponte(html):
+    return html.replace('<script src="/ponte_publico.js"></script>', "")
 confere("GET /oauth/retorno com error_description hostil: 400 em HTML, sem repetir o texto",
-        (st, h.get("Content-Type"), "evil" in pag, "<script" in pag), (400, "text/html; charset=utf-8", False, False))
+        (st, h.get("Content-Type"), "evil" in pag, "<script" in sem_ponte(pag)), (400, "text/html; charset=utf-8", False, False))
 st, _, pag = req_corpo("/oauth/retorno?error=" + hostil, sessao)
-confere("GET /oauth/retorno com error hostil: o codigo fora de [a-z_] nao aparece", (st, "evil" in pag, "<script" in pag), (400, False, False))
+confere("GET /oauth/retorno com error hostil: o codigo fora de [a-z_] nao aparece", (st, "evil" in pag, "<script" in sem_ponte(pag)), (400, False, False))
 emissor, e.EMISSOR = e.EMISSOR, "http://127.0.0.1:9"   # porta fechada: nada sai para o agentes.chat
 org, e.ORG = e.ORG, ""   # sem AGENTES_ORG: desligado, sem erro e sem log (vale com ou sem a variável no ambiente)
 st, h, pag = req_corpo("/oauth/conectar", sessao)

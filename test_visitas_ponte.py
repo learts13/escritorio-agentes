@@ -288,7 +288,6 @@ class PonteTest(unittest.TestCase):
         self.assertEqual(self.leitor.pausa_ate, self.ponte.pausa_ate)
 
     def test_leituras_tem_orcamento_global_e_espacamento(self):
-        salas = []
         for n in range(8):
             convite = self.salas.criar({'id': 'ag-1', 'nome': 'Senku'})
             pessoa = self.salas.entrar(convite)

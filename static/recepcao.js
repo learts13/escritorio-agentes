@@ -1,5 +1,5 @@
 // Recepção no mapa (Firmópolis): o atalho "Pendências", com a lista recolhível.
-// Sem chamadas novas: conta os mesmos pedidos que o widget abaixo do mapa (agentes esperando + terminais da ponte).
+// A fila local conta os mesmos pedidos que o widget abaixo do mapa (agentes esperando + terminais da ponte).
 // Sem dependência do app.js — funções puras e um controlador de abrir/fechar para poder testar sem navegador.
 "use strict";
 (function (global) {
@@ -56,6 +56,25 @@
     return fila.filter(item => (!origem || item.origem === origem) && (!tipo || item.tipos.includes(tipo)));
   }
 
+  const identidadePendencia = item => ({ origem: item.origem, id: item.id, tipo: item.tipos[0], desde: item.desde });
+
+  function localizarPendencia(fila, alvo) {
+    const desde = typeof alvo.desde === "number" ? alvo.desde : horario(alvo.desde);
+    return fila.find(item => item.id === alvo.id && item.origem === alvo.origem && item.tipos[0] === alvo.tipo
+      && (alvo.desde == null || (desde != null && item.desde === desde)));
+  }
+
+  function juntarPonteDireta(resumo, terminais, leitura) {
+    const esperando = terminais.filter(t => ["aprovacao", "pergunta", "erro"].includes(t.estado));
+    const fila = normalizarFila([], pendentes([], esperando).terminais, () => []);
+    const primeira = fila[0];
+    let maisAntiga = resumo.maisAntiga;
+    if (primeira?.desde != null && primeira.desde < (horario(maisAntiga?.desde) ?? Infinity)) {
+      maisAntiga = { origem: primeira.origem, id: primeira.id, tipo: primeira.tipos[0], desde: primeira.dado.desde };
+    }
+    return { ...resumo, direta: true, fontes: { ...resumo.fontes, ponte: leitura }, total: resumo.total + fila.length, maisAntiga };
+  }
+
   function proximaPendencia(fila, atual) {
     if (!fila.length) return null;
     const indice = fila.findIndex(item => item.id === atual);
@@ -106,7 +125,8 @@
   function criar({ botao, painel, botaoFechar, focoInicial, aoAbrir, aoFechar }) {
     let aberto = false;
     function focarPrimeiro() {
-      const alvo = focoInicial || painel.querySelector(".recepc-lista .linha-ir, .recepc-lista a, .recepc-lista button")
+      const alvo = (typeof focoInicial === "function" ? focoInicial() : focoInicial)
+        || painel.querySelector(".recepc-lista .linha-ir, .recepc-lista a, .recepc-lista button")
         || painel.querySelector(".recepc-fechar") || painel;
       if (alvo && alvo.focus) alvo.focus({ preventScroll: true });
     }
@@ -137,5 +157,6 @@
     return { abrir, fechar, alternar, estaAberto: () => aberto };
   }
 
-  global.Recepcao = { pendentes, normalizarFila, filtrarFila, proximaPendencia, classeVazio, encaixar, criar, marcarFichaDaRecepcao, consumirFichaDaRecepcao };
+  global.Recepcao = { pendentes, normalizarFila, filtrarFila, identidadePendencia, localizarPendencia, juntarPonteDireta, proximaPendencia, classeVazio,
+    encaixar, criar, marcarFichaDaRecepcao, consumirFichaDaRecepcao };
 })(typeof window !== "undefined" ? window : globalThis);

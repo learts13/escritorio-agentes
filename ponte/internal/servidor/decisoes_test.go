@@ -105,7 +105,11 @@ func TestSemNinguemAtendendoRespondeNaHora(t *testing.T) {
 }
 
 func TestPermitirPeloNavegadorLocal(t *testing.T) {
-	a, c := atendido(t, Opcoes{})
+	a, c := atendido(t, Opcoes{Origens: func() []string { return []string{origemApp} }})
+	nav, _, err := a.conectarNavegador(t, origemApp, Subprotocolo, "token."+tokenTeste)
+	if err != nil {
+		t.Fatal(err)
+	}
 	resp := a.pedirPendente(t, "claude", pedidoBash, context.Background())
 	m := lerTipo(t, c, "pendente")
 	p := m["pendente"].(map[string]any)
@@ -120,10 +124,22 @@ func TestPermitirPeloNavegadorLocal(t *testing.T) {
 		}
 	}
 	// lixo e id alheio não decidem
-	escrever(t, c, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"permitir","extra":1}`)
-	escrever(t, c, `{"v":1,"tipo":"decidir","id":"AAAAAAAAAAAAAAAAAAAAAA","acao":"permitir"}`)
-	escrever(t, c, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"sim"}`)
-	escrever(t, c, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"permitir"}`)
+	escrever(t, nav, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"permitir","extra":1}`)
+	escrever(t, nav, `{"v":1,"tipo":"decidir","id":"AAAAAAAAAAAAAAAAAAAAAA","acao":"permitir"}`)
+	escrever(t, nav, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"sim"}`)
+	// o atender vem depois dos três: quando ele chega, os comandos inválidos já foram lidos, e nenhum decidiu
+	a.s.atendLocal.Store(0)
+	escrever(t, nav, `{"v":1,"tipo":"atender"}`)
+	esperar(t, a.s.atendendo)
+	if len(a.s.dec.Lista()) != 1 {
+		t.Fatal("um comando inválido decidiu: o pedido não está mais esperando")
+	}
+	select {
+	case r := <-resp:
+		t.Fatalf("decidido por um comando inválido: %+v", r)
+	default:
+	}
+	escrever(t, nav, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"permitir"}`)
 	r := <-resp
 	var d map[string]string
 	if r.status != http.StatusOK || json.Unmarshal([]byte(r.corpo), &d) != nil || d["acao"] != "permitir" || len(d["assinatura"]) != 64 {
@@ -134,6 +150,73 @@ func TestPermitirPeloNavegadorLocal(t *testing.T) {
 	}
 	if a.s.decidir(id, "negar", decisao.PorRemoto) {
 		t.Fatal("decisão repetida não vale")
+	}
+}
+
+// O cliente com o token e sem Origin (o jogo) não decide: pelo /ws, só o navegador de uma
+// origem liberada decide.
+func TestDecidirSoDaOrigemLiberada(t *testing.T) {
+	a := subir(t, Opcoes{Origens: func() []string { return []string{origemApp} }}, true)
+	jogo, _, err := a.conectar(t, comToken())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ler(t, jogo) // snapshot
+	ler(t, jogo) // dia
+	escrever(t, jogo, `{"v":1,"tipo":"atender"}`)
+	esperar(t, a.s.atendendo)
+
+	resp := a.pedirPendente(t, "claude", pedidoBash, context.Background())
+	id := lerTipo(t, jogo, "pendente")["pendente"].(map[string]any)["id"].(string)
+
+	// o decidir vem antes de um atender: quando o atender chega, o decidir já foi lido
+	a.s.atendLocal.Store(0)
+	escrever(t, jogo, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"permitir"}`)
+	escrever(t, jogo, `{"v":1,"tipo":"atender"}`)
+	esperar(t, a.s.atendendo)
+	if _, ok := a.s.dec.Pegar(id); !ok {
+		t.Fatal("o cliente sem origem decidiu o pedido")
+	}
+
+	nav, _, err := a.conectarNavegador(t, origemApp, Subprotocolo, "token."+tokenTeste)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lerTipo(t, nav, "pendente") // os que já esperam chegam na conexão nova
+	escrever(t, nav, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"permitir"}`)
+	if r := <-resp; r.status != http.StatusOK || !strings.Contains(r.corpo, "permitir") {
+		t.Fatalf("o navegador da lista decide: %+v", r)
+	}
+}
+
+// A origem sai da lista com a conexão já aberta: o navegador que estava conectado deixa de decidir (a
+// lista é relida a cada comando) e volta a decidir se a origem voltar.
+func TestDecidirPerdeAOrigemComAConexaoAberta(t *testing.T) {
+	var lista atomic.Pointer[[]string]
+	lista.Store(&[]string{origemApp})
+	a, _ := atendido(t, Opcoes{Origens: func() []string { return *lista.Load() }})
+	nav, _, err := a.conectarNavegador(t, origemApp, Subprotocolo, "token."+tokenTeste)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ler(t, nav) // snapshot
+	ler(t, nav) // dia
+	resp := a.pedirPendente(t, "claude", pedidoBash, context.Background())
+	id := lerTipo(t, nav, "pendente")["pendente"].(map[string]any)["id"].(string)
+
+	lista.Store(&[]string{}) // a origem sai da lista
+	a.s.atendLocal.Store(0)
+	escrever(t, nav, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"permitir"}`)
+	escrever(t, nav, `{"v":1,"tipo":"atender"}`)
+	esperar(t, a.s.atendendo)
+	if _, ok := a.s.dec.Pegar(id); !ok {
+		t.Fatal("a origem revogada decidiu o pedido")
+	}
+
+	lista.Store(&[]string{origemApp}) // de volta à lista: decide
+	escrever(t, nav, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"permitir"}`)
+	if r := <-resp; r.status != http.StatusOK || !strings.Contains(r.corpo, "permitir") {
+		t.Fatalf("de volta à lista: %+v", r)
 	}
 }
 

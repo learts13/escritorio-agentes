@@ -7,9 +7,37 @@ const vm = require("node:vm");
 
 const contexto = { window: {}, Date, console };
 vm.runInNewContext(fs.readFileSync("static/recepcao.js", "utf8"), contexto);
-const { pendentes, normalizarFila, filtrarFila, proximaPendencia, classeVazio, encaixar, criar, marcarFichaDaRecepcao, consumirFichaDaRecepcao } = contexto.window.Recepcao;
+const { pendentes, normalizarFila, filtrarFila, localizarPendencia, juntarPonteDireta, proximaPendencia, classeVazio, encaixar, criar, marcarFichaDaRecepcao, consumirFichaDaRecepcao } = contexto.window.Recepcao;
 
 const trabalho = (id, status, extra = {}) => ({ id, agente_id: `agente-${id}`, status, rotulo: `Tarefa ${id}`, started_at: "2026-11-25T10:00:00Z", ...extra });
+
+// Um mesmo id de terminal pode permanecer e mudar o pedido: compara o estado principal, não as decisões da ficha.
+{
+  const desde = "2026-11-25T10:00:00Z";
+  const fila = normalizarFila([trabalho(6, "waiting_approval", { run_id: "r" })],
+    [{ id: "t", estado: "aprovacao", desde }], () => [{ tipo: "pergunta" }]);
+  assert.equal(localizarPendencia(fila, { origem: "agentes", id: "run:r", tipo: "aprovacao", desde }), fila[0]);
+  assert.equal(localizarPendencia(fila, { origem: "ponte", id: "term:t", tipo: "aprovacao", desde }), fila[1]);
+  assert.equal(localizarPendencia(fila, { origem: "ponte", id: "term:t", tipo: "pergunta", desde }), undefined);
+  assert.equal(localizarPendencia(fila, { origem: "ponte", id: "term:t", tipo: "aprovacao", desde: "2026-11-25T09:00:00Z" }), undefined);
+  assert.equal(localizarPendencia([], { origem: "agentes", id: "run:r", tipo: "aprovacao", desde }), undefined);
+}
+
+// A ponte local entra apenas depois de o servidor omitir o espelho desta linha, inclusive quando não há timestamp.
+{
+  const base = { andar: "principal", fontes: { agentes: "pronto" }, total: 1,
+    maisAntiga: { origem: "agentes", id: "run:b", tipo: "pergunta", desde: "2026-11-25T10:00:00Z" } };
+  const terminais = [{ id: "t", estado: "erro", desde: "2026-11-25T09:00:00Z" },
+    { id: "sem-data", estado: "aprovacao" }, { id: "livre", estado: "livre" }];
+  const total = juntarPonteDireta(base, terminais, "pronto");
+  assert.equal(total.total, 3);
+  assert.equal(total.maisAntiga.id, "term:t");
+  assert.equal(total.fontes.ponte, "pronto");
+  const inicial = juntarPonteDireta({ ...base, total: 0, maisAntiga: null }, [], "carregando");
+  assert.equal(inicial.fontes.ponte, "carregando");
+  assert.equal(inicial.total, 0);
+  assert.equal(base.total, 1);
+}
 
 // ---------------------------------------------------------------- contagem por origem (arrays já filtrados)
 {

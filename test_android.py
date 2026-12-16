@@ -87,7 +87,8 @@ class Rotas(unittest.TestCase):
             self.assertIn(trecho, corpo)
             self.assertIn(b"contato@devmaniacs.com.br", corpo)
             self.assertIn("script-src 'self'", h["Content-Security-Policy"])
-            self.assertNotIn(b"<script", corpo)   # texto puro, sem script
+            self.assertIn(b'<script src="/ponte_publico.js"></script>', corpo)
+            self.assertNotIn(b"<script", corpo.replace(b'<script src="/ponte_publico.js"></script>', b""))   # sem nenhum outro script além da limpeza da ponte
         for nome in ("legal.css", "captura-estreita.png", "captura-larga.png"):
             self.assertEqual(self.req("/" + nome)[0], 200, nome)
 

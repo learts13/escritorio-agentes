@@ -1,7 +1,11 @@
 // Ponte local (Firmópolis, onda 2): os terminais deste computador no mapa. Quem lê é o navegador, direto da ponte em
 // 127.0.0.1:47820 (ponte/ deste repositório), pelo WebSocket do contrato v1; nada passa pelo servidor do escritório.
-// Liga só depois de a pessoa colar o token (Personalizar > Ponte local), que fica neste navegador (localStorage). A
-// ponte confere o Origin (ponte setup --origem) e o token, que vai como subprotocolo "token.<hex>" (o navegador não
+// Liga só depois de a pessoa colar o token (Personalizar > Ponte local). O token é do ciclo de acesso (acesso.js): fica na
+// memória desta aba enquanto a sessão está ativa e some de vez quando ela é bloqueada, encerrada ou invalidada; a ponte
+// só lê e grava por ali (AcessoSessao.ponteToken / guardarPonte, só com a sessão conferida e a tela livre) e, sem o
+// ciclo de acesso, não liga. Entre uma página e outra da mesma aba ele passa por um registro no sessionStorage da aba,
+// que a carga seguinte confere antes de adotar (a ordem da intenção, a geração da sessão e a sessão confirmada de novo).
+// A ponte confere o Origin (ponte setup --origem) e o token, que vai como subprotocolo "token.<hex>" (o navegador não
 // manda Authorization no WebSocket). Desligada ou caída, tenta de novo espaçando até 1 minuto, sem aviso na tela.
 // Os dados da ponte só vão para a tela por textContent e pelo canvas, sempre conferidos e cortados aqui.
 // Espelho: sem a ponte local ligada, lê do servidor (GET /api/ponte, a ponte de outra máquina espelhada lá) a cada 3 s
@@ -15,24 +19,27 @@
 // A ponte a digita no terminal (Maestri) ou responde pela API do OpenCode; recusada, ela diz o motivo ("recusado").
 "use strict";
 const Ponte = (() => {
-  const URL_PONTE = "ws://127.0.0.1:47820/ws", PROTOCOLO = "firmopolis.v1", CHAVE = "firmopolis.ponte";
+  const URL_PONTE = "ws://127.0.0.1:47820/ws", PROTOCOLO = "firmopolis.v1";
   const MAX = 48, ESPERA_MIN = 3000, ESPERA_MAX = 60000, MAX_WS = 32, MAX_DIA = 200;
   const URL_SRV = "api/ponte", SRV_ATIVO = 3000, SRV_PARADO = 30000, SRV_ERRO = 60000;
   const ESTADOS = { ocupado: "ocupado", ocioso: "livre", esperando_permissao: "aprovacao", esperando_resposta: "pergunta", erro: "erro" };
-  const PROVEDORES = { claude_code: "Claude Code", codex: "Codex", open_code: "OpenCode", antigravity_cli: "agy", minimax_code: "MiniMax", tucano: "Tucano" };
+  const PROVEDORES = { claude_code: "Claude Code", codex: "Codex", open_code: "OpenCode", antigravity_cli: "agy", minimax_code: "MiniMax", tucano: "Tucano", openbot: "OpenBot", mausbot: "MausBot" };
   const MAX_PEND = 16, PRAZO_MAX = 600000;
   const st = { ws: null, token: "", situacao: "desligada", falhas: 0, timer: 0, moradores: new Map(), workspaces: new Map(), dia: new Map(), v: 0,
-    servidor: false, srvTimer: 0, srvLido: "", srvGeracao: -1, espelho: null, pendentes: new Map(), decide: false, conferida: false };
+    servidor: false, snapshotDireto: false, srvTimer: 0, srvLido: "", srvGeracao: -1, espelho: null,
+    pendentes: new Map(), decide: false, conferida: false };
 
   const tokenOk = t => typeof t === "string" && /^[0-9a-f]{64}$/.test(t);
-  const podeDireto = () => !window.AcessoSessao || window.AcessoSessao.ponteDireta();
-  const coberta = () => window.AcessoSessao && !window.AcessoSessao.paginaAtiva();
+  const podeDireto = () => !!window.AcessoSessao && window.AcessoSessao.ponteDireta();
+  const coberta = () => !!window.AcessoSessao && !window.AcessoSessao.paginaAtiva();
   const geracaoAndar = () => window.Andar?.geracao ?? 0;
   const espelhoAtual = () => st.servidor && st.srvGeracao === geracaoAndar();
   const leituraDisponivel = () => !st.servidor || espelhoAtual();
   const pedidoDaLeitura = p => p.local || (espelhoAtual() && p.geracao === st.srvGeracao);
-  function lerToken() { if (!podeDireto()) return ""; try { const t = localStorage.getItem(CHAVE); return tokenOk(t) ? t : ""; } catch (e) { return ""; } }
-  function gravarToken(t) { try { if (t) localStorage.setItem(CHAVE, t); else localStorage.removeItem(CHAVE); } catch (e) { /* aba anônima: vale só nesta visita */ } }
+  // o token é do ciclo de acesso (acesso.js): na memória da aba; entre uma página e outra, o sessionStorage da aba guarda
+  // um registro com ele, que só é adotado depois de conferir a sessão
+  function lerToken() { const t = podeDireto() ? window.AcessoSessao.ponteToken() : ""; return tokenOk(t) ? t : ""; }
+  function gravarToken(t) { return window.AcessoSessao.guardarPonte(t) === true; }   // false: o ciclo de acesso recusou
 
   const texto = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max) : "");
   // um morador do contrato v1 vira o terminalzinho do mapa: só o que a tela usa, conferido
@@ -176,7 +183,7 @@ const Ponte = (() => {
       if (p) { p.enviando = false; p.erro = RECUSAS[d.motivo] || "Não deu certo agora. Responda no terminal."; mudou(); }
       return;
     }
-    if (d.tipo === "snapshot" && Array.isArray(d.moradores)) { guardarSnapshot(d); mudou(); }
+    if (d.tipo === "snapshot" && Array.isArray(d.moradores)) { guardarSnapshot(d); st.snapshotDireto = true; mudou(); }
     else if (d.tipo === "dia") { guardarDia(d.eventos); mudou(); }
     else if (d.tipo === "morador") {
       const t = terminal(d.morador), antes = t && st.moradores.get(t.id);
@@ -199,6 +206,7 @@ const Ponte = (() => {
     ws.onopen = () => {
       if (st.ws !== ws || !podeDireto()) return;
       st.falhas = 0;
+      st.snapshotDireto = false;
       const saiuEspelho = st.servidor && esquecer();
       st.servidor = false; st.srvLido = "";
       esquecerPedidos(false); situar("ligada"); atender();   // o snapshot local vem a seguir
@@ -272,7 +280,7 @@ const Ponte = (() => {
     clearTimeout(st.srvTimer); st.srvTimer = 0;
     if (coberta()) return;
     atender();   // a cada volta (no máximo 30 s): a ponte local conta 60 s
-    let espera = SRV_PARADO;
+    let espera = SRV_PARADO, ativo = false;
     if (st.situacao !== "ligada" && !(window.Brincar && Brincar.demo)) {
       const andar = window.Andar?.atual, geracao = geracaoAndar();
       const mesmoAndar = () => andar === window.Andar?.atual && geracao === geracaoAndar();
@@ -282,7 +290,7 @@ const Ponte = (() => {
         if (leitura !== leituraServidor) return;
         if (!mesmoAndar()) espera = SRV_ATIVO;
         else if (!r.ok || texto.length > 4 << 20) { espera = SRV_ERRO; aplicarServidor(null, geracao); }
-        else if (aplicarServidor(JSON.parse(texto), geracao)) espera = SRV_ATIVO;
+        else if ((ativo = aplicarServidor(JSON.parse(texto), geracao))) espera = SRV_ATIVO;
       } catch (e) { espera = mesmoAndar() ? SRV_ERRO : SRV_ATIVO; }
     }
     if (leitura !== leituraServidor) return;
@@ -290,16 +298,25 @@ const Ponte = (() => {
     if (!st.conferida) { st.conferida = true; avisarSituacao(); }   // a 1ª leitura do servidor terminou (deu certo ou não)
     if (coberta()) return;
     st.srvTimer = setTimeout(lerServidor, document.hidden ? Math.max(espera, 30000) : espera);
+    return ativo;
   }
 
-  function ligar(token) { if (!podeDireto()) return; desligar(); st.token = token; gravarToken(token); conectar(); }
+  function ligar(token) { if (!podeDireto() || !gravarToken(token)) return false; desligar(); st.token = token; conectar(); return true; }
+  // o "Reconectar" da ponte caiu: fecha o WebSocket atual e tenta de novo agora, sem esperar o recuo
+  function reconectar() {
+    if (!podeDireto() || !st.token) return false;
+    clearTimeout(st.timer); st.timer = 0; st.falhas = 0;
+    const ws = st.ws; st.ws = null; if (ws) try { ws.close(); } catch (e) { /* já caiu */ }
+    conectar(); lerServidor(); mostrar(); return true;
+  }
   // o token colado (Personalizar > Ponte local e o guia da ponte no assistente): "" quando ligou, ou o motivo da recusa
   const ERRO_TOKEN = "O token tem 64 letras e números (0 a 9, a a f). Copie de novo do terminal.";
+  const ERRO_RECUSA = "A ponte não pôde registrar este token nesta página. Recarregue e tente de novo.";
   function usarToken(bruto) {
     if (!podeDireto()) return "Com o bloqueio ativo, os terminais usam o espelho autenticado.";
     const t = typeof bruto === "string" ? bruto.trim().toLowerCase() : "";
     if (!tokenOk(t)) return ERRO_TOKEN;
-    ligar(t); return "";
+    return ligar(t) ? "" : ERRO_RECUSA;   // o ciclo de acesso recusou: a ponte fica como está
   }
 
   // ---------- Personalizar > Ponte local ----------------------------------------------------------------------
@@ -321,6 +338,8 @@ const Ponte = (() => {
     a.className = "aviso-form" + (tipo ? ` ${tipo}` : "");
     $("pt-desligar").hidden = !st.token;
     $("pt-ligar").textContent = st.token ? "Trocar token" : "Ligar";
+    const rec = $("pt-reconectar");
+    if (rec) rec.hidden = !(st.token && s === "sem-ponte");
   }
   function montarCartao() {
     const form = $("form-ponte"); if (!form) return;
@@ -333,6 +352,8 @@ const Ponte = (() => {
       $("pt-token").value = "";
     });
     $("pt-desligar").addEventListener("click", () => { desligar(); st.token = ""; gravarToken(""); $("pt-token").focus(); });
+    const reconectarPonte = $("pt-reconectar");
+    if (reconectarPonte) reconectarPonte.addEventListener("click", reconectar);
     window.addEventListener("ponte", mostrar);
     mostrar();
     if (!$("pt-espelho")) return;
@@ -385,15 +406,18 @@ const Ponte = (() => {
   }
   function iniciar() {
     montarCartao();
-    if (!window.AcessoSessao) return retomar();
-    window.addEventListener("acesso:suspender", () => {
+    if (!window.AcessoSessao) return;   // sem o ciclo de acesso não há sessão a proteger: a ponte local fica desligada
+    // coberta ou encerrada: fecha os canais e tira o valor colado dos campos (o token, com o ciclo de acesso)
+    const suspender = () => {
       st.token = "";
       st.servidor = false;
       st.srvLido = "";
       esquecerPedidos(false);
-      if ($("pt-token")) $("pt-token").value = "";
+      for (const id of ["pt-token", "as-pt-token"]) if ($(id)) $(id).value = "";
       desligar();
-    });
+    };
+    window.addEventListener("acesso:suspender", suspender);
+    window.addEventListener("acesso:descartar", suspender);
     window.addEventListener("acesso:retomar", retomar);
     if (!coberta()) retomar();
   }
@@ -408,7 +432,14 @@ const Ponte = (() => {
     versao: () => st.v, situacao,
     // fonte ativa: a ponte deste computador ligada, ou a de outra máquina pelo espelho; conferida: já houve a 1ª leitura
     // com token, a conferência espera também a 1ª saída do WebSocket local (ligou ou falhou), senão a faixa piscaria
-    ativa: () => st.situacao === "ligada" || espelhoAtual(), conferida: () => st.conferida && st.situacao !== "conectando", usarToken,
+    ativa: () => st.situacao === "ligada" || espelhoAtual(), conferida: () => st.conferida && st.situacao !== "conectando", usarToken, reconectar,
+    atualizarEspelho: lerServidor,
+    // Canal próprio por diálogo. A conversa termina com ele e não bloqueia os pedidos do mapa.
+    canalBots() {
+      if (!podeDireto() || coberta() || window.Brincar?.demo || !st.token || st.ws?.readyState !== 1 || st.situacao !== "ligada") return null;
+      return new WebSocket(URL_PONTE, [PROTOCOLO, "token." + st.token]);
+    },
+    leituraDireta: () => st.situacao !== "ligada" ? null : !st.snapshotDireto ? "carregando" : st.moradores.size < MAX ? "pronto" : "parcial",
     texto: () => (SITUACOES[situacao()] || SITUACOES.desligada)[0],
     // responder pelo escritório: os pedidos ainda no prazo de um terminal, se quem está aqui decide
     podeDecidir: () => st.decide,

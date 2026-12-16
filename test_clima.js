@@ -78,9 +78,14 @@ function inclinacao(Clima) {
   const passoMax = (busca, minutos, medir, volta = Infinity) => {
     const { Clima } = carregar(busca);
     Clima.definir({ tipo: "limpo" });
+    // Só medimos a copa e a janela. Desenhe todos os quadros sem armazenar os traços da chuva.
+    const ctx = {
+      save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, fill() {}, fillRect() {},
+      moveTo() {}, lineTo() {}, stroke() {}, ellipse() {},
+    };
     let t = 0, antes = null, maior = 0;
     for (let i = 0; i < minutos * 60 * 60; i++) {   // 60 quadros por segundo
-      t += 1000 / 60; Clima.desenhar(tela().ctx, PREDIO, 1 / 60, t, null);
+      t += 1000 / 60; Clima.desenhar(ctx, PREDIO, 1 / 60, t, null);
       const agora = medir(Clima, t);
       if (antes !== null && i > 60) maior = Math.max(maior, ...agora.map((v, k) => { const d = Math.abs(v - antes[k]); return Math.min(d, volta - d); }));
       antes = agora;

@@ -29,6 +29,13 @@ ESCRITORIO_TIMES=times.exemplo.json python ferramentas/previa.py ferramentas/pre
 
 ### Before opening a pull request
 
+Each new CI run supersedes older runs for the same PR. Runs on `main` are independent.
+For a release, use one PR against `main` containing the complete version. A single merge
+triggers one image build after the tests pass. Production activation requires separate approval.
+After installing the CI dependencies, run `make -f .github/testes.mk -j4 validar` for the parallel
+checks. CI runs the two memory-intensive pixel comparisons in sequence afterwards.
+When editing the workflow, run `actionlint .github/workflows/imagem.yml` from the repository root.
+
 ```bash
 python -B -I -m unittest discover -p "test_*.py"   # every test (test_escritorio and test_planta)
 python -B ferramentas/checar_seguranca.py .
@@ -40,6 +47,18 @@ bash -n instalar.sh   # if you changed the installer
 - Add a test when it adds real value (a bug that could come back, a security rule).
 - Update both READMEs (`README.md` and `README.pt-BR.md`) if you change behavior or setup.
 - Changes to login, sessions, OAuth, the data folder or `instalar.sh` get a closer security review.
+
+### Code quality
+
+The server keeps zero dependencies. Lint and type checks are development tools, run by `pre-commit`:
+`ruff` (Python), `mypy` (`acesso.py` and `acesso_webauthn.py`) and `biome` (JavaScript, with Node).
+The `testes` job in CI runs the same command.
+
+```bash
+pip install pre-commit   # once
+pre-commit install       # checks run on every commit
+pre-commit run --all-files
+```
 
 ### License
 
@@ -72,6 +91,13 @@ O `ferramentas/previa.exemplo.json` traz respostas do MCP (`agents` e `tasks`) c
 
 ### Antes de abrir um pull request
 
+Cada nova execução da CI substitui as anteriores do mesmo PR. As execuções na `main` são independentes.
+Para lançar uma versão, reúna todas as mudanças em um único PR para a `main`. Um merge
+dispara uma única construção da imagem após os testes. A ativação em produção requer GO separado.
+Com as dependências da CI instaladas, rode `make -f .github/testes.mk -j4 validar` para as verificações
+paralelas. Depois, a CI executa as duas comparações de pixels em sequência para limitar o uso de memória.
+Ao editar o fluxo, rode `actionlint .github/workflows/imagem.yml` na raiz do repositório.
+
 ```bash
 python -B -I -m unittest discover -p "test_*.py"   # todos os testes (test_escritorio e test_planta)
 python -B ferramentas/checar_seguranca.py .
@@ -83,6 +109,18 @@ bash -n instalar.sh   # se mudou o instalador
 - Acrescente teste quando ele agregar valor de verdade (um bug que pode voltar, uma regra de segurança).
 - Atualize os dois READMEs (`README.md` e `README.pt-BR.md`) se mudar comportamento ou instalação.
 - Mudanças em login, sessões, OAuth, pasta de dados ou `instalar.sh` passam por uma revisão de segurança mais cuidadosa.
+
+### Qualidade do código
+
+O servidor continua sem dependências. Lint e checagem de tipos são ferramentas de desenvolvimento, rodadas pelo `pre-commit`:
+`ruff` (Python), `mypy` (`acesso.py` e `acesso_webauthn.py`) e `biome` (JavaScript, com Node).
+O job `testes` da CI roda o mesmo comando.
+
+```bash
+pip install pre-commit   # uma vez
+pre-commit install       # as verificações rodam a cada commit
+pre-commit run --all-files
+```
 
 ### Licença
 

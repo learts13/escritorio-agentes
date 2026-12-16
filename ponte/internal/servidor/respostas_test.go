@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -236,8 +237,8 @@ func TestPerguntaRecusaTextoProibidoELimite(t *testing.T) {
 
 func TestPerguntaPeloWSRecusaEResponde(t *testing.T) {
 	f := &falsoMaestri{conectados: listaAlvo}
-	a := subir(t, Opcoes{Maestri: f.cli}, true)
-	c, _, err := a.conectar(t, comToken())
+	a := subir(t, Opcoes{Maestri: f.cli, Origens: func() []string { return []string{origemApp} }}, true)
+	c, _, err := a.conectarNavegador(t, origemApp, Subprotocolo, "token."+tokenTeste)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,6 +263,70 @@ func TestPerguntaPeloWSRecusaEResponde(t *testing.T) {
 	esperar(t, func() bool { return len(f.asks()) == 1 })
 	if got := f.asks()[0]; got[4] != `ok\n` {
 		t.Fatalf("args: %q", got)
+	}
+}
+
+// Responder pelo /ws também só vale do navegador de uma origem liberada.
+func TestResponderSoDaOrigemLiberada(t *testing.T) {
+	f := &falsoMaestri{conectados: listaAlvo}
+	a, p := perguntando(t, f, metasTeste)
+	a.s.op.Origens = func() []string { return []string{origemApp} }
+	jogo, _, err := a.conectar(t, comToken())
+	if err != nil {
+		t.Fatal(err)
+	}
+	lerTipo(t, jogo, "pendente") // a pergunta que já espera
+	a.s.atendLocal.Store(0)
+	escrever(t, jogo, `{"v":1,"tipo":"responder","id":"`+p.ID+`","texto":"sim"}`)
+	escrever(t, jogo, `{"v":1,"tipo":"atender"}`)
+	esperar(t, a.s.atendendo)
+	if _, ok := a.s.dec.Pegar(p.ID); !ok {
+		t.Fatal("o cliente sem origem respondeu a pergunta")
+	}
+
+	nav, _, err := a.conectarNavegador(t, origemApp, Subprotocolo, "token."+tokenTeste)
+	if err != nil {
+		t.Fatal(err)
+	}
+	escrever(t, nav, `{"v":1,"tipo":"responder","id":"`+p.ID+`","texto":"sim"}`)
+	esperar(t, func() bool { return len(f.asks()) == 1 })
+	if _, ok := a.s.dec.Pegar(p.ID); ok {
+		t.Fatal("o navegador da lista responde")
+	}
+}
+
+// A origem sai da lista com a conexão já aberta: o navegador que estava conectado deixa de responder (a
+// lista é relida a cada comando) e volta a responder se a origem voltar.
+func TestResponderPerdeAOrigemComAConexaoAberta(t *testing.T) {
+	var lista atomic.Pointer[[]string]
+	lista.Store(&[]string{origemApp})
+	f := &falsoMaestri{conectados: listaAlvo}
+	a, p := perguntando(t, f, metasTeste)
+	a.s.op.Origens = func() []string { return *lista.Load() }
+	nav, _, err := a.conectarNavegador(t, origemApp, Subprotocolo, "token."+tokenTeste)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lerTipo(t, nav, "pendente") // a pergunta que já espera
+
+	lista.Store(&[]string{}) // a origem sai da lista
+	a.s.atendLocal.Store(0)
+	escrever(t, nav, `{"v":1,"tipo":"responder","id":"`+p.ID+`","texto":"sim"}`)
+	escrever(t, nav, `{"v":1,"tipo":"atender"}`)
+	esperar(t, a.s.atendendo)
+	if _, ok := a.s.dec.Pegar(p.ID); !ok {
+		t.Fatal("a origem revogada respondeu a pergunta")
+	}
+	time.Sleep(50 * time.Millisecond)
+	if len(f.asks()) != 0 {
+		t.Fatal("nada foi digitado")
+	}
+
+	lista.Store(&[]string{origemApp}) // de volta à lista: responde
+	escrever(t, nav, `{"v":1,"tipo":"responder","id":"`+p.ID+`","texto":"sim"}`)
+	esperar(t, func() bool { return len(f.asks()) == 1 })
+	if _, ok := a.s.dec.Pegar(p.ID); ok {
+		t.Fatal("de volta à lista: a pergunta foi respondida")
 	}
 }
 
@@ -338,7 +403,11 @@ func TestPerguntaDoOpenCodeVoltaAssinada(t *testing.T) {
 }
 
 func TestPerguntaNaoAceitaDecidirNemPermissaoAceitaResponder(t *testing.T) {
-	a, c := atendido(t, Opcoes{})
+	a, c := atendido(t, Opcoes{Origens: func() []string { return []string{origemApp} }})
+	nav, _, err := a.conectarNavegador(t, origemApp, Subprotocolo, "token."+tokenTeste)
+	if err != nil {
+		t.Fatal(err)
+	}
 	resp := a.pedirPendente(t, "claude", pedidoBash, context.Background())
 	id := lerTipo(t, c, "pendente")["pendente"].(map[string]any)["id"].(string)
 	a.s.aplicar([]mundo.Sinal{{Fonte: mundo.ProvedorClaude, SessaoID: "s1", TerminalID: "T1", Estado: mundo.EsperandoResposta, Espera: "notificacao:elicitation_dialog", AceitaTexto: true}})
@@ -349,7 +418,7 @@ func TestPerguntaNaoAceitaDecidirNemPermissaoAceitaResponder(t *testing.T) {
 	if a.s.decidir(q.ID, decisao.Permitir, decisao.PorLocal) {
 		t.Fatal("pergunta não recebe permitir")
 	}
-	escrever(t, c, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"negar"}`)
+	escrever(t, nav, `{"v":1,"tipo":"decidir","id":"`+id+`","acao":"negar"}`)
 	if r := <-resp; r.status != http.StatusOK {
 		t.Fatalf("a permissão segue valendo: %d", r.status)
 	}

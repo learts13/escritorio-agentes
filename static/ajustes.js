@@ -871,6 +871,7 @@ const Ajustes = (() => {
     try {
       await pedir("api/sair-todos", { senha }, true);
       campo.value = "";
+      window.AcessoSessao?.descartarPonte();   // o token da ponte local não fica para quem entrar depois
       aviso("st-aviso", "Pronto: todas as sessões foram encerradas. Indo para a tela de entrar…", "ok");
       location.href = "/entrar";
     } catch (e) {
@@ -891,6 +892,7 @@ const Ajustes = (() => {
     try {
       await pedir("api/conta/excluir", { senha, confirmar: "EXCLUIR" }, true);
       campo.value = conf.value = "";
+      window.AcessoSessao?.descartarPonte();
       aviso("ex-aviso", "Pronto: a sua conta foi excluída. Indo para a tela de entrar…", "ok");
       location.href = "/entrar";
     } catch (e) {

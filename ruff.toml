@@ -1,0 +1,6 @@
+# Lint do Python (desenvolvimento). O servidor usa só a biblioteca padrão do Python 3.10+.
+target-version = "py310"
+
+[lint]
+# E9: erro de sintaxe. F: nomes indefinidos, imports e variáveis sem uso.
+select = ["E9", "F"]

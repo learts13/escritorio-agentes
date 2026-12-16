@@ -28,6 +28,10 @@ const (
 	ProvedorDesconhecido = "desconhecido"
 	// ProvedorTucano não é fonte de sinal: os moradores vêm prontos do leitor (pacote fontes/tucano).
 	ProvedorTucano = "tucano"
+	// ProvedorOpenBot e ProvedorMausBot idem: os moradores vêm prontos dos leitores (pacotes
+	// fontes/openbot e fontes/mausbot).
+	ProvedorOpenBot = "openbot"
+	ProvedorMausBot = "mausbot"
 )
 
 // Opcional é um texto que vai como null no JSON quando vazio (band_id e projeto).

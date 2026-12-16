@@ -6,6 +6,34 @@ As mudanças que importam neste projeto ficam aqui, da mais nova para a mais ant
 
 ## Não lançado
 
+## 3.1.0 · 2026-12-16 · Cotas na ponte e histórico local da Mesa
+
+### Adicionado
+- **Cotas na ponte e barra de uso ao vivo:** a ponte local passa a aplicar limites por janela e por dia para ações dos bots e debates com IA (`6/min` e `60/dia` envios, `6/hora` e `20/dia` debates, `30/min` consultas), ajustáveis pelo bloco `cotas` em `acoes-bots.json`. Os diálogos de **Debate** e **Ações dos bots** mostram o consumo em tempo real (`bots_cotas`).
+- **Cancelamento explícito de debates:** interrompa um debate pelo diálogo (**Interromper**), pela faixa flutuante no mapa (**Cancelar**) ou libere a sala ocupada por outra aba (**Liberar sala**) via `bots_cancelar_debate`; desconectar o canal WebSocket também cancela o debate na ponte.
+- **Histórico local da Mesa e exportação em Markdown:** a **Mesa de agentes** salva até 10 atas por andar neste navegador (`localStorage`), permite reabrir ou apagar cada ata e exporta em Markdown (`.md`) além de `.txt`. Encerrar a sessão (`acesso:descartar`) limpa todo o histórico salvo de todos os andares.
+
+### Segurança
+- **Verificação de escopo no MausBot:** a ponte recusa estaticamente prefixos de credenciais amplas (`sk-`, `AIza`, `ghp_`, `github_pat_`, além de `omb_sess_`, `dmf_`, `whsec_`) e consulta `GET /api/auth/session` antes do primeiro envio para bloquear sessões ou chaves com `admin`, `owner` ou `actsAsMe`.
+- **Isolamento dos clientes CLI no debate:** os motores oficiais (`claude`, `codex`, `agy`) rodam em pasta temporária vazia, sem variáveis sensíveis de ambiente, sem ferramentas e com a pauta delimitada em `<pauta_equipe>...</pauta_equipe>`.
+- **Modelo de confiança da ponte documentado:** o [guia da ponte](./ponte/README.md#acoes-bots) explicita que o token da ponte é a credencial local completa de escrita para a origem e os destinos liberados neste computador.
+
+## 3.0.0 · 2026-12-12 · Cinco fontes e uma mesa de agentes
+
+### Seu time no mapa
+- **agentes.chat, Maestri e Tucano** continuam no escritório. Acompanhe pedidos do seu time, visite a sala de cada workspace e encontre os tucaninhos no Ninho. A aprovação do agentes.chat e do Tucano continua no serviço de origem.
+- **MausBot** ganha ratinhos de lenço verde. Pergunte ao bot, consulte o andamento e leve a resposta para a mesa.
+- **OpenBot** ganha robôs de cobre. Revise e envie uma tarefa a uma rotina configurada. O recibo confirma o recebimento. Acompanhe a execução na fila.
+
+### Reuniões e decisões
+- **Mesa de agentes** abre em Reuniões ou no menu do mapa. Lia organiza a ata e Bento aponta tarefas sem responsável, atrasos e prazos coincidentes. A revisão funciona sem IA e sem instalar bots.
+- **Ver no mapa** acompanha o debate na sala. São três ou cinco falas. Volte à síntese e escolha o que incluir na ata. Baixe o arquivo antes de sair ou trocar de andar. A mesa fica nesta aba. Entrar no [modo apresentação](./README.pt-BR.md#modo-apresentação) também encerra a sessão da mesa.
+
+### Conexão e custos
+- **Ponte local** separa leitura e envio. Atualize a ponte e configure a origem, os destinos e as credenciais no seu computador. O espelho não encaminha debates.
+- **Uma IA por personagem** com Ollama local ou perfil externo opcional. Use `ponte debate` para conferir o plano e `--aplicar` para salvar. Os clientes oficiais são Codex, Claude Code e Antigravity. OpenAI, Gemini, MiniMax e OpenCode Go usam chaves de API na ponte.
+- **Antes de enviar**, confira os motores e a cobrança. O debate externo pode compartilhar a pergunta e as falas anteriores entre provedores. As ações dos bots também podem gerar custos. Consulte o [guia da ponte](./ponte/README.md#debate).
+
 ## 2.7.0 · 2026-12-10 · Térreo renovado e pendências no mapa
 
 Mudanças no [PR #69](https://github.com/HelbertMoura/escritorio-agentes/pull/69).

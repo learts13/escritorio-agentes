@@ -1,6 +1,7 @@
 "use strict";
 // Ponte local (static/ponte.js, Firmópolis onda 2): liga só com token, pede o subprotocolo certo, confere cada morador do
-// contrato v1, tira o terminal no "saiu", limpa tudo quando a ponte cai e tenta de novo sozinha.
+// contrato v1, tira o terminal no "saiu", limpa tudo quando a ponte cai e tenta de novo sozinha; o token é do ciclo de
+// acesso (acesso.js), e a ponte só fecha os canais e limpa os campos quando a sessão é coberta ou encerrada.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
@@ -16,18 +17,27 @@ class FalsoWS {
   close() { this.fechado = true; }
   send(m) { (this.enviados ||= []).push(m); }
 }
-function criar(tokenSalvo) {
+function criar(tokenSalvo, acesso) {
   abertos.length = 0; timers.length = 0; pedidos.length = 0;
-  const guardado = new Map(tokenSalvo ? [["firmopolis.ponte", tokenSalvo]] : []), eventos = [];
+  // o ciclo de acesso (acesso.js) guarda o token da ponte na memória da aba; a ponte só lê e grava por ele
+  const memoria = { token: tokenSalvo || "" }, campos = new Map(), guardado = new Map(), eventos = [];
+  // o contrato do ciclo de acesso: o token só é entregue e gravado com a ponte direta autorizada
+  const padrao = { ponteDireta: () => true, paginaAtiva: () => true,
+    ponteToken() { return this.ponteDireta() ? memoria.token : ""; },
+    guardarPonte(t) { if (t && !this.ponteDireta()) return false; memoria.token = t || ""; return true; } };
+  const ouvintes = { window: new Map(), document: new Map() };
+  const registrar = alvo => (tipo, f) => { if (!ouvintes[alvo].has(tipo)) ouvintes[alvo].set(tipo, []); ouvintes[alvo].get(tipo).push(f); };
   const contexto = {
     WebSocket: FalsoWS, JSON, Object, Math, Map, Array, CustomEvent: class { constructor(t) { this.type = t; } },
     localStorage: { getItem: k => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, v), removeItem: k => guardado.delete(k) },
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {},
-    document: { readyState: "complete", hidden: false, getElementById: () => null, addEventListener() {} },
+    document: { readyState: "complete", hidden: false, getElementById: id => campos.get(id) || null, addEventListener: registrar("document") },
     location: { origin: "https://escritorio.exemplo.com" },
     fetch: async (url, op) => { pedidos.push({ url, op }); const r = await respostaSrv; return { ok: r.status === 200, status: r.status, text: async () => typeof r.corpo === "function" ? r.corpo() : r.corpo, json: async () => JSON.parse(r.corpo || "{}") }; },
   };
-  contexto.window = { dispatchEvent: e => eventos.push(e.type), addEventListener() {} };
+  contexto.window = { dispatchEvent: e => { eventos.push(e.type); for (const f of ouvintes.window.get(e.type) || []) f(e); return true; },
+    addEventListener: registrar("window") };
+  if (acesso !== null) contexto.window.AcessoSessao = acesso || padrao;   // null: sem o ciclo de acesso
   vm.createContext(contexto);
   vm.runInContext(fs.readFileSync("static/expediente.js", "utf8"), contexto);
   vm.runInContext(fs.readFileSync("static/ponte.js", "utf8"), contexto);
@@ -35,7 +45,10 @@ function criar(tokenSalvo) {
   contexto.Brincar = { demo: false };
   contexto.config = { times: [] };
   vm.runInContext(salasDaPonte, contexto);
-  return { Ponte: contexto.window.Ponte, Andar: contexto.window.Andar, salas: contexto.salasDasBands, eventos, guardado };
+  return { Ponte: contexto.window.Ponte, Andar: contexto.window.Andar, salas: contexto.salasDasBands, eventos, guardado, campos, memoria,
+    // o que a página ouviria: os eventos do window (acesso:suspender, acesso:retomar) e o submit de um formulário
+    disparar: (tipo, ev = {}) => contexto.window.dispatchEvent({ type: tipo, ...ev }),
+    submeter: alvo => { for (const f of ouvintes.document.get("submit") || []) f({ type: "submit", target: alvo }); } };
 }
 const mensagem = (ws, d) => ws.onmessage({ data: JSON.stringify(d) });
 const morador = (id, estado, extra = {}) => ({ id, nome: "Ada", provedor: "codex", estado, projeto: "loja", atividade: { ferramenta: "Edit" }, ...extra });
@@ -45,19 +58,20 @@ let { Ponte } = criar(null);
 assert.equal(abertos.length, 0, "sem token, a ponte nem é procurada");
 assert.equal(Ponte.situacao(), "desligada");
 
-// token inválido no armazenamento é ignorado
+// token inválido devolvido pelo ciclo de acesso é ignorado
 criar("nao-e-hex");
 assert.equal(abertos.length, 0);
 
 // com token: um WebSocket para 127.0.0.1, com o token como subprotocolo
 const p = criar(TOKEN);
 Ponte = p.Ponte;
-assert.equal(abertos.length, 1);
+assert.equal(abertos.length, 1, "com o token do ciclo de acesso, a ponte liga");
 const ws = abertos[0];
 assert.equal(ws.url, "ws://127.0.0.1:47820/ws");
 assert.deepEqual([...ws.protocolos], ["firmopolis.v1", "token." + TOKEN]);
 ws.onopen();
 assert.equal(Ponte.situacao(), "ligada");
+assert.equal(Ponte.leituraDireta(), "carregando");
 
 // snapshot: só moradores válidos, com o estado traduzido e o programa pelo nome
 mensagem(ws, { v: 1, tipo: "snapshot", moradores: [
@@ -196,7 +210,9 @@ assert.equal(religar().ms, 6000, "a espera dobra");
   const local = abertos[0];
   local.onopen();
   assert.equal(q.Ponte.situacao(), "ligada");
+  assert.equal(q.Ponte.leituraDireta(), "carregando");
   mensagem(local, { v: 1, tipo: "snapshot", moradores: [morador("l1", "ocioso")] });
+  assert.equal(q.Ponte.leituraDireta(), "pronto");
   const n = pedidos.length;
   lerSrv().fn(); await solta();
   assert.equal(pedidos.length, n, "ligada, o servidor não é lido");
@@ -418,6 +434,72 @@ assert.equal(religar().ms, 6000, "a espera dobra");
   const atual = q.Ponte.pendentes("s1")[0];
   assert.equal(atual.enviando, false, "a recusa encerra o envio mesmo depois de outro GET");
   assert.equal(atual.erro, "Só dá para negar daqui; para permitir, responda no terminal.");
+
+  // ---------- sessão coberta ou encerrada: a ponte fecha os canais e limpa os campos; o token é do ciclo de acesso ----------
+  {
+    respostaSrv = { status: 200, corpo: JSON.stringify({ ativo: false }) };
+    let suspensa = false, token = TOKEN, gravacoes = 0;
+    const acesso = { ponteDireta: () => !suspensa, paginaAtiva: () => !suspensa,
+      ponteToken: () => suspensa ? "" : token, guardarPonte: t => { if (t && suspensa) return false; gravacoes++; token = t || ""; return true; } };
+    const q = criar(TOKEN, acesso); await solta();
+    q.guardado.set("firmopolis.ponte", "do-acesso");
+    assert.equal(abertos.length, 1, "com a sessão ativa, a ponte liga");
+    q.campos.set("pt-token", { value: "colado" });
+    q.campos.set("as-pt-token", { value: "colado no assistente" });
+    suspensa = true;
+    q.disparar("acesso:suspender");
+    assert.equal(q.Ponte.situacao(), "desligada", "suspendeu: a ponte fecha");
+    assert.ok(abertos[0].fechado, "o canal fecha");
+    assert.equal(q.campos.get("pt-token").value, "", "o campo do token não fica com o valor colado");
+    assert.equal(q.campos.get("as-pt-token").value, "", "nem o do assistente");
+    assert.equal(gravacoes, 0, "a ponte não mexe no token: quem guarda é o ciclo de acesso");
+    assert.equal(q.guardado.get("firmopolis.ponte"), "do-acesso", "nem no armazenamento");
+    suspensa = false;
+    q.disparar("acesso:retomar"); await solta();
+    assert.equal(abertos.length, 2, "retomou: religa com o token que o ciclo de acesso devolveu");
+    q.submeter({ action: "https://escritorio.exemplo.com/sair" });
+    assert.equal(gravacoes, 0, "o formulário de sair também é do ciclo de acesso");
+    suspensa = true;
+    q.disparar("acesso:descartar");
+    assert.equal(q.Ponte.situacao(), "desligada", "descartou (a sessão terminou): fecha na hora");
+    assert.ok(abertos[1].fechado);
+    suspensa = false;
+    assert.equal(q.Ponte.usarToken(TOKEN), "", "colado de novo, liga");
+    assert.equal(abertos.length, 3);
+    assert.equal(token, TOKEN, "e o ciclo de acesso guarda o novo");
+  }
+  {   // sem o ciclo de acesso (acesso.js não carregou): a ponte local não liga nem guarda token
+    respostaSrv = { status: 200, corpo: JSON.stringify({ ativo: false }) };
+    const q = criar(TOKEN, null); await solta();
+    assert.equal(abertos.length, 0);
+    assert.equal(q.Ponte.situacao(), "desligada");
+    assert.match(q.Ponte.usarToken(TOKEN), /bloqueio ativo/);
+    assert.equal(abertos.length, 0);
+    assert.equal(q.Ponte.ativa(), false);
+  }
+
+  {   // o ciclo de acesso recusa o token (teto de intenções, sessão coberta): a ponte não liga, preserva conexão anterior e diz o motivo
+    let aceita = false, atual = "";
+    const recusa = {
+      ponteDireta: () => true, paginaAtiva: () => true,
+      ponteToken: () => atual,
+      guardarPonte: t => { if (!aceita) return false; atual = t; return true; },
+    };
+    const r = criar(null, recusa);
+    assert.equal(r.Ponte.situacao(), "desligada");
+    assert.match(r.Ponte.usarToken(TOKEN), /não pôde registrar/, "a recusa do ciclo de acesso chega à interface");
+    assert.equal(abertos.length, 0, "e nenhuma conexão é aberta");
+    assert.equal(r.memoria.token, "", "o token não entra na memória do ciclo de acesso");
+    aceita = true;
+    assert.equal(r.Ponte.usarToken(TOKEN), "", "quando aceito, liga normalmente");
+    assert.equal(abertos.length, 1);
+    assert.ok(!abertos[0].fechado, "conexão aberta");
+    aceita = false;
+    assert.match(r.Ponte.usarToken("cd".repeat(32)), /não pôde registrar/, "recusa posterior ao tentar trocar");
+    assert.equal(abertos.length, 1, "nenhuma nova conexão é aberta");
+    assert.ok(!abertos[0].fechado, "a conexão existente permanece aberta após a recusa");
+    assert.equal(atual, TOKEN, "o token anterior permanece ativo");
+  }
 
   console.log("test_ponte.js: ok");
 })().catch(e => { console.error(e); process.exit(1); });

@@ -307,9 +307,16 @@ func (s *Servidor) avisarPendente() {
 // "atender"}, {"v":1,"tipo":"decidir","id","acao":"permitir|negar"} e {"v":1,"tipo":
 // "responder","id","texto"} (recusado, só este cliente recebe {"tipo":"recusado","id",
 // "motivo"}). O resto é ignorado; quadro acima do limite de leitura ou conexão fechada encerram
-// o cliente.
-func (s *Servidor) lerComandos(ctx context.Context, c *websocket.Conn, cl *cliente) {
-	defer cl.fechar()
+// o cliente. "decidir" e "responder" só contam de um navegador de origem liberada (a lista é
+// relida a cada comando): o cliente com o token e sem Origin não decide nem responde. Os
+// comandos bots_* usam uma lista de destinos restrita ao navegador conectado e devolvem o
+// resultado somente na fila desse cliente.
+func (s *Servidor) lerComandos(ctx context.Context, c *websocket.Conn, cl *cliente, origem string) {
+	var bots sessaoBots
+	defer func() {
+		s.bots.cancelarDoCliente(cl)
+		cl.fechar()
+	}()
 	for {
 		tipo, dados, err := c.Read(ctx)
 		if err != nil {
@@ -331,11 +338,30 @@ func (s *Servidor) lerComandos(ctx context.Context, c *websocket.Conn, cl *clien
 			continue
 		}
 		switch cmd.Tipo {
+		case "bots_debater", "bots_preparar", "bots_perfil", "bots_externo":
+			if cl.navegador && idBot.MatchString(cmd.ID) {
+				s.iniciarDebate(ctx, cl, origem, &bots, cmd.ID, cmd.Texto, cmd.Tipo, cmd.Acao)
+			}
+		case "bots_listar", "bots_enviar", "bots_consultar", "bots_nova", "bots_cotas", "bots_cancelar_debate":
+			if !cl.navegador {
+				continue
+			}
+			resposta := s.acaoBot(ctx, cl, &bots, origem, cmd.Tipo, cmd.ID, cmd.Acao, cmd.Texto)
+			select {
+			case cl.fila <- codificar(resposta):
+			default:
+				return
+			}
 		case "atender":
 			s.atendLocal.Store(time.Now().UnixNano())
 		case "decidir":
-			s.decidir(cmd.ID, cmd.Acao, decisao.PorLocal)
+			if s.origemLiberada(origem) {
+				s.decidir(cmd.ID, cmd.Acao, decisao.PorLocal)
+			}
 		case "responder":
+			if !s.origemLiberada(origem) {
+				continue
+			}
 			if motivo := s.responder(cmd.ID, cmd.Texto, decisao.PorLocal); motivo != "" {
 				if !decisao.IDValido(cmd.ID) {
 					cmd.ID = ""

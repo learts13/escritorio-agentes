@@ -1,5 +1,4 @@
 """Gera o mascote da Firmópolis (prédio vivo) em pixel art, grade 32x32, e o corte de 16 px."""
-import sys
 P = {  # paleta
  'o':'#1b1a2b', # contorno
  'b':'#3d4f9e', # fachada

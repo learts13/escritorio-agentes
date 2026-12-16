@@ -56,7 +56,8 @@ function navegador(timeout, desbloqueio) {
     PublicKeyCredential, atob, btoa,
     navigator: { credentials: { get: async () => desbloqueio.credencial } },
     performance: { now: () => agora }, setInterval: f => intervalos.push(f),
-    localStorage: { setItem() {} }, crypto: { randomUUID: () => "evento" },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, crypto: { randomUUID: () => "evento" },
     clearTimeout: t => relogios.delete(t),
     setTimeout: (fn, ms) => { relogios.set(++id, { fn, ms }); return id; },
   };
