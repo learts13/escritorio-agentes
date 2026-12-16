@@ -124,7 +124,8 @@ const BICO = "#ffc94a";
   assert.equal(S.familia({ provedor: "Tucano" }), S.tucano);
   for (const p of ["tucano", "Codex", "Terminal", "constructor", "__proto__", "toString"]) assert.equal(S.familia({ provedor: p }), null, p);
   assert.equal(S.familia(null), null);
-  assert.match(FONTE, /var FAMILIAS = \{ Tucano: tucano \};/);
+  assert.equal(typeof S.familia({ provedor: "MausBot" }), "function");
+  assert.equal(typeof S.familia({ provedor: "OpenBot" }), "function");
   assert.match(FONTE, /var familia = familiaDe\(quem\);[^\n]*\n\s*if \(familia\) return familia\(c, x, pes, f, esquerda, v, agora, acao, quem\);/);
 }
 console.log("test_sprites_tucano: ok");

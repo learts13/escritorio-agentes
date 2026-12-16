@@ -132,7 +132,7 @@ def berlinda():
 def altar_muertos():
     t = Tela(28, 24)
     lar, lar2, roxo, roxo2, ama, rosa = "#f97316", "#c2410c", "#a855f7", "#7e3fc0", "#facc15", "#ec4899"
-    W, Ws, pao, pao2, pao3, madeira, cinza, cinza2 = "#f8fafc", "#cbd5e1", "#d98a3d", "#9a5a22", "#f2b36a", "#7a4a24", "#94a3b8", "#64748b"
+    W, pao, pao2, pao3, madeira, cinza, cinza2 = "#f8fafc", "#d98a3d", "#9a5a22", "#f2b36a", "#7a4a24", "#94a3b8", "#64748b"
 
     def vela(x, base, alta):
         t.ret(x, base - alta + 1, x, base, W); t.p(x, base - alta, ama); t.p(x, base - alta - 1, lar)

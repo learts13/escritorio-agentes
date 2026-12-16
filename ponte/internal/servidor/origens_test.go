@@ -3,6 +3,7 @@ package servidor
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -131,6 +132,73 @@ func TestNavegadorSemTokenOuForaDaLista403(t *testing.T) {
 		if _, resp, err := a.conectarNavegador(t, c.origem, c.protocolos...); err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
 			t.Errorf("Origin %q com %v: esperava 403", c.origem, c.protocolos)
 		}
+	}
+}
+
+// O handshake confere a origem sozinho: sem a guarda, um navegador de fora da lista não entra. Um Origin
+// presente e vazio também não passa; quem não manda Origin é o cliente Bearer (o jogo).
+func TestHandshakeConfereAOrigemSozinho(t *testing.T) {
+	a := subir(t, Opcoes{Origens: func() []string { return []string{origemApp} }}, false)
+	ts := httptest.NewServer(http.HandlerFunc(a.s.ws)) // direto no handler, sem a guarda
+	t.Cleanup(ts.Close)
+	casos := []struct {
+		nome    string
+		origens []string
+		bearer  bool
+		aceita  bool
+	}{
+		{"origem da lista", []string{origemApp}, false, true},
+		{"origem fora da lista", []string{"https://evil.com"}, false, false},
+		{"subdomínio parecido", []string{"https://escritorio.exemplo.com.evil.com"}, false, false},
+		{"duas origens", []string{origemApp, "https://evil.com"}, false, false},
+		{"Origin vazio com o token no subprotocolo", []string{""}, false, false},
+		{"Origin vazio com Bearer", []string{""}, true, false},
+		{"sem Origin, com Bearer", nil, true, true},
+		{"sem Origin e sem token", nil, false, false},
+	}
+	for _, c := range casos {
+		hdr := http.Header{}
+		for _, o := range c.origens {
+			hdr.Add("Origin", o)
+		}
+		protocolos := []string{Subprotocolo, "token." + tokenTeste}
+		if c.bearer {
+			hdr.Set("Authorization", "Bearer "+tokenTeste)
+			protocolos = nil
+		}
+		ctx, cancelar := context.WithTimeout(context.Background(), 5*time.Second)
+		conn, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(ts.URL, "http")+"/ws",
+			&websocket.DialOptions{HTTPHeader: hdr, Subprotocols: protocolos})
+		cancelar()
+		if conn != nil {
+			conn.CloseNow()
+		}
+		if c.aceita {
+			if err != nil {
+				t.Fatalf("%s: %v", c.nome, err)
+			}
+			continue
+		}
+		if err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
+			t.Errorf("%s: esperava 403, veio %v (erro: %v)", c.nome, resp, err)
+		}
+	}
+}
+
+// Sem lista de origens (o setup ainda não gravou): o handshake isolado não aceita navegador nenhum.
+func TestHandshakeSemListaRecusaNavegador(t *testing.T) {
+	a := subir(t, Opcoes{}, false)
+	ts := httptest.NewServer(http.HandlerFunc(a.s.ws))
+	t.Cleanup(ts.Close)
+	ctx, cancelar := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelar()
+	conn, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(ts.URL, "http")+"/ws",
+		&websocket.DialOptions{HTTPHeader: http.Header{"Origin": {origemApp}}, Subprotocols: []string{Subprotocolo, "token." + tokenTeste}})
+	if conn != nil {
+		conn.CloseNow()
+	}
+	if err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("sem lista de origens: esperava 403, veio %v (erro: %v)", resp, err)
 	}
 }
 

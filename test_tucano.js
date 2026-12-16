@@ -12,10 +12,11 @@ const ler = f => fs.readFileSync(f, "utf8");
   const abertos = [];
   class FalsoWS { constructor() { abertos.push(this); } close() {} send() {} }
   const contexto = { WebSocket: FalsoWS, JSON, Object, Math, Map, Array, CustomEvent: class {},
-    localStorage: { getItem: () => "ab".repeat(32), setItem() {}, removeItem() {} }, setTimeout: () => 0, clearTimeout() {},
+    setTimeout: () => 0, clearTimeout() {},
     document: { readyState: "complete", hidden: false, getElementById: () => null, addEventListener() {} },
     location: { origin: "https://x" }, fetch: () => new Promise(() => {}) };
-  contexto.window = { dispatchEvent() {}, addEventListener() {} };
+  contexto.window = { dispatchEvent() {}, addEventListener() {},
+    AcessoSessao: { ponteDireta: () => true, paginaAtiva: () => true, ponteToken: () => "ab".repeat(32), guardarPonte() { return true; } } };
   vm.runInNewContext(ler("static/ponte.js"), contexto);
   const Ponte = contexto.window.Ponte, ws = abertos[0], msg = d => ws.onmessage({ data: JSON.stringify(d) });
   ws.onopen();

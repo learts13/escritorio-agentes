@@ -4,7 +4,7 @@
 // desligar solta o microfone. Iniciado por checar_voz.py; sozinho: node ferramentas/checar_voz.mjs <base> <senha> [captura.png]
 import {spawn} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
-import {dirname, join} from 'node:path';
+import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 const [base, senha, captura] = process.argv.slice(2);
 const aguarde = ms => new Promise(r => setTimeout(r, ms));

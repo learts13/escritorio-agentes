@@ -19,7 +19,6 @@ import math
 import os
 import random
 import subprocess
-import sys
 import wave
 
 import numpy as np
@@ -195,7 +194,6 @@ def construir_musica():
     batida = 60.0 / BPM
     compasso = batida * 4
     total = int(DURACAO * SR) + SR
-    out = np.zeros(total)
 
     # voz 1: baixo (seno com um pouco de 2o armonico)
     baixo = np.zeros(total)
@@ -317,7 +315,6 @@ def construir_musica():
     # cor: leve lowpass (cabeca de fita), saturacao macia e reverb curto
     mix = passa_baixa(mix, 5200)
     mix = distorcao(mix * 0.9, 1.6)
-    seco = mix.copy()
     mix = mix + reverberacao(mix, 1.0, 3.2) * 0.22
     mix = distorcao(mix, 1.15)
     mix = normalizar_rms(mix, 0.16)
@@ -346,7 +343,6 @@ def construir_sfx(nome):
         corte = 700 + 5200 * (t / 0.55)
         # varredura de corte: aplica um lowpass que desce
         y = np.zeros(n)
-        a = math.exp(-2 * math.pi * 3000 / SR)
         z = 0.0
         for i in range(n):
             a_i = math.exp(-2 * math.pi * corte[i] / SR)
@@ -376,7 +372,6 @@ def construir_sfx(nome):
         t = np.arange(n) / SR
         v = ruido(n, rng.randrange(1 << 30))
         y = np.zeros(n)
-        a = 0.99
         z = 0.0
         for i in range(n):
             a_i = 0.995 - 0.010 * (i / n)

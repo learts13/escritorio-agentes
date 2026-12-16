@@ -34,6 +34,7 @@ DIGITADO = "CANARIO-digitado-pelo-revisor"
 # precisa entrar aqui ou no DEMO_GET/DEMO_POST: senão o test_toda_rota_classificada quebra.
 NEGADAS = frozenset({
     "/api/", "/api/acesso/", "/api/aceno", "/api/andares", "/api/anexo", "/api/avisos", "/api/canal/apagar",
+    "/api/pendencias",
     "/api/canal/busca", "/api/canal/enviar", "/api/canal/historico", "/api/canal/lida", "/api/canal/reagir",
     "/api/canal/retencao", "/api/clima", "/api/clima/andar", "/api/clima/busca", "/api/conta/excluir",
     "/api/conversa/modo", "/api/conversa/modo/fechar", "/api/conversa/responder", "/api/dm", "/api/dm/abrir",

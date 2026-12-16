@@ -1,0 +1,25 @@
+# Ferramentas de desenvolvimento. O servidor do Firmópolis usa só a biblioteca padrão do Python.
+# Instale com `pip install pre-commit` e ative com `pre-commit install`.
+# A CI instala o pre-commit e roda `pre-commit run --all-files` no passo Qualidade do job `testes`.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff · lint do Python
+        entry: ruff check --force-exclude
+        language: python
+        additional_dependencies: ["ruff==0.17.7"]
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy · tipos em acesso.py e acesso_webauthn.py
+        entry: mypy
+        language: python
+        additional_dependencies: ["mypy==2.4.1"]
+        files: ^acesso(_webauthn)?\.py$
+        pass_filenames: false
+      - id: biome
+        name: biome · lint do JavaScript
+        entry: npx --yes @biomejs/biome@2.6.11 lint --no-errors-on-unmatched
+        language: system
+        types: [javascript]
+        require_serial: true

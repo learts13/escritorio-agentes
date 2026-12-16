@@ -23,7 +23,7 @@ function elemento(id = "") {
 }
 
 // o navegador falso: `respostas` diz o que cada rota devolve ({status, corpo}); `pedidos` guarda as urls pedidas
-function carregar({ hash = "", respostas = {} } = {}) {
+function carregar({ hash = "", respostas = {}, acesso = null } = {}) {
   const ids = new Map(), pedidos = [], envios = [];
   const document = {
     getElementById: id => { if (!ids.has(id)) ids.set(id, elemento(id)); return ids.get(id); },
@@ -40,6 +40,7 @@ function carregar({ hash = "", respostas = {} } = {}) {
     Avatar: { OPCOES: { cores: [], olhos: [], acessorios: [] }, padrao: () => ({}), desenhar: () => ({}) },
     Festas: { temas: () => [{ chave: "generico", nome: "Festa", cores: [], falas: [] }], embutidas: () => [] }, Intl, JSON, Date, Math,
   };
+  if (acesso) contexto.window.AcessoSessao = acesso;
   vm.runInNewContext(EXPEDIENTE, contexto);
   contexto.Andar = contexto.window.Andar;
   vm.runInNewContext(AJUSTES, contexto);
@@ -221,6 +222,28 @@ const caixas = $ => $("cv-andares").filhos.map(l => l.filhos[0].value);
       andares: [{ id: "principal", nome: "Saguão", conexao: null }, { id: ID, nome: "Empresa B", conexao: "conferindo" }] });
     await espera(); await espera();
     assert.equal(e.$("a-voz").hidden, true, "o admin de um andar não mexe no TURN do prédio");
+  }
+
+  // sair de todos os aparelhos e excluir a conta: o token da ponte local é descartado antes de ir para o entrar
+  {
+    let descartes = 0;
+    const acesso = { descartarPonte: () => { descartes++; } };
+    const respostas = { ...LISTAS, "api/sair-todos": { status: 200, corpo: { ok: true } }, "api/conta/excluir": { status: 200, corpo: { ok: true } } };
+    const { Ajustes, $, envios } = carregar({ respostas, acesso });
+    Ajustes.abrir({ papel: "admin", times: [] });
+    await espera();
+    $("st-senha").value = "segredo";
+    await enviar($("form-sair-todos"));
+    assert.equal(descartes, 1, "saiu de todos os aparelhos: o token da ponte não fica");
+    assert.deepEqual(envios.at(-1).corpo, { senha: "segredo" });
+    $("ex-senha").value = "segredo"; $("ex-confirmar").value = "excluir";
+    await enviar($("form-excluir"));
+    assert.equal(descartes, 2, "conta excluída: idem");
+    respostas["api/sair-todos"] = { status: 403, corpo: { mensagem: "Senha incorreta." } };
+    $("st-senha").value = "errada";
+    await enviar($("form-sair-todos"));
+    assert.equal(descartes, 2, "recusado: o token continua");
+    assert.match($("st-aviso").textContent, /Senha incorreta/);
   }
 
   console.log("test_ajustes_empresas.js: ok");

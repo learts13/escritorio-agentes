@@ -154,14 +154,14 @@
     cena(ceu, 12, desenharCeu);
   }
 
-  /* ---------- Ruas (hero e rodapé à noite): quatro famílias na calçada, carros, van e o motoboy da pizza ---------- */
+  /* ---------- Ruas (hero e rodapé à noite): famílias na calçada, carros, van e o motoboy da pizza ---------- */
   var S = window.Sprites, ruas = [];
-  var ESPECIES = ['bichinho', 'terminal', 'tucano', 'gente'];
-  var TUCANO = { provedor: 'Tucano' };
+  var PROVEDORES = { tucano: { provedor: 'Tucano' }, mausbot: { provedor: 'MausBot' }, openbot: { provedor: 'OpenBot' } };
+  var ESPECIES = ['bichinho', 'terminal', 'tucano', 'gente', 'mausbot', 'openbot'];
   function Rua(canvas, noite) {
     this.c = canvas; this.ctx = canvas.getContext('2d'); this.noite = noite;
     this.coisas = []; this.proxima = 0; this.n = 0; this.pedestres = 0; this.medir();
-    // As quatro famílias já aparecem no primeiro quadro, inclusive com movimento reduzido.
+    // Todas as famílias já aparecem no primeiro quadro, inclusive com movimento reduzido.
     for (var i = 0; i < ESPECIES.length; i++) this.nova(ESPECIES[i]);
     this.nova(Math.random() < 0.25 ? 'van' : 'carro');
     var W = this.c.width, quantidade = this.coisas.length;
@@ -185,15 +185,15 @@
   };
   // cada pedestre anda, às vezes para (olha em volta, mexe no celular, digita, toma café) e, quando cruza com alguém
   // vindo do outro lado, os dois param, acenam e soltam um balãozinho
-  var PARADAS = { gente: ['parar', 'celular', 'celular'], terminal: ['parar', 'parar', 'esperar'], tucano: ['parar', 'ficar'], bichinho: ['parar'] };
+  var PARADAS = { gente: ['parar', 'celular', 'celular'], terminal: ['parar', 'parar', 'esperar'], bichinho: ['parar'] };
   var BALOES = ['oi', 'oi', 'coracao', 'nota', 'cafe'];
-  var ALTURA = { gente: 30, terminal: 28, tucano: 30, bichinho: 34 };
+  var ALTURA = { gente: 30, terminal: 28, tucano: 30, mausbot: 30, openbot: 30, bichinho: 34 };
   Rua.prototype.viver = function (agora, k) {
     var gente = this.coisas.filter(function (o) { return o.f != null; });
     gente.forEach(function (o) {
       if (o.ate && agora > o.ate) { o.acao = 'andar'; o.ate = 0; o.balao = null; }
       if (o.acao === 'andar' && Math.random() < 0.0018 * k) {
-        var ops = PARADAS[o.tipo]; o.acao = ops[(Math.random() * ops.length) | 0]; o.ate = agora + 1500 + Math.random() * 1800;
+        var ops = PARADAS[o.tipo] || ['parar', 'ficar']; o.acao = ops[(Math.random() * ops.length) | 0]; o.ate = agora + 1500 + Math.random() * 1800;
         if (o.tipo === 'bichinho' && Math.random() < 0.5) o.balao = 'cafe';
       }
     });
@@ -240,7 +240,7 @@
       if (!parado && anda) { o.x += o.v * k * (o.esq ? -1 : 1); if (o.f != null) o.f += o.v * k; }
       var px = Math.round(o.x), passo = o.f != null ? Math.floor(o.f / 2.6) % 4 : 0, acao = parado ? 'andar' : o.acao || 'andar';
       if (o.tipo === 'gente') S.gente(c, px, o.y, passo, o.esq, o.n, acao, t);
-      else if (o.tipo === 'terminal' || o.tipo === 'tucano') S.terminal(c, px, o.y, passo, o.esq, o.n, t, acao, o.tipo === 'tucano' ? TUCANO : undefined);
+      else if (o.tipo === 'terminal' || PROVEDORES[o.tipo]) S.terminal(c, px, o.y, passo, o.esq, o.n, t, acao, PROVEDORES[o.tipo]);
       else if (o.tipo === 'bichinho') S.bichinho(c, px, o.y, passo, o.esq, o.n, t, acao);
       else S.veiculo(c, o.tipo, px, o.y, o.esq, o.n, self.noite, t);
       if (o.balao && !parado) S.balao(c, o.balao, px + (o.esq ? -2 : 5), o.y - ALTURA[o.tipo] - 2 - (Math.floor(agora / 300) % 2));
@@ -291,11 +291,11 @@
 
   /* ---------- Quem mora aqui: cada espécie num ciclo de anda, acena e para; passar o mouse faz acenar ---------- */
   var ROTINA = { gente: [['andar', 3200], ['acenar', 1600], ['celular', 2400]], terminal: [['andar', 3200], ['acenar', 1600], ['parar', 2600], ['esperar', 1400]],
-    tucano: [['andar', 3200], ['acenar', 1600], ['parar', 2400]], bichinho: [['andar', 3200], ['acenar', 1600], ['parar', 2400]] };
+    provedor: [['andar', 3200], ['acenar', 1600], ['parar', 2400]], bichinho: [['andar', 3200], ['acenar', 1600], ['parar', 2400]] };
   // o palco é uma faixa baixa em escala inteira (4 px por pixel, 3 no celular estreito): o morador anda de um lado ao outro
   // e o pixel continua nítido em qualquer largura de cartão
   document.querySelectorAll('[data-especie]').forEach(function (cv, i) {
-    var cx = cv.getContext('2d'), esp = cv.dataset.especie, rot = ROTINA[esp] || ROTINA.gente, oi = false;
+    var cx = cv.getContext('2d'), esp = cv.dataset.especie, rot = PROVEDORES[esp] ? ROTINA.provedor : ROTINA[esp] || ROTINA.gente, oi = false;
     var total = rot.reduce(function (s, r) { return s + r[1]; }, 0);
     var cartao = cv.closest('.especie') || cv;
     cartao.addEventListener('pointerenter', function () { oi = true; });
@@ -326,7 +326,7 @@
       }
       var px = Math.round(x), passo = parado ? 0 : Math.floor(agora / 170) % 4, ag = parado ? 0 : agora;
       if (esp === 'gente') S.gente(cx, px, H - 3, passo, esq, 3, acao, ag);
-      else if (esp === 'terminal' || esp === 'tucano') S.terminal(cx, px, H - 3, passo, esq, i + 1, ag, acao, esp === 'tucano' ? TUCANO : undefined);
+      else if (esp === 'terminal' || PROVEDORES[esp]) S.terminal(cx, px, H - 3, passo, esq, i + 1, ag, acao, PROVEDORES[esp]);
       else S.bichinho(cx, px - 4, H - 2, passo, esq, 7, ag, acao);
     };
     cena(cv, 30, loop);

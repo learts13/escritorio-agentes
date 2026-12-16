@@ -129,21 +129,87 @@ function tintaSobre(hex) {
   const k = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   return k(hex, "#1a1408") >= k(hex, "#ffffff") ? "#1a1408" : "#ffffff";
 }
-// A placa da sala em pixel (moldura, face, brilho, sombra, parafusos, ícone e nome), no tamanho do mundo: a mesma no
-// mapa (app.js, que cola o contador ao lado) e no Modo construção (construir.js)
+// ---------- identidade das salas de time e de projeto ---------------------------------
+// A sala de time/projeto (chave "time:…") ganha um emblema próprio, desenhado em código na mesma grade de 1 px e no
+// mesmo contorno das quatro famílias (bichinhos, terminalzinhos, tucaninhos e humaninhos). Forma-base + motivo + cor
+// saem do nome de forma estável: o mesmo workspace tem o mesmo emblema em qualquer andar e recarga. Sala comum
+// (recepção, reunião, cozinha, banheiro) continua com o ícone do tipo; nenhuma arte de fora entra nesta versão.
+const BASES_EMBLEMA = [
+  [ // escudo
+    ".oooooooo.", "obbbbbbbbo", "obllllllbo", "obmmmmmmbo", "obmmmmmmbo",
+    ".obmmmmbo.", ".obmmmmbo.", "..obmmbo..", "...obbo...", "....oo...."],
+  [ // hexágono
+    "..oooooo..", ".obbbbbbo.", "obllllllbo", "obmmmmmmbo", "obmmmmmmbo",
+    "obmmmmmmbo", "obmmmmmmbo", "obmmmmmmbo", ".obbbbbbo.", "..oooooo.."],
+  [ // redondo
+    "...oooo...", ".obbbbbbo.", "obllllllbo", "obmmmmmmbo", "obmmmmmmbo",
+    "obmmmmmmbo", "obmmmmmmbo", "obmmmmmmbo", ".obbbbbbo.", "...oooo..."],
+  [ // bandeira
+    "oooooooooo", "obbbbbbbbo", "obllllllbo", "obmmmmmmbo", "obmmmmmmbo",
+    "obmmmmmmbo", "obmmmmmmbo", ".obmmmmbo.", "..obmmbo..", "...obbo..."],
+];
+const MOTIVOS_EMBLEMA = [
+  [".+##+.", "######", "##++##", "##++##", "######", ".+##+."],              // engrenagem
+  ["...##.", "..####", ".#####", ".####.", "##..##", "......"],              // foguete
+  ["######", "#....#", "######", "#....#", "######", "#....#"],              // livro
+  ["...###", "..###.", ".###..", "#####.", "..###.", ".###.."],              // raio
+  ["...###", "..####", ".#####", ".##.##", ".##...", "##...."],              // folha
+  [".####.", "##+##+", "######", "######", "##+##+", ".####."],              // cubo
+  ["......", ".####.", "##..##", "....##", "##..##", ".####."],              // onda
+  ["..##..", "..##..", "######", ".####.", "..##..", ".#..#."],              // estrela
+];
+const temIdentidade = s => String((s && s.chave) || "").startsWith("time:");
+// a mesma cor de destaque do tapete/filete (corDoTime): o emblema nunca briga com o resto da sala
+const corDaIdentidade = s => corDoTime(s || {});
+function identidadeDaSala(s) {
+  const nome = String((s && s.nome) || ""), h = semente(nome + "|emblema");
+  return { nome, cor: corDaIdentidade(s), base: BASES_EMBLEMA[h % BASES_EMBLEMA.length],
+    motivo: MOTIVOS_EMBLEMA[(h >>> 8) % MOTIVOS_EMBLEMA.length], variante: temIdentidade(s) ? "identidade" : "tipo" };
+}
+// emblema 10x10 (forma-base com o motivo no centro), em blocos de `escala` px: 1 na placa do mapa, 2 na lista e 3 no resumo
+function pintarEmblema(c, s, x, y, escala) {
+  const e = Math.max(1, Math.round(escala || 1)), id = identidadeDaSala(s);
+  const meio = mistura(id.cor, "#1b1622", 0.3), tinta = tintaSobre(meio);
+  const cores = { o: "#14131f", b: mistura(id.cor, "#1b1622", 0.62), m: meio, l: mistura(id.cor, "#ffffff", 0.28),
+    "#": tinta, "+": tinta === "#ffffff" ? mistura(id.cor, "#ffe8a8", 0.55) : mistura(id.cor, "#3a2a10", 0.4) };
+  for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) {
+    const ch = id.base[j][i]; if (ch === "." || !cores[ch]) continue;
+    c.fillStyle = cores[ch]; c.fillRect(x + i * e, y + j * e, e, e);
+  }
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) {
+    const ch = id.motivo[j][i]; if (ch === ".") continue;
+    c.fillStyle = cores[ch] || cores["#"]; c.fillRect(x + (i + 2) * e, y + (j + 2) * e, e, e);
+  }
+}
+
+// A placa da sala em pixel (moldura, face, brilho, sombra, parafusos, ícone ou emblema e nome), no tamanho do mundo: a
+// mesma no mapa (app.js, que cola o contador ao lado) e no Modo construção (construir.js). Time e projeto usam a variante
+// com emblema e moldura de latão; sala comum mantém o ícone do tipo.
 function pintarPlaca(c, s, x, y, w) {
   const px = (x, y, w, h, k) => { c.fillStyle = k; c.fillRect(x, y, w, h); };
-  const corS = hex6(corDaSala(s), "#3b82f6"), txt = nomePlaca(s.nome).toUpperCase(), h = PLACA_H;
+  const id = identidadeDaSala(s), propria = id.variante === "identidade";
+  const corS = hex6(propria ? id.cor : corDaSala(s), "#3b82f6"), txt = nomePlaca(s.nome).toUpperCase(), h = PLACA_H;
   c.font = PLACA_FONTE; c.textBaseline = "middle"; c.textAlign = "left";
-  px(x - 1, y - 1, w + 2, h + 2, "#1b1a26");                 // moldura
-  px(x, y, w, h, clarear(corS, -0.45));
-  px(x + 1, y + 1, w - 2, h - 3, corS);                       // face
-  px(x + 1, y + 1, w - 2, 1, clarear(corS, 0.35));            // brilho
-  px(x + 1, y + h - 2, w - 2, 1, clarear(corS, -0.3));        // sombra
-  px(x + 2, y + 3, 1, 1, "#e5e7eb"); px(x + w - 3, y + 3, 1, 1, "#e5e7eb"); // parafusos
-  px(x + 2, y + h - 4, 1, 1, "#9ca3af"); px(x + w - 3, y + h - 4, 1, 1, "#9ca3af");
-  px(x + 4, y + 2, 10, 10, clarear(corS, -0.55));            // fundo do ícone
-  ICONES[iconeDaSala(s)].forEach((linha, iy) => [...linha].forEach((ch, ix) => { if (ch !== ".") px(x + 5 + ix, y + 3 + iy, 1, 1, ch === "+" ? clarear(corS, 0.6) : "#ffffff"); }));
+  if (propria) {                                            // variante de time/projeto: latão, rebites e emblema
+    px(x - 1, y - 1, w + 2, h + 2, "#1b1a26");               // contorno
+    px(x, y, w, h, "#8a6a2a");                               // moldura de latão
+    px(x + 1, y + 1, w - 2, h - 2, "#5c471d");               // sombra interna do latão
+    px(x + 2, y + 2, w - 4, h - 4, corS);                    // face
+    px(x + 2, y + 2, w - 4, 1, clarear(corS, 0.3));          // brilho
+    px(x + 2, y + h - 3, w - 4, 1, clarear(corS, -0.3));     // sombra
+    for (const [rx, ry] of [[x + 1, y + 1], [x + w - 3, y + 1], [x + 1, y + h - 3], [x + w - 3, y + h - 3]]) px(rx, ry, 2, 2, "#d8b45a");
+    pintarEmblema(c, s, x + 4, y + 2, 1);
+  } else {                                                   // sala comum: a placa de sempre, com o ícone do tipo
+    px(x - 1, y - 1, w + 2, h + 2, "#1b1a26");               // moldura
+    px(x, y, w, h, clarear(corS, -0.45));
+    px(x + 1, y + 1, w - 2, h - 3, corS);                    // face
+    px(x + 1, y + 1, w - 2, 1, clarear(corS, 0.35));         // brilho
+    px(x + 1, y + h - 2, w - 2, 1, clarear(corS, -0.3));     // sombra
+    px(x + 2, y + 3, 1, 1, "#e5e7eb"); px(x + w - 3, y + 3, 1, 1, "#e5e7eb"); // parafusos
+    px(x + 2, y + h - 4, 1, 1, "#9ca3af"); px(x + w - 3, y + h - 4, 1, 1, "#9ca3af");
+    px(x + 4, y + 2, 10, 10, clarear(corS, -0.55));          // fundo do ícone
+    ICONES[iconeDaSala(s)].forEach((linha, iy) => [...linha].forEach((ch, ix) => { if (ch !== ".") px(x + 5 + ix, y + 3 + iy, 1, 1, ch === "+" ? clarear(corS, 0.6) : "#ffffff"); }));
+  }
   const tinta = tintaSobre(corS);   // placa clara (ex.: a recepção na cor da marca "Gelo") pede letra escura
   c.fillStyle = tinta === "#ffffff" ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.3)"; c.fillText(txt, x + 17.5, y + h / 2 + 1.5, w - 23);
   c.fillStyle = tinta; c.fillText(txt, x + 17, y + h / 2 + 1, w - 23);
@@ -1771,6 +1837,9 @@ function desenharPlacaReuniao(c, s) {
   c.restore();
 }
 
-return { materialDaFachada, MATERIAIS, pintarPlaca, ICONES, corDaSala, iconeDaSala, clarear, pintarQuadroPlacar, desenharCabines, iconeStatus, desenharStatus, placaReuniao, desenharPlacaReuniao, nomePlaca, montarPredio, desenharMesa, lampadaX, desenharCadeira, mistura, hex6, cor, rgb, funcaoDaSala, T, TELAS, PLACA_FONTE, PLACA_H, CATALOGO, FIXOS, SEM_ESPELHO, tamanho };
+return { materialDaFachada, MATERIAIS, pintarPlaca, pintarEmblema, identidadeDaSala, temIdentidade, corDaIdentidade,
+  BASES_EMBLEMA, MOTIVOS_EMBLEMA, ICONES, corDaSala, iconeDaSala, clarear, pintarQuadroPlacar, desenharCabines, iconeStatus,
+  desenharStatus, placaReuniao, desenharPlacaReuniao, nomePlaca, tamanhoPlaca, montarPredio, desenharMesa, lampadaX, desenharCadeira,
+  mistura, hex6, cor, rgb, funcaoDaSala, T, TELAS, PLACA_FONTE, PLACA_H, CATALOGO, FIXOS, SEM_ESPELHO, tamanho };
 })();
 window.Mapa = Mapa;

@@ -21,7 +21,9 @@ import (
 	"firmopolis/ponte/internal/fontes/agy"
 	"firmopolis/ponte/internal/fontes/claude"
 	"firmopolis/ponte/internal/fontes/codex"
+	"firmopolis/ponte/internal/fontes/mausbot"
 	"firmopolis/ponte/internal/fontes/minimax"
+	"firmopolis/ponte/internal/fontes/openbot"
 	"firmopolis/ponte/internal/fontes/opencode"
 	"firmopolis/ponte/internal/fontes/tucano"
 	"firmopolis/ponte/internal/historico"
@@ -52,6 +54,7 @@ type Opcoes struct {
 	// Origens são os endereços do Firmópolis que leem o /ws pelo navegador (origens.txt,
 	// relido a cada pedido: o setup não pede reiniciar). nil: nenhum.
 	Origens    func() []string
+	AcoesBots  func() string        // arquivo privado, relido antes de cada ação local
 	Historico  *historico.Historico // nil: não grava
 	DirClaude  string               // ~/.claude/sessions
 	DirCodex   string               // ~/.codex/sessions
@@ -85,6 +88,17 @@ type Opcoes struct {
 	TucanoEquipe time.Duration
 	TucanoFora   time.Duration
 	TucanoRele   func() (ConfigTucanoRele, bool)
+	// OpenBot dá o openbot.json (relido pelo leitor: o setup não pede reiniciar). nil: desligado.
+	// OpenBotPasso, OpenBotReleitura e OpenBotFora: zero vale o padrão do leitor; os testes trocam.
+	OpenBot          func() (openbot.Config, bool)
+	OpenBotPasso     time.Duration
+	OpenBotReleitura time.Duration
+	OpenBotFora      time.Duration
+	// MausBot dá o mausbot.json, no mesmo molde.
+	MausBot          func() (mausbot.Config, bool)
+	MausBotPasso     time.Duration
+	MausBotReleitura time.Duration
+	MausBotFora      time.Duration
 }
 
 // normalizadores liga cada rota de /evento ao normalizador do provedor.
@@ -113,9 +127,12 @@ type Servidor struct {
 	espMudou    chan struct{} // avisa o laço do espelho (espelho.go) de que algo mudou
 	espPendente chan struct{} // pedido de permissão novo: o espelho manda já (sem juntar)
 
-	dec         *decisao.Registro // os pedidos de permissão esperando (decisoes.go)
-	atendLocal  atomic.Int64      // UnixNano do último "atender" de um cliente do /ws
-	atendRemoto atomic.Int64      // UnixNano do último long-poll em que o servidor disse "atendendo"
+	dec           *decisao.Registro // os pedidos de permissão esperando (decisoes.go)
+	ultimaAcaoBot atomic.Int64
+	debateAtivo   atomic.Bool
+	bots          controleBots
+	atendLocal    atomic.Int64 // UnixNano do último "atender" de um cliente do /ws
+	atendRemoto   atomic.Int64 // UnixNano do último long-poll em que o servidor disse "atendendo"
 
 	muResp      sync.Mutex                // respostas.go
 	perguntando map[string]bool           // moradores com a pergunta do Maestri aberta
@@ -135,6 +152,8 @@ type Servidor struct {
 	ambiente   clima.Estado            // clima e datas do dia
 	estados    map[string]mundo.Estado // o último estado publicado de cada morador (decisoes.go)
 	tucano     tucano.Resultado        // o Ninho de agora (tucano.go), fora do registro
+	openbot    openbot.Resultado       // a sala do OpenBot de agora (openbot.go), fora do registro
+	mausbot    mausbot.Resultado       // a sala do MausBot de agora (mausbot.go), fora do registro
 
 	aoConsumir func() // testes: simula um processamento lento
 	aoPassar   func() // testes: conta os passos do ticker
@@ -235,6 +254,8 @@ func (s *Servidor) Rodar(ctx context.Context) error {
 	go s.Consumir(ctx)
 	go s.op.Clima.Rodar(ctx, s.definirAmbiente)
 	go s.lerTucano(ctx)
+	go s.lerOpenBot(ctx)
+	go s.lerMausBot(ctx)
 	if s.op.Tucano != nil && s.op.TucanoRele != nil && s.op.Espelho != nil && s.demo == nil {
 		go s.tucanoRemoto(ctx)
 	}

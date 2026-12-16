@@ -75,7 +75,7 @@ import tucano_respostas as tucano  # noqa: E402
 from voz import Fora as ForaVoz, Limite as LimiteVoz, Voz  # noqa: E402
 from temas import TemaInvalido, Temas  # noqa: E402
 
-VERSAO = "2.7.0"
+VERSAO = "3.1.0"
 AGENTES_PADRAO = "https://app.agentes.chat"
 # a nuvem ou a sua instalação self-host (o PUBLIC_URL dela): o main() confere (erro_agentes)
 AGENTES = os.environ.get("AGENTES_URL", "").strip().rstrip("/") or AGENTES_PADRAO
@@ -207,6 +207,7 @@ def url_app(agentes, org):
 URL_APP = url_app(AGENTES, ORG)
 ARQUIVOS = {  # estáticos servidos (lista fechada)
     "acesso.js": "text/javascript; charset=utf-8", "acesso.css": "text/css; charset=utf-8",
+    "ponte_publico.js": "text/javascript; charset=utf-8",
     "desbloquear.html": "text/html; charset=utf-8",
     "visita.html": "text/html; charset=utf-8", "visita.js": "text/javascript; charset=utf-8",
     "visita.css": "text/css; charset=utf-8", "visitas-admin.html": "text/html; charset=utf-8",
@@ -219,11 +220,16 @@ ARQUIVOS = {  # estáticos servidos (lista fechada)
     "mundo_cidade_planta.js": "text/javascript; charset=utf-8", "mundo_festa.js": "text/javascript; charset=utf-8",
     "mundo_cidade_chao.js": "text/javascript; charset=utf-8", "mundo_cidade_letreiro.js": "text/javascript; charset=utf-8",
     "index.html": "text/html; charset=utf-8", "app.js": "text/javascript; charset=utf-8",
+    "fontes.js": "text/javascript; charset=utf-8",
     "avatar.js": "text/javascript; charset=utf-8", "mapa.js": "text/javascript; charset=utf-8",
     "vida.js": "text/javascript; charset=utf-8", "zeladoria.js": "text/javascript; charset=utf-8", "som.js": "text/javascript; charset=utf-8",
     "voz.js": "text/javascript; charset=utf-8",
     "radio.js": "text/javascript; charset=utf-8",
     "sprites.js": "text/javascript; charset=utf-8", "ponte.js": "text/javascript; charset=utf-8",
+    "sala_mesa.js": "text/javascript; charset=utf-8",
+    "debate.js": "text/javascript; charset=utf-8",
+    "mesa.js": "text/javascript; charset=utf-8",
+    "acoes_bots.js": "text/javascript; charset=utf-8",
     "ceu.js": "text/javascript; charset=utf-8", "clima.js": "text/javascript; charset=utf-8",
     "festas.js": "text/javascript; charset=utf-8", "efeitos.js": "text/javascript; charset=utf-8",
     "estilo.css": "text/css; charset=utf-8", "tema/atlas.png": "image/png", "tema/atlas.json": "application/json",
@@ -1128,7 +1134,9 @@ class Leitor(threading.Thread):
                 self.linha.gravar(self.diario.transicoes, agora)
             if self.avisos:   # só põe na fila, sem rede; nunca levanta
                 self.avisos.transicoes(self.diario.novos, novo, agora)
-            novo.update(atualizado=_iso(agora), erro=None, conexao="conectado")
+            espera = max(INTERVALO, (self.mcp.pedidos - antes) * 86400 / ORCAMENTO_DIA)
+            novo.update(atualizado=_iso(agora), erro=None, conexao="conectado",
+                        leitura_completa=completa, leitura_intervalo=espera)
             with self.trava:
                 if self.zerar_conversas:   # conta nova no OAuth: a lista da conta anterior não fica à vista
                     self.memoria, self.zerar_conversas = ConversasDoDia(self.url_app), False
@@ -1143,7 +1151,7 @@ class Leitor(threading.Thread):
                     self.conversas = foto
             self.seguidos_429 = self.seguidos_erro = 0
             # o intervalo cresce com o custo do ciclo (páginas extras, initialize): a leitura de fundo nunca passa do orçamento
-            return max(INTERVALO, (self.mcp.pedidos - antes) * 86400 / ORCAMENTO_DIA)
+            return espera
         except Limitado as e:   # mantém a sessão MCP e a última leitura; uma linha de log por episódio
             self.seguidos_429 += 1
             espera = espera_429(e.retry_after, self.seguidos_429)
@@ -3022,7 +3030,7 @@ def geometria_visita(config, foto, planta, temas):
     return {"grupos": grupos, "planta": {"rev": 0, "salas": pinturas, "moveis": moveis, "novos": novos}}
 
 
-PUBLICOS = {"acesso.js", "acesso.css", "entrar.css", "entrar.js", "avatar.js", "sprites.js", "convite.html", "convite.js", "convite.css", "fontes/figtree.ttf", "fontes/silkscreen.ttf",
+PUBLICOS = {"acesso.js", "acesso.css", "ponte_publico.js", "entrar.css", "entrar.js", "avatar.js", "sprites.js", "convite.html", "convite.js", "convite.css", "fontes/figtree.ttf", "fontes/silkscreen.ttf",
             "fontes/figtree.woff2", "fontes/silkscreen.woff2",
             "visita.html", "visita.js", "visita.css", "mapa.js", "tema/atlas.png", "tema/atlas.json",
             "mundo.html", "mundo.js", "ceu.js", "clima.js", "som.js",  # bairro público: só código de desenho e som, sem dados
@@ -3054,7 +3062,7 @@ REUNIAO_GET = frozenset({"/api/reunioes", "/api/reunioes/ics", "/api/reunioes/li
 REUNIAO_POST = frozenset({"/api/reunioes/marcar", "/api/reunioes/editar", "/api/reunioes/cancelar"})
 REUNIAO_ADMIN_POST = frozenset({"/api/reunioes/link", "/api/reunioes/convocar"})
 EQUIPE_GET, EQUIPE_POST = EQUIPE_GET | REUNIAO_GET, EQUIPE_POST | REUNIAO_POST
-MEMBRO_GET = frozenset({"/", "", "/api/estado", "/api/config", "/api/social", "/api/social/placar", "/api/jornal",
+MEMBRO_GET = frozenset({"/", "", "/api/estado", "/api/config", "/api/pendencias", "/api/social", "/api/social/placar", "/api/jornal",
                         "/api/linha", "/api/fora", "/api/novidades", "/api/avisos", "/api/push/chave", "/api/perfil", "/api/ao-vivo",
                         "/api/ponte", "/api/voz/sinais"}) | EQUIPE_GET
 # o /api/ponte/decidir passa pela guarda para quem é do andar: a rota confere se a pessoa decide (admin do prédio ou
@@ -3076,7 +3084,7 @@ ADMIN_EMPRESA_POST = MEMBRO_POST | {"/api/membros", "/api/planta", "/api/equipe"
                                     "/oauth/desconectar", "/api/canal/retencao", "/api/clima/andar",
                                     "/api/tema"} | REUNIAO_ADMIN_POST
 # no saguão: o geral do prédio, o mural, o status e o aceno; sem DM, anexo, pessoas nem auditoria (os GET dão 404)
-SAGUAO_GET = PREDIO_GET | {"/api/estado", "/api/config", "/api/ao-vivo", "/api/canal/historico", "/api/canal/busca",
+SAGUAO_GET = PREDIO_GET | {"/api/estado", "/api/config", "/api/pendencias", "/api/ao-vivo", "/api/canal/historico", "/api/canal/busca",
                            "/api/mural", "/api/voz/sinais"}
 SAGUAO_POST = PREDIO_POST | {"/api/presenca", "/api/sala/enviar", "/api/canal/enviar", "/api/canal/apagar",
                              "/api/canal/lida", "/api/canal/reagir", "/api/mural/fixar", "/api/mural/tirar",
@@ -3358,6 +3366,7 @@ class LeitorFicticio:
         self.arquivo, self.marca, self.conexao, self.org = arquivo, None, conexao, org
         self.url_app = url_app(AGENTES, org) if org else None
         self.estado = {"agentes": [], "trabalhos": [], "tarefas": [], "eventos": [], "resolvidos": []}
+        self.ultima_foto = {"conexao": "carregando"}
         self.diario, self.trava, self.jornal, self.avisos = Diario(), threading.Lock(), None, None
         self.memoria, self.conversas, self.cred = ConversasDoDia(self.url_app), {"por_id": {}, "mudou": {}}, TokenFicticio()
 
@@ -3387,6 +3396,10 @@ class LeitorFicticio:
         self.foto()   # o arquivo pode ter mudado
         return self.conversas
 
+    def foto_em_memoria(self):
+        with self.trava:
+            return dict(self.ultima_foto)
+
     def foto(self):
         with self.trava:
             erro = None
@@ -3401,11 +3414,15 @@ class LeitorFicticio:
                 erro = f"prévia: não consegui ler {os.path.basename(self.arquivo)} ({type(x).__name__}); mostrando a leitura anterior"
             agora = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             if self.conexao == "carregando":
-                return {**LEITURA_VAZIA, "erro": "Carregando…", "conexao": self.conexao}
-            if self.conexao == "sem_conexao":
-                return {**LEITURA_VAZIA, "erro": SEM_CONEXAO, "conexao": self.conexao}
-            textos = {"recusada": texto_recusa(403), "pausa": PAUSA_429, "falha": FALHA_LEITURA}
-            return {**self.estado, "atualizado": agora, "erro": textos.get(self.conexao, erro), "conexao": self.conexao}
+                foto = {**LEITURA_VAZIA, "erro": "Carregando…", "conexao": self.conexao}
+            elif self.conexao == "sem_conexao":
+                foto = {**LEITURA_VAZIA, "erro": SEM_CONEXAO, "conexao": self.conexao}
+            else:
+                textos = {"recusada": texto_recusa(403), "pausa": PAUSA_429, "falha": FALHA_LEITURA}
+                foto = {**self.estado, "atualizado": agora, "erro": textos.get(self.conexao, erro), "conexao": self.conexao,
+                        "leitura_completa": True}
+            self.ultima_foto = foto
+            return dict(foto)
 
 
 class ConversasFicticias(Conversas):
@@ -3488,11 +3505,69 @@ def andares_publicos(srv, pode):
     """[{id, nome, conexao, cidade}] dos andares que a pessoa pode ver, o principal primeiro (o "elevador" da tela). O
     saguão não tem conexão (null). A cidade do clima vai só pelo nome (a própria, senão a do prédio; sem clima, null), e
     só a dos andares que a pessoa vê."""
-    lista = [a for a in (AndarPrincipal(srv), *getattr(srv, "andares", {}).values()) if pode(a.id)]
+    lista = andares_acessiveis(srv, pode)
     conexao = lambda a: None if a.saguao else (a.leitor.foto().get("conexao") if a.leitor else None) or "carregando"
     do_predio = clima_vigente()[0]
     cidade = lambda a: (clima_proprio(a) or do_predio or {}).get("cidade")
     return [{"id": a.id, "nome": a.nome, "conexao": conexao(a), "cidade": cidade(a)} for a in lista]
+
+
+def andares_acessiveis(srv, pode):
+    return [a for a in (AndarPrincipal(srv), *getattr(srv, "andares", {}).values()) if pode(a.id)]
+
+
+_ESPERAS_AGENTES = {"waiting_approval": "aprovacao", "waiting_input": "pergunta"}
+_ESPERAS_PONTE = {"esperando_permissao": "aprovacao", "esperando_resposta": "pergunta", "erro": "erro"}
+
+
+def _hora_pendencia(*valores):
+    for valor in valores:
+        if isinstance(valor, str) and HORA_OK.fullmatch(valor):
+            try:
+                return valor, instante(valor)
+            except (ValueError, OverflowError, OSError):
+                pass
+    return None, None
+
+
+def resumo_pendencias(andar, foto, espelho, agora, sem_agentes=False):
+    """A mesma foto de trabalhos da fila local e os moradores do espelho, sem rótulos nem pedidos."""
+    conexao = foto.get("conexao")
+    _, atualizado = _hora_pendencia(foto.get("atualizado"))
+    if sem_agentes:
+        agentes = "desligada"
+    elif conexao in ("carregando", "conferindo"):
+        agentes = "carregando"
+    elif atualizado is None or conexao not in ("conectado", "pausa", "falha"):
+        agentes = "indisponivel"
+    elif conexao != "conectado" or foto.get("erro") or agora - atualizado > max(90, 2 * foto.get("leitura_intervalo", INTERVALO)):
+        agentes = "desatualizado"
+    else:
+        agentes = "pronto" if foto.get("leitura_completa") is True else "parcial"
+    fontes = {"agentes": agentes}
+    itens = {}
+
+    def juntar(origem, id_, tipo, *horas):
+        if not id_ or not tipo or id_ in itens:
+            return
+        desde, timestamp = _hora_pendencia(*horas)
+        itens[id_] = (timestamp, {"origem": origem, "id": id_, "tipo": tipo, "desde": desde})
+
+    if agentes in ("pronto", "parcial", "desatualizado"):
+        for t in foto.get("trabalhos", ()):
+            run = t.get("run_id")
+            # Leitor.normalizar dá run_id inclusive quando a origem precisa derivá-lo. Nunca usar rótulo como id.
+            juntar("agentes", "run:" + run if isinstance(run, str) and run else None, _ESPERAS_AGENTES.get(t.get("status")),
+                   t.get("desde"), t.get("inicio"), t.get("started_at"))
+    if espelho is not None:
+        moradores = espelho.get("moradores", ())
+        fontes["ponte"] = ("parcial" if len(moradores) >= ponte_espelho.MAX_MORADORES else "pronto") \
+            if espelho.get("ativo") else "indisponivel"
+        if espelho.get("ativo"):
+            for m in moradores:
+                juntar("ponte", "term:" + m["id"], _ESPERAS_PONTE.get(m["estado"]), m.get("desde"))
+    antiga = min((par for par in itens.values() if par[0] is not None), key=lambda par: par[0], default=(None, None))[1]
+    return {"andar": andar, "fontes": fontes, "total": len(itens), "maisAntiga": antiga}
 
 
 VISITANTES_MAX = 50
@@ -3578,12 +3653,16 @@ class Pagina(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", politica_seguranca(moldura, midia))
 
     def _envia(self, status, corpo=b"", tipo="text/plain; charset=utf-8", extra=None, cache="no-store", moldura=False,
-               midia=(), *, revalidar=True):
+               midia=(), *, revalidar=True, andar_acesso=None):
         if revalidar:
             try:
                 self._revalidar_acesso()
             except (SessaoTravada, SessaoAusente) as exc:
                 return self._recusar_acesso(exc)
+        if andar_acesso is not None and not self._andar_ainda_acessivel(andar_acesso):
+            return self._sem_andar()
+        if callable(corpo):
+            corpo = corpo()   # projeções dependentes da ACL usam a permissão atual, depois da revalidação da sessão
         self.send_response(status)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(corpo)))
@@ -3604,10 +3683,15 @@ class Pagina(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):   # fecharam a aba antes ou no meio: sem traceback
             self.close_connection = True
 
-    def _json(self, status, obj, extra=None, *, revalidar=True):
+    def _json(self, status, obj, extra=None, *, revalidar=True, andar_acesso=None, projetar=None):
         # "replace": um rótulo cortado no meio de um emoji (surrogate sozinho) vira "?" em vez de derrubar a resposta
-        return self._envia(status, json.dumps(obj, ensure_ascii=False).encode("utf-8", "replace"), "application/json; charset=utf-8",
-                           extra, revalidar=revalidar)
+        def serializar():
+            dados = obj if projetar is None else projetar(obj)
+            return json.dumps(dados, ensure_ascii=False).encode("utf-8", "replace")
+
+        corpo = serializar() if projetar is None else serializar
+        return self._envia(status, corpo, "application/json; charset=utf-8", extra,
+                           revalidar=revalidar, andar_acesso=andar_acesso)
 
     def _valor_cookie(self, nome):
         for parte in (self.headers.get("Cookie") or "").split(";"):
@@ -3912,6 +3996,48 @@ class Pagina(BaseHTTPRequestHandler):
     def _sem_andar(self):
         return self._json(*erro_andar(404, "andar", "Esse andar não existe."))
 
+    def _andar_ainda_acessivel(self, andar):
+        atual = getattr(self.server, "andares", {}).get(andar.id)
+        existe = andar.id in (ANDAR_PRINCIPAL, ANDAR_DEMO) or atual is andar
+        return existe and self._pode_andar(andar.id)
+
+    def _filtrar_andares_da_resposta(self, dados, chave):
+        acessiveis = {a.id for a in andares_acessiveis(self.server, self._pode_andar)}
+        return {**dados, "andares": [a for a in dados["andares"] if a[chave] in acessiveis]}
+
+    def _projetar_estado(self, dado, andar, podia_responder):
+        if self._papel(andar.id) != "admin":
+            return {**dado, "conversas": [], "modo_resposta": None}
+        if podia_responder and not self._pode_responder(andar):
+            return {**dado, "modo_resposta": None,
+                    "conversas": [{**c, "responder": False} for c in dado["conversas"]]}
+        return dado
+
+    def _projetar_config(self, dado, andar, usuario):
+        # A demonstração tem um único andar sintético, fora do cadastro normal.
+        if andar.id != ANDAR_DEMO:
+            dado = self._filtrar_andares_da_resposta(dado, "id")
+        papel = self._papel(andar.id)
+        dado.update(papel=papel, admin_predio=self._admin_do_predio(),
+                    pode_responder=dado["pode_responder"] and papel == "admin" and self._pode_responder(andar))
+        equipe = dado.get("equipe")
+        if equipe:
+            so_le, modera = self._so_le(andar, usuario), self._moderador(andar.id)
+            if so_le:
+                equipe["pode_escrever"] = False
+            if not modera:
+                equipe.update(pode_moderar=False, cota=None)
+            reunioes = equipe["reunioes"]
+            if reunioes:
+                if so_le:
+                    reunioes["pode_marcar"] = False
+                if so_le or not modera:
+                    reunioes.update(pode_link=False, pode_convocar=False)
+            papel_da_conta = getattr(self.server.acesso, "papel", None)
+            if papel_da_conta is not None and papel_da_conta(usuario, andar.id) != "admin":
+                equipe["auditoria"] = False
+        return dado
+
     def _pode_responder(self, andar=None):
         """Fase R: modo "responder" no times.json, conexão com escrita e fora da prévia (calculado aqui, nunca no cliente)."""
         if self._demo():
@@ -4139,7 +4265,12 @@ class Pagina(BaseHTTPRequestHandler):
             else:
                 acesso.mudar_trava(token, geracao, dados["senha"], dados.get("timeout_s"), dados.get("credencial_id"))
             extra = {"Set-Cookie": [self._cookie(novo, DURACAO), self._cookie_modo("")]} if novo else None
-            return self._json(200, {"ok": True}, extra)
+            try:
+                # a geração que a operação deixou na sessão: a página só confia numa troca de geração que o servidor confirma
+                resultante = acesso.estado(novo or token)["geracao"]
+            except SessaoAusente:
+                resultante = geracao   # a sessão terminou no meio da operação: a consulta seguinte da página decide
+            return self._json(200, {"ok": True, "geracao": resultante}, extra)
         except (SessaoAusente, SessaoTravada) as exc:
             return self._recusar_acesso(exc)
         except TentativasDemais as exc:
@@ -4229,6 +4360,8 @@ class Pagina(BaseHTTPRequestHandler):
             return self._get_equipe(rota, caminho, usuario)
         if rota == "/api/ponte":
             return self._get_ponte()
+        if rota == "/api/pendencias":
+            return self._get_pendencias(caminho)
         por_andar =("/api/estado", "/api/config", "/api/social", "/api/social/placar", "/api/jornal", "/api/conversa",
                      "/oauth/conectar", "/api/ao-vivo", "/api/membros", "/api/linha", "/api/fora", "/api/voz/sinais")
         andar = self._andar() if rota in por_andar else None
@@ -4267,14 +4400,13 @@ class Pagina(BaseHTTPRequestHandler):
                     if type(x).__name__ not in social.erros:
                         social.erros.add(type(x).__name__)
                         log(evento="social", resultado="erro", detalhe=type(x).__name__)
-            return self._json(200, estado)
+            return self._json(200, estado, andar_acesso=andar, projetar=lambda d: self._projetar_estado(d, andar, pode))
         if rota == "/api/config":
             cfg = config_publica(andar)
             if self._previa():  # o front mostra a faixa "Prévia de desenvolvimento · dados fixos"
                 cfg["previa"] = True
             cfg["pode_responder"] = not membro and self._pode_responder(andar)
-            # a tela esconde o que não é do papel; quem barra é a guarda. O papel é o deste andar
-            cfg["papel"], cfg["admin_predio"] = self._papel(andar.id), self._admin_do_predio()
+            # As flags de papel e a lista de andares são conferidas outra vez antes de enviar.
             cfg["terreo"] = "saguao" if saguao(self.server) else "classico"
             cfg["base"] = BASE   # o endereço configurado (não é segredo): o link de conectar e o aviso de endereço trocado
             planta = andar.planta
@@ -4289,7 +4421,7 @@ class Pagina(BaseHTTPRequestHandler):
                 cfg.update(demo=True, andar=ANDAR_PRINCIPAL, terreo="classico", andares=[
                     {"id": ANDAR_PRINCIPAL, "nome": andar.nome, "conexao": "conectado", "cidade": CIDADE_DEMO["cidade"]}])
                 cfg["ajustes"] = {**cfg["ajustes"], "clima_arquivo": False}
-            return self._json(200, cfg)
+            return self._json(200, cfg, andar_acesso=andar, projetar=lambda d: self._projetar_config(d, andar, usuario))
         if rota == "/api/ao-vivo":   # quem mais está neste andar e o chat da sala; ?invisivel=1 (a TV) só lê
             if self._previa() or self._demo():   # a demonstração não aparece para ninguém nem vê ninguém
                 return self._json(200, {"seq": 0, "eu": None, "pessoas": [], "mensagens": []})
@@ -4976,6 +5108,25 @@ class Pagina(BaseHTTPRequestHandler):
         except (tucano.Recusa, ValueError, RecursionError) as exc:
             return self._tucano_recusa(exc)
 
+    def _get_pendencias(self, caminho):
+        atual = self._andar()
+        if atual is None:
+            return self._sem_andar()
+        direta = urllib.parse.parse_qs(caminho.query).get("ponte_direta") == ["1"]
+        espelho = getattr(self.server, "espelho_ponte", None)
+        agora, linhas = time.time(), []
+        for andar in andares_acessiveis(self.server, self._pode_andar):
+            if andar.saguao:
+                continue
+            leitor = andar.leitor
+            foto = getattr(leitor, "foto_em_memoria", leitor.foto)() if leitor else {}
+            ponte = None
+            if not direta and espelho is not None and self._andar_da_ponte(andar) and espelho.ligado():
+                ponte = espelho.ler(decide=False)
+            linhas.append(resumo_pendencias(andar.id, foto, ponte, agora, getattr(leitor, "sem_agentes", False)))
+        return self._json(200, {"andares": linhas}, andar_acesso=atual,
+                          projetar=lambda d: self._filtrar_andares_da_resposta(d, "andar"))
+
     def _get_ponte(self):
         """O espelho da ponte para quem é do andar dele (a guarda já barrou o saguão e quem não tem papel): fresco (até
         90 s), ou {"ativo": false}. Sem cache (o _envia manda no-store). A demonstração: a ponte fictícia do AndarDemo."""
@@ -4993,7 +5144,16 @@ class Pagina(BaseHTTPRequestHandler):
             resposta["espelho"] = espelho.origem() if espelho is not None else ""
         if decide:
             resposta["decidir"] = True
-        return self._json(200, resposta)
+        def projetar(dados):
+            filtrado = dict(dados)
+            if not self._admin_do_predio():
+                filtrado.pop("espelho", None)
+            if not self._decide_pela_ponte(andar):
+                filtrado.pop("decidir", None)
+                filtrado.pop("pendentes", None)
+            return filtrado
+
+        return self._json(200, resposta, andar_acesso=andar, projetar=projetar)
 
     @staticmethod
     def _andar_da_ponte(andar):

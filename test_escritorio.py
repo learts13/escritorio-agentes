@@ -2550,7 +2550,8 @@ class Conectar(unittest.TestCase):
         st, corpo, h = self.req(rota, self.cab)
         self.assertEqual((st, h["Content-Type"]), (status, "text/html; charset=utf-8"), rota)
         texto = corpo.decode()
-        self.assertNotIn("evil", texto); self.assertNotIn("<script", texto)
+        self.assertNotIn("evil", texto)
+        self.assertNotIn("<script", texto.replace('<script src="/ponte_publico.js"></script>', ""))   # só o script fixo de limpeza da ponte, nunca HTML refletido
         self.assertIn('href="/oauth/conectar"', texto); self.assertIn('href="/"', texto)
         return texto
 

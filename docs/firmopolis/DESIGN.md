@@ -40,6 +40,7 @@ A biblioteca de UI em pixel do Firmópolis: os tokens e as cinco peças (botão,
 
 ### Placa (canvas: `Mapa.pintarPlaca`)
 - A placa da sala em pixel: moldura `#1b1a26`, face na cor da sala, brilho e sombra de 1 px, quatro parafusos, ícone 8x8 e o nome em Silkscreen maiúsculo (tinta clara ou escura pelo contraste). Mora no `mapa.js` (`Mapa.pintarPlaca`, com `Mapa.ICONES`, `corDaSala` e `iconeDaSala`) e é a mesma no mapa (o `app.js` cola o contador "na mesa x/y" ao lado) e no Modo construção. Nenhum rótulo de sala em outro estilo.
+- **Sala de time ou de projeto** (chave `time:…`): variante da mesma placa, com moldura de latão, rebites e um **emblema 10×10** no lugar do ícone 8x8. O emblema é gerado do nome (`Mapa.identidadeDaSala` e `Mapa.pintarEmblema`): forma-base (escudo, hexágono, redondo ou bandeira), motivo no centro e a mesma cor de destaque do tapete/filete. É determinístico, desenhado em código na grade e no contorno das quatro famílias, e aparece igual no mapa, na lista e no resumo da sala. Sala comum (recepção, reunião, cozinha, banheiro) continua com o ícone do tipo; o contador "na mesa x/y" continua no time.
 - Nas telas HTML, a placa equivalente é a do "Com convite" da visita (`visita.css`).
 
 ### Folha de baixo (celular)

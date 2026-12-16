@@ -1880,7 +1880,7 @@ const Vida = (() => {
   function salaDoTerminal(m, d) {
     const salas = m.predio.salas, recepcao = salas.find(s => s.tipo === "recepcao");
     if (d.estado === "ocupado") {
-      const reuniao = d.gerente && d.provedor !== "Tucano" && salaDaChave(m, "reuniao");   // o chefe de setor fica no Ninho
+      const reuniao = (d.nativo || d.gerente && d.provedor !== "Tucano") && salaDaChave(m, "reuniao");   // o chefe de setor fica no Ninho
       if (reuniao) return reuniao;
       const times = salas.filter(s => typeof s.chave === "string" && s.chave.startsWith("time:"));   // a mesma band (ou workspace) fica junta
       // o workspace (a sala automática) ou a band com o nome de um time (sem acento nem caixa) vai para a sala dele; senão, a semente
@@ -1900,12 +1900,12 @@ const Vida = (() => {
       for (const t of term.lista.values()) { const fim = t.rota[t.rota.length - 1]; if (fim) { t.x = fim[0]; t.y = fim[1]; t.rota = []; } t.salaT = null; t.direto = true; t.mudou = -Infinity; t.ativ = null; t.balao = null; t.parado = "baixo"; t.dentro = false; }
       term.m = m; term.v = -1; term.fila = []; term.dentro = [];
     }
-    if (Ponte.versao() !== term.v) {
+    if (Ponte.versao() !== term.v || term.mesa !== window.Mesa?.versao()) {
       const direto = term.v === -1;   // a primeira leitura (página aberta, prédio remontado): cada um já está na sua sala
-      term.v = Ponte.versao();
+      term.v = Ponte.versao(); term.mesa = window.Mesa?.versao();
       const vistos = new Set(), e = m.predio.entrada;
       let fila = 0;   // terminais novos entram pela rua um de cada vez
-      for (const d of Ponte.terminais()) {
+      for (const d of Ponte.terminais().concat(window.Mesa?.agentes() || [])) {
         vistos.add(d.id);
         let t = term.lista.get(d.id);
         if (!t) {
@@ -1933,15 +1933,30 @@ const Vida = (() => {
     }
     cuidarDoBanheiro(m, agora);
   }
+  function lugarNaMesa(m, s, t) {
+    const lado = t.dado.nome === "Lia" ? 1 : -1;
+    const g = grade(m, s), x = s.px + s.pw * (lado === 1 ? .25 : .75), y = (s.chao + s.py + s.ph) / 2;
+    let menor = Infinity, p;
+    for (let i = 0; i < g.livre.length; i++) {
+      if (!g.livre[i]) continue;
+      const a = g.x0 + (i % g.cols + .5) * GRADE, b = g.y0 + (Math.floor(i / g.cols) + .5) * GRADE;
+      const dist = Math.hypot(a - x, b - y);
+      if (dist < menor && !m.vagas.some(v => Math.hypot(v.x-a, v.y-b) < 12)) {
+        menor = dist; p = [a,b];
+      }
+    }
+    t.lado = lado;
+    return p ? {p} : pontoDeVisita(m,s);
+  }
   function irSalaTerminal(m, t) {
     const s = salaDoTerminal(m, t.dado);
     if (s === t.salaT) { t.mudou = null; return; }
-    const alvo = s && pontoDeVisita(m, s);
+    const alvo = s && (t.dado.nativo && s.chave === "reuniao" ? lugarNaMesa(m, s, t) : pontoDeVisita(m, s));
     if (!alvo) { t.mudou = performance.now() / 1000 - TERM_FIRME + 2; return; }   // sem lugar livre agora: tenta de novo em 2 s
     t.mudou = null;
     const e = m.predio.entrada, cy = m.predio.corredorY, naRua = t.y >= e.calcadaY - 1;
     t.salaT = s;
-    t.rota = t.direto ? [] : naRua ? [[e.x - 22, cy], [e.x, cy], ...alvo.r] : rotaAte(m, [t.x, t.y], alvo.p) || [];
+    t.rota = t.direto || t.dado.nativo ? [] : naRua ? [[e.x - 22, cy], [e.x, cy], ...alvo.r] : rotaAte(m, [t.x, t.y], alvo.p) || [];
     t.direto = false;
     if (!t.rota.length) { t.x = alvo.p[0]; t.y = alvo.p[1]; }
   }

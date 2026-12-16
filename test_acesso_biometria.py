@@ -305,6 +305,42 @@ class GuardaHTTP(unittest.TestCase):
         self.assertEqual(self.req("/api/acesso/estado")[0], 401)
         self.assertEqual(self.req("/", Cookie=h["Set-Cookie"].split(";")[0])[2]["Cache-Control"], "no-store")
 
+    def test_resposta_do_post_traz_a_geracao_resultante(self):
+        estado = json.loads(self.req("/api/acesso/estado")[1])
+        st, corpo, h = self.req("/api/acesso/desbloquear/senha", "POST", {"senha": SENHA}, **{"X-Acesso-CSRF": estado["csrf"]["senha"]})
+        self.assertEqual(st, 200)
+        self.token = h["Set-Cookie"].split(";")[0].split("=", 1)[1]
+        # a geração que a operação deixou na sessão (a que a consulta seguinte da página vai encontrar)
+        self.assertEqual(json.loads(corpo), {"ok": True, "geracao": self.a.estado(self.token)["geracao"]})
+        # uma operação que não gira a geração devolve a mesma que a página já tinha
+        estado = json.loads(self.req("/api/acesso/estado")[1])
+        st, corpo, _ = self.req("/api/acesso/travar", "POST", {"geracao": estado["geracao"]}, **{"X-Acesso-CSRF": estado["csrf"]["travar"]})
+        self.assertEqual(st, 200)
+        self.assertEqual(json.loads(corpo), {"ok": True, "geracao": estado["geracao"]})
+
+    def test_resposta_do_post_de_credencial_traz_a_geracao_resultante(self):
+        estado = json.loads(self.req("/api/acesso/estado")[1])
+        st, _, h = self.req("/api/acesso/desbloquear/senha", "POST", {"senha": SENHA}, **{"X-Acesso-CSRF": estado["csrf"]["senha"]})
+        self.assertEqual(st, 200)
+        self.token = h["Set-Cookie"].split(";")[0].split("=", 1)[1]
+        estado = json.loads(self.req("/api/acesso/estado")[1])
+        geracao = estado["geracao"]
+        csrf = {"X-Acesso-CSRF": estado["csrf"]["cadastro"]}
+
+        def falso_confirmar(acesso, token, geracao_atual, origem, finalidade, dados, formato_valido):   # a cerimônia WebAuthn não é o assunto deste teste
+            with acesso.trava:
+                _, chave, atual, _, _ = acesso._estado(token)
+                self.assertEqual(atual.geracao, geracao_atual)
+                acesso._novo_estado(chave, acesso.relogio())   # o cadastro gira a geração da sessão
+            return None
+
+        with patch.object(wa, "confirmar", falso_confirmar):
+            st, corpo, _ = self.req("/api/acesso/credencial/confirmar", "POST",
+                                    {"cerimonia": "c1", "credencial": {"id": "eA", "rawId": "eA", "type": "public-key", "response": {}}}, **csrf)
+        self.assertEqual(st, 200)
+        self.assertNotEqual(self.a.estado(self.token)["geracao"], geracao, "o cadastro girou a geração da sessão")
+        # a geração devolvida é a que a operação deixou: a consulta seguinte da página vai encontrar essa
+        self.assertEqual(json.loads(corpo), {"ok": True, "geracao": self.a.estado(self.token)["geracao"]})
     def test_limite_de_webauthn_por_conta_e_retry_after(self):
         estado = json.loads(self.req("/api/acesso/estado")[1])
         csrf = {"X-Acesso-CSRF": estado["csrf"]["dispositivo"]}

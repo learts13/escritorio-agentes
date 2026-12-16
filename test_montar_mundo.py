@@ -2,7 +2,6 @@
 Uso: python -B -I -m unittest discover -p "test_montar_mundo.py"
 """
 import hashlib
-from collections import Counter
 import json
 import os
 import shutil

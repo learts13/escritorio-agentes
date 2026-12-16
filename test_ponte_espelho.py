@@ -11,7 +11,6 @@ import unittest
 import escritorio as e
 import ponte_espelho as pe
 import test_membros as tm
-from acesso import Acesso
 
 CHAVE = "c0" * 32
 
@@ -48,6 +47,16 @@ class Validacao(unittest.TestCase):
         self.assertEqual(v["moradores"][0]["band_id"], "tucano:setor:a")
         self.assertEqual(v["workspaces"], [{"id": "tucano", "nome": "Ninho", "bands": [{"id": "tucano:setor:a", "nome": "Setor de Ana"}]}])
         self.assertEqual(v["pendentes"], [], "o tucaninho nunca traz pedido")
+
+    def test_openbot_e_mausbot_passam(self):
+        v = pe.validar(corpo(v=2, moradores=[
+            morador(1, provedor="openbot", workspace_id="openbot", band_id="openbot:banda:Vendas"),
+            morador(2, provedor="mausbot", workspace_id="mausbot", band_id="mausbot:banda:Produto"),
+            morador(3, provedor="OpenBot"), morador(4, provedor="openbot2")],
+            workspaces=[{"id": "openbot", "nome": "OpenBot", "bands": [{"id": "openbot:banda:Vendas", "nome": "Vendas"}]},
+                        {"id": "mausbot", "nome": "MausBot", "bands": [{"id": "mausbot:banda:Produto", "nome": "Produto"}]}]))
+        self.assertEqual([m["provedor"] for m in v["moradores"]], ["openbot", "mausbot", "", ""])
+        self.assertEqual([w["id"] for w in v["workspaces"]], ["openbot", "mausbot"])
 
     def test_tetos(self):
         v = pe.validar(corpo(moradores=[morador(i) for i in range(60)],

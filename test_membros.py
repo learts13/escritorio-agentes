@@ -759,6 +759,218 @@ class EmpresasNoSaguao(unittest.TestCase):
             self.post("/api/membros", {"acao": "revogar", "id": r.get("convite", {}).get("id", "x")}, dono)
 
     # ------------------------------------------------------------------ o saguão
+    def test_pendencias_respeita_os_andares_do_usuario_e_nao_le_chamadas_privadas(self):
+        agora = e.time.time()
+        aberto = e._iso(agora - 30)
+        a = self.srv.andares[self.A]
+        b = self.srv.andares[self.B]
+        foto = {"conexao": "conectado", "atualizado": e._iso(agora), "leitura_completa": True,
+                "trabalhos": [{"run_id": "run-b", "status": "waiting_input", "desde": "inválido",
+                               "inicio": aberto, "rotulo": "mensagem privada"},
+                              {"run_id": "run-b", "status": "waiting_input"},
+                              {"run_id": "sem-data", "status": "waiting_approval"},
+                              {"run_id": "rodando", "status": "running", "inicio": aberto}]}
+        espelho = e.ponte_espelho.Espelho(chave_fixa="a" * 64)
+        espelho.receber({"v": 1, "moradores": [
+            {"id": "tucano:b", "nome": "Terminal privado", "provedor": "tucano", "estado": "erro",
+             "desde": e._iso(agora - 60)},
+            {"id": "terminal-livre", "nome": "Outro privado", "provedor": "codex", "estado": "ocioso"}]})
+        with mock.patch.object(e, "PONTE_ANDAR", self.B), \
+                mock.patch.object(self.srv, "espelho_ponte", espelho, create=True), \
+                mock.patch.object(self.srv, "visitantes", create=True) as visitas, \
+                mock.patch.object(a.leitor, "foto", return_value={**foto, "trabalhos": []}) as foto_a, \
+                mock.patch.object(b.leitor, "foto", return_value=foto), \
+                mock.patch.object(b.leitor, "ver", create=True) as ver:
+            st, corpo, cab = self.req("/api/pendencias", self.cab["membrob"])
+            self.assertEqual((st, cab["Cache-Control"]), (200, "no-store"))
+            linhas = json.loads(corpo)["andares"]
+            self.assertEqual(linhas, [{"andar": self.B, "fontes": {"agentes": "pronto", "ponte": "pronto"},
+                                       "total": 3, "maisAntiga": {"origem": "ponte", "id": "term:tucano:b",
+                                                                 "tipo": "erro", "desde": e._iso(agora - 60)}}])
+            self.assertNotIn(b"privad", corpo)
+            foto_a.assert_not_called()
+            ver.assert_not_called()
+            visitas.ver.assert_not_called()
+            self.assertFalse(espelho._atendendo())
+            st, dados = self.get(f"/api/pendencias?andar={self.B}&ponte_direta=1", self.cab["membrob"])
+            self.assertEqual((st, dados["andares"][0]["total"], dados["andares"][0]["maisAntiga"]["desde"]), (200, 2, aberto))
+            self.assertEqual(self.get("/api/pendencias?ponte_direta=1", self.cab["membrob"])[1]["andares"][0]["total"], 2)
+            st, dados = self.get(f"/api/pendencias?andar={self.A}&ponte_direta=1", self.cab["dono"])
+            self.assertEqual((st, [l["total"] for l in dados["andares"]]), (200, [0, 2]))
+            self.assertEqual(self.get(f"/api/pendencias?andar={self.A}", self.cab["membrob"])[0], 404)
+            st, dados = self.get("/api/pendencias", self.cab["dono"])
+            self.assertEqual((st, [a["andar"] for a in dados["andares"]]), (200, [self.A, self.B]))
+            self.assertEqual(dados["andares"][0]["total"], 0)
+
+    def test_pendencias_distingue_estado_e_revalida_papeis_e_sessao(self):
+        andar = self.srv.andares[self.B]
+        acesso = self.srv.acesso
+        token, _ = acesso.convidar("Pendências", [self.A, self.B], principal=False)
+        sessao = acesso.aceitar_convite(token, "leitura", SENHA, "Pendências", AVATAR)
+        self.addCleanup(acesso.remover, "leitura")
+        cab = Membros.cookie(sessao)
+        agora = e.time.time()
+        for situacao, atualizado, completo, esperado in [
+            ("carregando", None, False, "carregando"),
+            ("falha", None, False, "indisponivel"),
+            ("conectado", e._iso(agora - 3600), True, "desatualizado"),
+            ("conectado", e._iso(agora), False, "parcial"),
+            ("conectado", e._iso(agora), True, "pronto"),
+        ]:
+            with self.subTest(esperado=esperado), mock.patch.object(andar.leitor, "foto", return_value={
+                    "conexao": situacao, "atualizado": atualizado, "leitura_completa": completo, "trabalhos": []}):
+                st, dados = self.get("/api/pendencias", cab)
+                self.assertEqual((st, dados["andares"][1]["fontes"]["agentes"]), (200, esperado))
+                self.assertIsNone(dados["andares"][1]["maisAntiga"])
+        acesso.definir_andares("leitura", [self.A], principal=False)
+        self.assertEqual([a["andar"] for a in self.get("/api/pendencias", cab)[1]["andares"]], [self.A])
+        acesso._atualizar_trava("leitura", "inicial", {"timeout_s": 60})
+        sessao = acesso.entrar("leitura", SENHA)
+        cab = Membros.cookie(sessao)
+        _, geracao = acesso.sessao_ativa(sessao)
+        acesso.sinal(sessao, geracao, "travar")
+        self.assertEqual(self.req("/api/pendencias", cab)[0], 423)
+        acesso.sair(sessao)
+        self.assertEqual(self.req("/api/pendencias", cab)[0], 401)
+
+    def test_pendencias_revogacao_durante_leitura_responde_com_andar_opaco(self):
+        acesso = self.srv.acesso
+        convite, _ = acesso.convidar("Leitor", [self.A, self.B], principal=False)
+        sessao = acesso.aceitar_convite(convite, "leitor", SENHA, "Leitor", AVATAR)
+        self.addCleanup(acesso.remover, "leitor")
+        cab = Membros.cookie(sessao)
+        leitor = self.srv.andares[self.B].leitor
+        esperado = self.get("/api/estado?andar=ffffffff", cab)
+        self.assertEqual(esperado[0], 404)
+        for rota in ("/api/estado", "/api/ponte", "/api/config"):
+            with self.subTest(rota=rota):
+                acesso.definir_andares("leitor", [self.A, self.B], principal=False)
+                iniciou, liberar = threading.Event(), threading.Event()
+                original = leitor.foto
+
+                def ler_foto():
+                    iniciou.set()
+                    liberar.wait(5)
+                    return original()
+
+                espelho = mock.Mock()
+                espelho.ler.side_effect = lambda decide=False: ler_foto()
+                with mock.patch.object(e, "PONTE_ANDAR", self.B), \
+                        mock.patch.object(self.srv, "espelho_ponte", espelho, create=True), \
+                        mock.patch.object(leitor, "foto", side_effect=ler_foto):
+                    respostas = []
+                    pedido = threading.Thread(target=lambda: respostas.append(self.get(f"{rota}?andar={self.B}", cab)))
+                    pedido.start()
+                    try:
+                        self.assertTrue(iniciou.wait(5))
+                        acesso.tirar_andar("leitor", self.B)
+                        self.assertEqual(acesso.sessao(sessao), "leitor")
+                    finally:
+                        liberar.set()
+                        pedido.join(5)
+                    self.assertEqual(respostas, [esperado])
+
+    def _get_durante_mudanca_de_acesso(self, rota, cab, alterar):
+        iniciou, liberar = threading.Event(), threading.Event()
+        original = e.Pagina._revalidar_acesso
+
+        def revalidar(pagina):
+            original(pagina)
+            iniciou.set()
+            liberar.wait(5)
+
+        respostas = []
+        pedido = threading.Thread(target=lambda: respostas.append(self.get(rota, cab)))
+        with mock.patch.object(e.Pagina, "_revalidar_acesso", revalidar):
+            pedido.start()
+            try:
+                self.assertTrue(iniciou.wait(5))
+                alterar()
+            finally:
+                liberar.set()
+                pedido.join(5)
+        self.assertEqual(len(respostas), 1)
+        return respostas[0]
+
+    def test_config_filtra_o_outro_andar_revogado_antes_de_enviar(self):
+        acesso = self.srv.acesso
+        convite, _ = acesso.convidar("Pisos", [self.A, self.B], principal=False)
+        sessao = acesso.aceitar_convite(convite, "pisos", SENHA, "Pisos", AVATAR)
+        self.addCleanup(acesso.remover, "pisos")
+        cab = Membros.cookie(sessao)
+        rota = f"/api/config?andar={self.A}"
+        self.assertEqual([a["id"] for a in self.get(rota, cab)[1]["andares"]], ["principal", self.A, self.B])
+        st, cfg = self._get_durante_mudanca_de_acesso(rota, cab, lambda: acesso.tirar_andar("pisos", self.B))
+        self.assertEqual((st, cfg["andar"], [a["id"] for a in cfg["andares"]]), (200, self.A, ["principal", self.A]))
+        self.assertEqual(acesso.sessao(sessao), "pisos")
+
+    def test_respostas_retiradas_as_permissoes_de_admin_na_saida(self):
+        acesso = self.srv.acesso
+        convite, _ = acesso.convidar("Revisor", [self.A], principal=True)
+        sessao = acesso.aceitar_convite(convite, "revisor", SENHA, "Revisor", AVATAR)
+        self.addCleanup(acesso.remover, "revisor")
+        cab = Membros.cookie(sessao)
+        carregar = e.carregar_times
+        equipe = {"pode_moderar": True, "cota": {"usado": 1}, "auditoria": True,
+                  "reunioes": {"pode_link": True, "pode_convocar": True}}
+        espelho = mock.Mock()
+        espelho.ler.side_effect = lambda decide: {"ativo": True, **({"pendentes": [{"resumo": "privado"}]} if decide else {})}
+        espelho.origem.return_value = "tela"
+
+        def rebaixar():
+            acesso.mudar_papel("revisor", "membro", self.A)
+            acesso.mudar_papel("revisor", "membro")
+
+        with mock.patch.object(e, "PONTE_ANDAR", self.A), mock.patch.object(e, "PONTE_DECISORES", frozenset()), \
+                mock.patch.object(self.srv, "espelho_ponte", espelho, create=True), \
+                mock.patch.object(e, "carregar_times", side_effect=lambda *a: {**carregar(*a), "conversas": "responder"}), \
+                mock.patch.object(e.Pagina, "_pode_responder", return_value=True), \
+                mock.patch.object(e.Pagina, "_modo_resposta", return_value=(60, 90)), \
+                mock.patch.object(e, "conversas_publicas", return_value=[{"id": "privado", "responder": True}]), \
+                mock.patch.object(e.Pagina, "_config_equipe", side_effect=lambda *a: {**equipe, "reunioes": dict(equipe["reunioes"])}):
+            for rota, privilegiado in (("/api/estado", "modo_resposta"), ("/api/ponte", "pendentes"), ("/api/config", "admin_predio")):
+                with self.subTest(rota=rota):
+                    acesso.mudar_papel("revisor", "admin", self.A)
+                    acesso.mudar_papel("revisor", "admin")
+                    url = f"{rota}?andar={self.A}"
+                    self.assertTrue(self.get(url, cab)[1][privilegiado])
+                    st, dados = self._get_durante_mudanca_de_acesso(url, cab, rebaixar)
+                    self.assertEqual(st, 200)
+                    self.assertEqual((acesso.sessao(sessao), acesso.papel("revisor", self.A)), ("revisor", "membro"))
+                    if rota == "/api/estado":
+                        self.assertEqual((dados["conversas"], dados["modo_resposta"]), ([], None))
+                    elif rota == "/api/ponte":
+                        self.assertTrue(dados["ativo"])
+                        self.assertFalse({"decidir", "pendentes", "espelho"} & dados.keys())
+                    else:
+                        self.assertEqual((dados["papel"], dados["admin_predio"], dados["pode_responder"]), ("membro", False, False))
+                        self.assertEqual(dados["equipe"], {"pode_moderar": False, "cota": None, "auditoria": False,
+                                                          "reunioes": {"pode_link": False, "pode_convocar": False}})
+
+    def test_config_revoga_escrita_e_agenda_quando_admin_do_predio_perde_vinculo(self):
+        acesso = self.srv.acesso
+        convite, _ = acesso.convidar("Gestor", [self.A], principal=True)
+        sessao = acesso.aceitar_convite(convite, "gestor", SENHA, "Gestor", AVATAR)
+        self.addCleanup(acesso.remover, "gestor")
+        acesso.mudar_papel("gestor", "admin")
+        acesso.mudar_papel("gestor", "admin", self.A)
+        cab = Membros.cookie(sessao)
+        rota = f"/api/config?andar={self.A}"
+
+        def permissoes(equipe):
+            reunioes = equipe["reunioes"]
+            return (equipe["pode_escrever"], equipe["pode_moderar"], equipe["auditoria"], equipe["cota"] is not None,
+                    reunioes["pode_marcar"], reunioes["pode_link"], reunioes["pode_convocar"])
+
+        st, cfg = self.get(rota, cab)
+        self.assertEqual(st, 200)
+        self.assertEqual(permissoes(cfg["equipe"]), (True,) * 7)
+        st, cfg = self._get_durante_mudanca_de_acesso(rota, cab, lambda: acesso.tirar_andar("gestor", self.A))
+        self.assertEqual((st, cfg["andar"], cfg["papel"], cfg["admin_predio"]), (200, self.A, "admin", True))
+        self.assertIn(self.A, [a["id"] for a in cfg["andares"]])
+        self.assertEqual((acesso.sessao(sessao), acesso.papel("gestor"), acesso.papel("gestor", self.A)), ("gestor", "admin", None))
+        self.assertEqual(permissoes(cfg["equipe"]), (False,) * 7)
+
     def test_saguao_nao_tem_agentes_nem_conexao(self):
         dono = self.cab["dono"]
         st, cfg = self.get("/api/config", dono)

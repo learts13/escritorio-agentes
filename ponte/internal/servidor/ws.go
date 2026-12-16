@@ -79,13 +79,22 @@ const Subprotocolo = "firmopolis.v1"
 // ws atende o jogo e o Firmópolis. O token vai em Authorization: Bearer (o jogo) ou no
 // subprotocolo (o navegador, que a guarda já conferiu pelo Origin); nunca em ?token=.
 func (s *Servidor) ws(w http.ResponseWriter, r *http.Request) {
+	origens := r.Header.Values("Origin")
 	origem := r.Header.Get("Origin")
-	if !iguais(r.Header.Get("Authorization"), "Bearer "+s.op.Token) && !(origem != "" && s.tokenNoSubprotocolo(r)) {
+	// O handshake confere a origem sozinho, sem contar com a guarda: navegador só de um
+	// endereço da lista, e um Origin só. Um Origin presente e vazio também é recusado; quem
+	// não manda Origin é o cliente Bearer. O padrão de host abaixo só satisfaz a biblioteca.
+	temOrigem := len(origens) == 1
+	if len(origens) > 1 || temOrigem && !s.origemLiberada(origem) {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	if !iguais(r.Header.Get("Authorization"), "Bearer "+s.op.Token) && !(temOrigem && s.tokenNoSubprotocolo(r)) {
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
 	var aceitar *websocket.AcceptOptions
-	if origem != "" {
+	if temOrigem {
 		u, err := url.Parse(origem)
 		if err != nil {
 			w.WriteHeader(http.StatusForbidden)
@@ -102,7 +111,7 @@ func (s *Servidor) ws(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancelar := context.WithCancel(context.Background())
 	defer cancelar()
-	cl := &cliente{fila: make(chan []byte, filaCliente), fechar: cancelar, navegador: origem != ""}
+	cl := &cliente{fila: make(chan []byte, filaCliente), fechar: cancelar, navegador: temOrigem}
 
 	// Inscrição e snapshot sob o mesmo lock das mudanças: nada se perde entre os dois,
 	// e o snapshot vai antes do dia, que vai antes de qualquer mudança nova.
@@ -121,7 +130,7 @@ func (s *Servidor) ws(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	defer s.desinscrever(cl)
 
-	go s.lerComandos(ctx, c, cl)
+	go s.lerComandos(ctx, c, cl, origem)
 	for {
 		select {
 		case <-ctx.Done():
@@ -252,13 +261,18 @@ func (s *Servidor) fecharClientes() {
 
 // snapshot e dia montam as mensagens da conexão. Chamar com s.mu.
 func (s *Servidor) snapshot() msgSnapshot {
-	// o Ninho vem depois: o teto de 48 do navegador e do espelho corta pelo fim, e os terminais
-	// ficam com a prioridade
+	// as salas das fontes vêm depois: o teto de 48 do navegador e do espelho corta pelo fim, e os
+	// terminais ficam com a prioridade
 	workspaces := s.workspaces
-	if s.tucano.Workspace != nil {
-		workspaces = append(slices.Clip(workspaces), *s.tucano.Workspace)
+	for _, sala := range []*maestri.Workspace{s.tucano.Workspace, s.openbot.Workspace, s.mausbot.Workspace} {
+		if sala != nil {
+			workspaces = append(slices.Clip(workspaces), *sala)
+		}
 	}
-	return msgSnapshot{V: 1, Tipo: "snapshot", GeradoEm: time.Now(), Workspaces: workspaces, Moradores: append(s.reg.Snapshot(), s.tucano.Moradores...),
+	moradores := append(s.reg.Snapshot(), s.tucano.Moradores...)
+	moradores = append(moradores, s.openbot.Moradores...)
+	moradores = append(moradores, s.mausbot.Moradores...)
+	return msgSnapshot{V: 1, Tipo: "snapshot", GeradoEm: time.Now(), Workspaces: workspaces, Moradores: moradores,
 		Clima: s.ambiente.Clima, DatasHoje: datas(s.ambiente.DatasHoje)}
 }
 
