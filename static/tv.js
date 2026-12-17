@@ -8,7 +8,7 @@ const TV = (() => {
   // pedido seu primeiro, depois briga ou greve, depois "terminou", depois "começou"
   const PRIORIDADE = { pediu_aprovacao: 3, pediu_resposta: 3, briga: 2, greve: 2, terminou: 1, comecou: 0, voltou_a_trabalhar: 0 };
   const FICA = { 3: 12000, 2: 12000, 1: 9000, 0: 8000 };   // 8 a 12 s em cada evento
-  const PASSEIO = 10000;        // sem evento: 10 s numa sala e 10 s na visão geral (uma sala a cada 20 s)
+  const PASSEIO = 10000;        // sem evento: 10 s na sala, no agente e na visão geral
   const DEVOLVE = 30000;        // um toque devolve o controle por 30 s
   const VELHO = 120000;         // evento que esperou mais de 2 min na fila já não é notícia
   const FILA_MAX = 12, VISTOS_MAX = 300;
@@ -17,7 +17,7 @@ const TV = (() => {
   const $ = id => document.getElementById(id);
 
   let api = null, ligada = false, relogio = 0, wake = null, pedindoWake = false, parado = 0, configV = null;
-  let fila = [], atual = null, ate = 0, pausaAte = 0, passeio = { sala: -1, geral: true }, mundoEm = 0;
+  let fila = [], atual = null, ate = 0, pausaAte = 0, passeio = { sala: -1, geral: true, ciclo: 0, foco: null }, mundoEm = 0;
   const vistos = new Set();     // eventos e cenas já mostrados (ou que já existiam quando a TV ligou)
 
   const urlTv = () => new URLSearchParams(location.search).get("tv") === "1";
@@ -49,7 +49,7 @@ const TV = (() => {
     api.fecharFicha(); api.telaCheia(true);
     if (gesto) pedirTelaCheia(); else $("tv-cheia").hidden = telaCheiaDoNavegador() || !document.fullscreenEnabled;
     pedirWake(); api.aoLigar();
-    fila = []; atual = null; ate = 0; pausaAte = 0; passeio = { sala: -1, geral: true }; mundoEm = performance.now();
+    fila = []; atual = null; ate = 0; pausaAte = 0; passeio = { sala: -1, geral: true, ciclo: 0, foco: null }; mundoEm = performance.now();
     marcarVistos(api.estado());   // o que já estava acontecendo não vira notícia
     api.verTudo(true);
     relogio = setInterval(passo, 500);
@@ -159,12 +159,22 @@ const TV = (() => {
       return;
     }
     mundo(false);
+    if (passeio.foco) {
+      const pessoa = api.destaque(passeio.foco, passeio.ciclo);
+      passeio.foco = null;
+      if (pessoa && api.seguirAgente(pessoa.handle, ja)) {
+        legenda(pessoa.ap, pessoa.nome, pessoa.atividade, "sala");
+        return;
+      }
+    }
     const salas = api.salasComGente();
     if (passeio.geral && salas.length) {
       passeio.sala = (passeio.sala + 1) % salas.length;
       const s = salas[passeio.sala];
       api.enquadrar(s.sala, ja);
       legenda(null, s.sala.nome, s.n === 1 ? "1 agente aqui" : `${s.n} agentes aqui`, "sala");
+      if (passeio.sala === 0) passeio.ciclo++;
+      if (api.destaque) passeio.foco = s.sala;
       passeio.geral = false;
     } else {
       api.soltar(); api.verTudo(ja);

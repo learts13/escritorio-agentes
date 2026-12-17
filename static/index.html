@@ -14,14 +14,30 @@
   <meta name="theme-color" content="#0f0f0e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <link rel="stylesheet" href="estilo.css?v=170">
-  <link rel="stylesheet" href="chat_sala.css?v=170">
-  <link rel="stylesheet" href="reunioes.css?v=170">
-  <link rel="stylesheet" href="linha_tempo.css?v=170">
-  <link rel="stylesheet" href="/acesso.css?v=170">
-  <script src="/acesso.js?v=170"></script>
+  <link rel="stylesheet" href="estilo.css?v=173">
+  <link rel="stylesheet" href="comando.css?v=173">
+  <link rel="stylesheet" href="estudio.css?v=173">
+  <link rel="stylesheet" href="chat_sala.css?v=173">
+  <link rel="stylesheet" href="reunioes.css?v=173">
+  <link rel="stylesheet" href="linha_tempo.css?v=173">
+  <link rel="stylesheet" href="/acesso.css?v=173">
+  <script src="/acesso.js?v=173"></script>
 </head>
 <body>
+  <svg width="0" height="0" aria-hidden="true" class="atlas-menu" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="px-empresa" viewBox="0 0 16 16"><path fill="#85bdff" d="M3 3h3V1h4v2h3v11h2v1H1v-1h2z"/><path fill="#273354" d="M5 5h2v2H5zm4 0h2v2H9zM5 9h2v2H5zm4 0h2v2H9z"/><path fill="#ffd577" d="M7 12h2v3H7z"/></symbol>
+    <symbol id="px-planeta" viewBox="0 0 16 16"><path fill="#629cff" d="M5 1h6v1h2v2h1v2h1v5h-1v2h-2v1h-2v1H6v-1H4v-1H2v-2H1V6h1V4h1V3h2z"/><path fill="#273354" d="M2 9h2v2h2v1h7v1h-1v1h-2v1H6v-1H4v-1H2z"/><path fill="#98edb4" d="M5 2h5v2H8v2H6v2H4V6H2V5h1V4h2zm5 5h4v4h-2v2h-2v-3H8V8h2z"/></symbol>
+    <symbol id="px-convite" viewBox="0 0 16 16"><path fill="#deb0ff" d="M1 3h14v10H1z"/><path fill="#273354" d="M1 4h2v1h2v1h2v1h2V6h2V5h2V4h2v2h-2v1h-2v1H9v1H7V8H5V7H3V6H1z"/><path fill="#fff3ca" d="M11 9h2v2h2v2h-2v2h-2v-2H9v-2h2z"/></symbol>
+    <symbol id="px-pedidos" viewBox="0 0 16 16"><path fill="#ffd574" d="M2 2h12v13H2z"/><path fill="#273354" d="M4 2h8v2H4zm1 5h2v2h2V7h2V5h2v3h-2v2H9v2H7v-1H5z"/><path fill="#fff1ce" d="M6 1h4v2H6z"/></symbol>
+    <symbol id="px-fala" viewBox="0 0 16 16"><path fill="#79dfce" d="M1 2h12v1h2v8h-2v1H7v1H5v1H3v-2H1z"/><path fill="#273354" d="M4 6h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z"/><path fill="#dcfff3" d="M2 2h10v1H2z"/></symbol>
+    <symbol id="px-agenda" viewBox="0 0 16 16"><path fill="#ffd7ca" d="M1 3h14v11H1z"/><path fill="#273354" d="M4 8h2v2H4zm3 0h2v2H7zm3 0h2v2h-2zm-6 3h2v2H4z"/><path fill="#ff898a" d="M1 3h3V1h2v2h4V1h2v2h3v3H1z"/></symbol>
+    <symbol id="px-jornal" viewBox="0 0 16 16"><path fill="#d7ddfa" d="M1 4h3V2h11v12H2v-1H1z"/><path fill="#273354" d="M3 4h1v8H3zm3 0h7v2H6zm0 4h3v4H6zm4 0h3v1h-3zm0 3h3v1h-3z"/><path fill="#8095df" d="M6 8h3v4H6z"/></symbol>
+    <symbol id="px-cor" viewBox="0 0 16 16"><path fill="#fec182" d="M1 11h2V9h3V7h2V5h2V3h2V1h3v3h-2v2h-2v2H9v2H7v3H5v1H1z"/><path fill="#273354" d="M6 7h2v1h1v2H7V9H6z"/><path fill="#bf94fc" d="M1 11h2V9h2v1h2v3H5v1H1z"/></symbol>
+    <symbol id="px-novo" viewBox="0 0 16 16"><path fill="#ffcf75" d="M7 1h2v3h2v2h3v3h-3v2H9v3H7v-3H5V9H2V6h3V4h2z"/><path fill="#273354" d="M7 6h2v3H7z"/><path fill="#fff8cf" d="M12 1h2v2h-2zM1 11h2v2H1z"/></symbol>
+    <symbol id="px-ajuda" viewBox="0 0 16 16"><path fill="#92b9ff" d="M4 1h8v1h2v2h1v8h-2v2h-2v1H5v-1H3v-2H1V4h1V2h2z"/><path fill="#273354" d="M5 4h6v1h1v3h-2v1H9v1H7V8h2V7h1V6H6v1H4V5h1z"/><path fill="#273354" d="M7 11h2v2H7z"/></symbol>
+    <symbol id="px-tv" viewBox="0 0 16 16"><path fill="#99ddce" d="M1 3h14v10H1zM4 13h2v2H4zm6 0h2v2h-2z"/><path fill="#273354" d="M3 5h10v6H3z"/><path fill="#f4e5ba" d="M6 6h2v1h2v2H8v1H6z"/></symbol>
+    <symbol id="px-perfil" viewBox="0 0 16 16"><path fill="#c4abff" d="M5 2h6v1h1v5h-2v1h2v1h2v4H2v-4h2V9h2V8H4V3h1z"/><path fill="#273354" d="M6 5h1v2H6zm3 0h1v2H9z"/><path fill="#ffe2ab" d="M5 9h6v1H9v2H7v-2H5z"/></symbol>
+  </defs></svg>
   <section id="acesso-cobertura" aria-label="Proteção da sessão">
     <p id="acesso-cobertura-status" role="status">Conferindo a sessão…</p>
     <button id="acesso-cobertura-tentar" type="button">Tentar novamente</button>
@@ -53,6 +69,12 @@
     <nav id="lateral" class="lateral" aria-label="Principal">
       <div class="org">
         <div class="org-linha">
+          <svg class="horizonte" viewBox="0 0 64 28" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#e3a867" d="M36 8h7v1h2v2h1v6H33v-6h1V9h2z"/>
+            <path fill="#565686" d="M0 26h6v-6h6v-5h8v4h4v-6h6v3h7v-2h8v-4h7v5h4v-2h8v15H0z"/>
+            <path fill="#14182c" d="M0 28v-3h9v-3h8v-4h5v3h6v-9h2V9h2V6h1v3h2v3h2v9h5v-4h9V7h2V5h3V1h1v4h2v2h2v13h3v8z"/>
+            <path fill="#ffc173" d="M19 20h1v2h-1zm11-6h2v2h-2zm4 0h1v2h-1zm-4 4h2v2h-2zm15 1h2v2h-2zm8-10h2v2h-2zm4 0h2v2h-2zm0 4h2v2h-2zm-4 4h2v2h-2z"/>
+          </svg>
           <a class="marca" href="#escritorio"><img id="logo" src="logo.png" alt="" width="30" height="30"><span class="marca-txt"><strong id="empresa">Escritório</strong><span id="org-resumo" class="org-resumo"></span></span></a>
           <button id="fechar-menu" class="lat-bt so-gaveta" type="button" aria-label="Fechar o menu">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
@@ -90,16 +112,16 @@
       </div>
       <div class="lat-rolar">
         <div class="lat-nav">
-          <a href="#escritorio" data-rota="escritorio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2"></path></svg><span>Escritório</span></a>
-          <a href="/mundo.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"></path></svg><span>Mundo</span></a>
-          <a class="so-admin so-predio" href="/visitas-admin.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg><span>Convidar para uma visita</span></a>
-          <a href="#aprovacoes" data-rota="aprovacoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"></path></svg><span>Aprovações</span><span class="contador ambar" id="nav-aprovacoes" hidden></span></a>
-          <a class="so-admin" href="#conversas" data-rota="conversas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg><span>Conversas</span><span class="contador" id="nav-conversas" hidden></span></a>
-          <a id="nav-reunioes" href="#reunioes" data-rota="reunioes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"></path></svg><span>Reuniões</span></a>
-          <a href="#jornal" data-rota="jornal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"></path></svg><span>Jornal</span></a>
-          <a href="#personalizar" data-rota="personalizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l6 6-9 9H5v-6z"></path></svg><span>Personalizar</span></a>
-          <a href="#novidades" data-rota="novidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM18.5 15.5v5M16 18h5"></path></svg><span>Novidades</span><span class="contador novo" id="nav-novidades" hidden>Novo</span></a>
-          <a href="#ajuda" data-rota="ajuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"></path></svg><span>Ajuda</span></a>
+          <a href="#escritorio" data-rota="escritorio"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-empresa"/></svg><span>Escritório</span></a>
+          <a href="/mundo.html"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-planeta"/></svg><span>Mundo</span></a>
+          <a class="so-admin so-predio" href="/visitas-admin.html"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-convite"/></svg><span>Convidar para uma visita</span></a>
+          <a href="#aprovacoes" data-rota="aprovacoes"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-pedidos"/></svg><span>Aprovações</span><span class="contador ambar" id="nav-aprovacoes" hidden></span></a>
+          <a class="so-admin" href="#conversas" data-rota="conversas"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-fala"/></svg><span>Conversas</span><span class="contador" id="nav-conversas" hidden></span></a>
+          <a id="nav-reunioes" href="#reunioes" data-rota="reunioes" hidden><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-agenda"/></svg><span>Reuniões</span></a>
+          <a href="#jornal" data-rota="jornal"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-jornal"/></svg><span>Jornal</span></a>
+          <a href="#personalizar" data-rota="personalizar"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-cor"/></svg><span>Personalizar</span></a>
+          <a href="#novidades" data-rota="novidades"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-novo"/></svg><span>Novidades</span><span class="contador novo" id="nav-novidades" hidden>Novo</span></a>
+          <a href="#ajuda" data-rota="ajuda"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-ajuda"/></svg><span>Ajuda</span></a>
         </div>
         <section class="lat-secao">
           <h2 class="lat-titulo"><button id="t-salas" type="button" aria-expanded="true" aria-controls="salas">Salas<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></h2>
@@ -143,7 +165,13 @@
       <section id="v-escritorio" class="visao">
         <div class="cabeca cabeca-esc">
           <div>
-            <h1>Escritório</h1>
+            <div class="esc-titulo"><h1>Escritório</h1>
+              <button id="abrir-cidade" class="botao" type="button" aria-haspopup="dialog" hidden>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M0 15V6h5V3h2V0h2v3h2v5h5v7H0ZM2 8v2h1V8Zm0 4v1h1v-1Zm5-7v2h2V5Zm0 4v2h2V9Zm6 1v2h1v-2Z"/></svg>Cidade
+              </button>
+              <a class="atalho-esc so-admin" id="atalho-decorar" aria-label="Decorar salas" title="Decorar salas" href="construir.html"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-cor"/></svg><span>Decorar</span></a>
+              <button class="atalho-esc" id="atalho-tv" type="button" aria-label="Assistir ao vivo" title="Assistir ao vivo"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-tv"/></svg><span>Assistir</span></button>
+            </div>
             <p id="resumo-esc" class="resumo" data-estado="carregando">Conectando…</p>
             <p id="olhando" class="olhando" hidden><span class="olhando-led" aria-hidden="true"></span><button id="olhando-txt" class="olhando-btn" type="button" aria-expanded="false" aria-controls="equipe"></button>
               <label class="olhando-op"><input id="aparecer" type="checkbox" checked> Aparecer no escritório</label></p>
@@ -244,11 +272,12 @@
               <button id="controles-mais" class="controles-mais" type="button" aria-label="Mais opções do mapa" aria-expanded="false" aria-controls="controles-menu">⋯</button>
               <div id="controles-menu" class="controles-menu" role="group" aria-label="Mais opções do mapa" hidden>
                 <button id="tela-cheia" type="button" aria-pressed="false" aria-label="Mapa em tela cheia"><span class="ic" data-icone="expandir" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Tela cheia</span></button>
+                <button id="ver-fachada" type="button"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-empresa"/></svg><span class="rotulo-menu">Ver fachada</span></button>
                 <button id="modo-foto" type="button" aria-label="Modo foto"><span class="ic" data-icone="camera" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Modo foto</span></button>
                 <button id="modo-tv" type="button" aria-label="Modo TV" title="Modo TV: a câmera passeia sozinha e corre para as novidades"><span class="ic" data-icone="tv" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Modo TV</span></button>
                 <button id="mesa-mapa" type="button" aria-haspopup="dialog" aria-label="Mesa de agentes" data-sensivel><span class="ic" data-icone="balao" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Mesa de agentes</span></button>
                 <button id="abrir-radio" type="button" aria-label="Rádio da firma" title="Rádio da firma: ligar, trocar de estação e mudar o volume"><span class="ic" data-icone="radio" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Rádio da firma</span></button>
-                <button id="abrir-timelapse" type="button" aria-label="Time-lapse do dia" title="Time-lapse do dia"><span class="ic" data-icone="filme" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Time-lapse do dia</span></button>
+                <button id="abrir-timelapse" data-sensivel type="button" aria-label="Time-lapse do dia" title="Time-lapse do dia"><span class="ic" data-icone="filme" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Time-lapse do dia</span></button>
                 <button id="recepc-toggle" type="button" aria-pressed="true" aria-label="Esconder Pendências do mapa"><span class="ic" data-icone="sino" aria-hidden="true"></span><span class="rotulo-menu" aria-hidden="true">Esconder recepção</span></button>
               </div>
             </div>
@@ -294,6 +323,14 @@
               </section>
             </div>
           </div>
+          <nav id="guia-salas" class="guia-salas" aria-label="Explorar salas" hidden>
+            <button id="guia-planta" type="button" aria-label="Ver o andar inteiro" title="Escolha uma sala na planta ou veja o andar inteiro">
+              <canvas width="112" height="48" aria-hidden="true"></canvas>
+            </button>
+            <button id="guia-anterior" class="guia-seta" type="button" aria-label="Sala anterior"></button>
+            <div id="guia-trilho" class="guia-trilho"></div>
+            <button id="guia-proxima" class="guia-seta" type="button" aria-label="Próxima sala"></button>
+          </nav>
         </section>
         <div class="widgets">
           <section id="esperando" class="cartao widget" aria-labelledby="t-esperando">
@@ -309,6 +346,12 @@
           <div class="secao-topo"><h2 id="t-agora" class="rotulo-secao">Acontecendo agora <span id="agora-n" class="lat-n"></span></h2><button id="agora-tudo" class="link-suave link-bt" type="button" aria-expanded="false" aria-controls="eventos" hidden>Ver tudo</button></div>
           <ol id="eventos" class="cartao lista-agrupada" role="log" aria-labelledby="t-agora"></ol>
         </section>
+        <nav class="dock-movel" aria-label="Atalhos do escritório">
+          <button type="button" id="dock-mapa"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-empresa"/></svg>Mapa</button>
+          <button type="button" id="dock-agentes"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-perfil"/></svg>Agentes</button>
+          <a href="/mundo.html"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-planeta"/></svg>Mundo</a>
+          <button type="button" id="dock-rever"><svg class="px-nav" aria-hidden="true" width="20" height="20"><use href="#px-tv"/></svg>Rever dia</button>
+        </nav>
       </section>
       <section id="v-conversas" class="visao so-admin" hidden>
         <div class="cabeca"><h1>Conversas</h1><p id="conv-resumo" class="resumo">Ler e responder os agentes por aqui ainda não está disponível.</p></div>
@@ -753,7 +796,7 @@
             <details><summary>Dá para ler as conversas dos agentes por aqui?</summary><p>Dá, se quem instalou ligou as conversas (<code>"conversas": "ler"</code> no <code>times.json</code>; vem desligado). Aí a página Conversas mostra a lista do dia: primeiro o que espera você, depois as tarefas em andamento e as que terminaram hoje, até a meia-noite de Brasília. A ficha do agente ganha “Ver conversa”. Aparecem as 20 mensagens mais recentes de cada conversa, lidas só quando você abre; numa tarefa que já terminou, só até o fim dela. Os nomes das pessoas e os anexos não aparecem (só a contagem). Quem tem a senha, ou vê uma tela logada, lê o que a conta conectada ao agentes.chat lê. A lista fica só na memória: some à meia-noite e quando o serviço reinicia. Com <code>"conversas": "responder"</code> (e a conexão com o agentes.chat com permissão de escrita), dá também para mandar mensagens nas conversas diretas de hoje que esperam sua resposta ou já terminaram (em canal, por enquanto, responda no agentes.chat): o primeiro envio pede a senha do escritório e abre o modo resposta por 1 hora neste navegador, renovado a cada envio e fechado de vez em 8 horas ou no “Fechar agora” do selo. A mensagem sai como a conta conectada, marcada “via Firmópolis”, e pode começar uma tarefa nova do agente. Imagens e arquivos continuam no agentes.chat. Não abra o modo numa tela que outras pessoas usam. Na demonstração e na Simulação, as conversas não aparecem.</p></details>
             <details><summary>Como vejo a próxima pendência?</summary><p>Abra Pendências no mapa e, se quiser, escolha uma origem e um tipo. Próxima pendência abre a ficha mais antiga da lista. Volte ao painel para avançar. Cada terminal conta uma vez, e a ficha reúne os pedidos dele. Os horários desconhecidos ficam no fim. Para responder ou revisar, use as ações da ficha.</p></details>
             <details><summary>Posso aprovar pedidos por aqui?</summary><p>Depende da fonte. Dos bichinhos, não, de propósito: aprovar é sempre no agentes.chat, onde você vê o pedido completo, e o botão “Revisar pedido” abre exatamente a conversa do pedido. Dos terminalzinhos, sim: com a ponte local, a ficha traz Permitir e Negar (veja Personalizar &gt; Ponte local). Dos tucaninhos, a ficha oferece “Aprovar no Tucano”.</p></details>
-            <details><summary>Como navego pelo mapa?</summary><p>No computador: arraste para mover, use a roda do mouse para dar zoom onde está o cursor e dê duplo clique numa sala para focar. No celular: arraste com um dedo e use a pinça para o zoom. Em qualquer tela, a lista “Salas” leva a câmera até a sala, “Ver tudo” volta ao prédio inteiro e o botão de tela cheia amplia o mapa. Toque num agente para abrir o cartão dele; com “Seguir”, a câmera acompanha o agente.</p></details>
+            <details><summary>Como navego pelo mapa?</summary><p>No computador: arraste para mover, use a roda do mouse para dar zoom onde está o cursor e dê duplo clique numa sala para focar. No celular: arraste com um dedo e use a pinça para o zoom. Em qualquer tela, a faixa abaixo do mapa permite percorrer as salas pelas setas ou escolher uma delas na miniatura. Selecione uma sala na faixa para focar e toque de novo para abrir o resumo. A lista “Salas” também leva a câmera até a sala, “Ver tudo” volta ao prédio inteiro e o botão de tela cheia amplia o mapa. Toque num agente para abrir o cartão dele; com “Seguir”, a câmera acompanha o agente.</p></details>
             <details><summary>Dá para brincar com o mapa?</summary><p>Sim. Clique ou toque em objetos como a TV, o fliperama, a jukebox, a cafeteira, o aquário, o relógio, as luminárias, o gato, o quadro de avisos, a lousa e o sino de vendas; pelo teclado, a tecla Tab passa pelos objetos visíveis do mapa e Enter aciona. O botão de câmera abre o modo foto, que esconde a interface e salva um PNG no seu aparelho (Esc sai). Para mostrar o produto sem dados reais, abra a <a href="?demo=1">demonstração</a>. E tem um segredo para quem conhece videogame.</p></details>
             <details><summary>Dá para ver de noite ou na chuva sem esperar?</summary><p>Dá: acrescente ao endereço <code>?hora=21</code> (qualquer hora), <code>?clima=tempestade</code> (chuva, garoa, neve, neblina, nublado, limpo) ou <code>?data=2026-12-25</code>. Pode combinar: <code>?hora=21&amp;clima=neve&amp;data=2026-12-24</code>.</p></details>
           </div>
@@ -782,6 +825,7 @@
           </div>
           <h2 class="faq-grupo">Segurança e instalação</h2>
           <div class="cartao faq-lista">
+            <details><summary>Como sincronizo e automatizo uma missão?</summary><p>Abra Cidade com a mesma conta e no mesmo andar nos dois aparelhos. No computador com a ponte local pareada e permissão para decidir, escolha a missão, clique em Automatizar e confirme o destino. O título será enviado uma vez ao MausBot ou ao OpenBot quando a missão estiver livre. Mantenha o escritório visível nesse computador. Você pode liberar a dependência e conferir a resposta no celular. Marque Entregar depois de revisar o resultado.</p></details>
             <details><summary>Isso gasta tokens ou usa IA?</summary><p>Ver o mapa, os estados e as animações não consome tokens. A leitura das fontes não chama modelos de IA. Se você configurar as Ações dos bots e enviar uma mensagem ao MausBot ou uma tarefa ao OpenBot, o provedor pode usar IA e cobrar pela execução. A revisão da mesa é local. O debate opcional usa o Ollama ou, com confirmação, clientes e APIs externos que podem consumir créditos.</p></details>
             <details><summary>Quem consegue abrir o escritório?</summary><p>Quem chega ao endereço e tem usuário e senha. Instalado com o <code>instalar.sh</code>, o escritório fica só na sua rede Tailscale: no celular, basta ligar o app da Tailscale e abrir o endereço.</p><p>Num endereço público (Docker ou Coolify), qualquer pessoa vê a tela de entrar, com o nome e o logo, e a senha passa a ser a única barreira. Use uma senha longa (14 caracteres ou mais, ou uma frase) e crie o usuário logo depois de instalar. Se puder, ponha uma camada na frente, como Cloudflare Access, Tailscale ou uma lista de IPs no proxy. Os detalhes estão na seção Segurança do README.</p></details>
             <details><summary>Esqueci a senha. E agora?</summary><p>Apague o usuário e as sessões, reinicie o serviço e leia o novo código de primeiro acesso para criar o usuário de novo.</p><p>Instalado com o <code>instalar.sh</code>:</p><p class="comandos"><code class="cmd">sudo rm /var/lib/escritorio/usuarios.json /var/lib/escritorio/sessoes.json</code> <code class="cmd">sudo systemctl restart escritorio</code> <code class="cmd">sudo cat /var/lib/escritorio/codigo-primeiro-acesso.txt</code></p><p>No Docker, troque <code>&lt;container&gt;</code> pelo nome que aparece em <code>docker ps</code> (no Coolify, rode no Terminal do serviço só o que vem depois de <code>&lt;container&gt;</code> e reinicie pelo painel):</p><p class="comandos"><code class="cmd">docker exec &lt;container&gt; rm /dados/usuarios.json /dados/sessoes.json</code> <code class="cmd">docker restart &lt;container&gt;</code> <code class="cmd">docker exec -it &lt;container&gt; python3 -I -B escritorio.py codigo</code></p></details>
@@ -1201,11 +1245,19 @@
       <div class="acoes"><button id="placar-fechar" class="botao fantasma" type="button">Fechar</button></div>
     </div>
   </dialog>
-  <dialog id="dlg-timelapse" class="boas-vindas dlg-timelapse" aria-labelledby="tl-titulo" aria-describedby="tl-estado tl-privacidade">
+  <dialog id="dlg-timelapse" data-sensivel class="boas-vindas dlg-timelapse" aria-labelledby="tl-titulo" aria-describedby="tl-estado tl-privacidade">
     <div class="form-bv">
       <h2 id="tl-titulo">Time-lapse do dia</h2>
       <p id="tl-estado" class="ajuda"></p>
-      <p id="tl-privacidade" class="tl-aviso">O vídeo mostra os nomes dos agentes e das salas. Os quadros ficam só neste navegador, nada vai ao servidor, e somem na virada do dia.</p>
+      <div id="tl-player" hidden>
+        <canvas id="tl-tela" aria-label="Replay do escritório"></canvas>
+        <div class="tl-transporte">
+          <button class="botao secundario" id="tl-tocar" type="button">Reproduzir</button>
+          <input id="tl-posicao" type="range" min="0" step="1" value="0" aria-label="Horário do quadro">
+          <output id="tl-hora" for="tl-posicao" aria-live="off"></output>
+        </div>
+      </div>
+      <p id="tl-privacidade" class="tl-aviso">Os quadros mostram nomes de agentes e salas. Ficam neste navegador, separados por conta e andar, até a virada do dia em Brasília.</p>
       <p id="tl-progresso" class="aviso-form" role="status"></p>
       <div class="acoes">
         <button id="tl-baixar" class="botao" type="button">Baixar o vídeo</button>
@@ -1214,44 +1266,102 @@
       </div>
     </div>
   </dialog>
-  <script src="abertura.js?v=170"></script>
-  <script src="avatar.js?v=170"></script>
-  <script src="regiao.js?v=170"></script>
-  <script src="mapa.js?v=170"></script>
-  <script src="expediente.js?v=170"></script>
-  <script src="vida.js?v=170"></script>
-  <script src="apresentacao.js?v=170"></script>
-  <script src="sprites.js?v=170"></script>
-  <script src="fontes.js?v=170"></script>
-  <script src="ponte.js?v=170"></script>
-  <script src="acoes_bots.js?v=170"></script>
-  <script src="sala_mesa.js?v=170"></script>
-  <script src="debate.js?v=170"></script>
-  <script src="mesa.js?v=170"></script>
-  <script src="zeladoria.js?v=170"></script>
-  <script src="som.js?v=170"></script>
-  <script src="radio.js?v=170"></script>
-  <script src="ceu.js?v=170"></script>
-  <script src="clima.js?v=170"></script>
-  <script src="festas.js?v=170"></script>
-  <script src="simular.js?v=170"></script>
-  <script src="efeitos.js?v=170"></script>
-  <script src="brincar.js?v=170"></script>
-  <script src="tv.js?v=170"></script>
-  <script src="jornal.js?v=170"></script>
-  <script src="novidades.js?v=170"></script>
-  <script src="timelapse.js?v=170"></script>
-  <script src="avisar.js?v=170"></script>
-  <script src="resposta_rapida.js?v=170"></script>
-  <script src="linha_tempo.js?v=170"></script>
-  <script src="reunioes.js?v=170"></script>
-  <script src="times_auto.js?v=170"></script>
-  <script src="recepcao.js?v=170"></script>
-  <script src="voz.js?v=170"></script>
-  <script src="app.js?v=170"></script>
-  <script src="personalizar.js?v=170"></script>
-  <script src="ajustes.js?v=170"></script>
-  <script src="assistente.js?v=170"></script>
-  <script src="chat_sala.js?v=170"></script>
+  <script src="abertura.js?v=173"></script>
+  <script src="avatar.js?v=173"></script>
+  <script src="regiao.js?v=173"></script>
+  <script src="mapa.js?v=173"></script>
+  <script src="expediente.js?v=173"></script>
+  <script src="vida.js?v=173"></script>
+  <script src="apresentacao.js?v=173"></script>
+  <script src="sprites.js?v=173"></script>
+  <script src="fontes.js?v=173"></script>
+  <script src="ponte.js?v=173"></script>
+  <script src="acoes_bots.js?v=173"></script>
+  <script src="sala_mesa.js?v=173"></script>
+  <script src="debate.js?v=173"></script>
+  <script src="mesa.js?v=173"></script>
+  <script src="zeladoria.js?v=173"></script>
+  <script src="som.js?v=173"></script>
+  <script src="radio.js?v=173"></script>
+  <script src="ceu.js?v=173"></script>
+  <script src="clima.js?v=173"></script>
+  <script src="festas.js?v=173"></script>
+  <script src="simular.js?v=173"></script>
+  <script src="efeitos.js?v=173"></script>
+  <script src="brincar.js?v=173"></script>
+  <script src="tv.js?v=173"></script>
+  <script src="jornal.js?v=173"></script>
+  <script src="novidades.js?v=173"></script>
+  <script src="timelapse.js?v=173"></script>
+  <script src="avisar.js?v=173"></script>
+  <script src="resposta_rapida.js?v=173"></script>
+  <script src="linha_tempo.js?v=173"></script>
+  <script src="reunioes.js?v=173"></script>
+  <script src="times_auto.js?v=173"></script>
+  <script src="recepcao.js?v=173"></script>
+  <script src="voz.js?v=173"></script>
+  <script src="guia_salas.js?v=173"></script>
+  <dialog data-sensivel id="cidade" aria-labelledby="cid-titulo">
+    <div class="cid-barra">
+      <h2 id="cid-titulo">Sala de comando</h2>
+      <span id="cid-tempo"></span>
+      <button type="button" class="fechar" id="cid-fechar" aria-label="Fechar a cidade">×</button>
+    </div>
+    <div class="cid-corpo">
+      <canvas id="cid-vista" aria-hidden="true"></canvas>
+      <nav aria-label="Prédios da cidade" id="cid-rua">
+        <button type="button" id="cid-antes" aria-label="Prédios anteriores">‹</button>
+        <div id="cid-predios"></div>
+        <button type="button" id="cid-depois" aria-label="Próximos prédios">›</button>
+      </nav>
+      <div class="cid-linha cid-projeto">
+        <div><h3 id="cid-nome"></h3><p id="cid-contagem"></p></div>
+        <div class="cid-linha">
+          <button type="button" class="botao fantasma" id="cid-ver">Entrar na sala</button>
+          <button type="button" class="botao fantasma" id="cid-mapa">No escritório</button>
+          <button type="button" class="botao fantasma" id="cid-editar">Fachada</button>
+          <button type="button" class="botao" id="cid-novo">+ Projeto</button>
+        </div>
+      </div>
+      <p id="cid-aviso" role="status"></p>
+      <section id="cid-filme" aria-label="Etapas da missão" hidden></section>
+      <form id="cid-form" autocomplete="off" hidden>
+        <h3 id="cid-form-titulo"></h3>
+        <label id="cid-nome-label">Nome do projeto<input id="cid-texto" required maxlength="36"></label>
+        <div id="cid-personalizar" class="cid-linha">
+          <label>Ambiente<select id="cid-estilo"><option value="oficina">Oficina</option><option value="torre">Torre de controle</option><option value="jardim">Jardim</option></select></label>
+          <fieldset id="cid-cores"><legend>Cor da fachada</legend></fieldset>
+        </div>
+        <label id="cid-vinculo">Depende da entrega de<select id="cid-depende"></select></label>
+        <label id="cid-destino">Destino<select id="cid-para"></select></label>
+        <div class="cid-linha"><button type="submit" class="botao" id="cid-salvar">Salvar</button>
+          <button type="button" class="botao fantasma" id="cid-cancelar">Cancelar</button></div>
+      </form>
+      <section id="cid-automacao" aria-label="Envio automático" hidden></section>
+      <div class="cid-paineis">
+        <section>
+          <div class="cid-linha"><h3>Missões</h3><button type="button" class="botao" id="cid-criar">+ Missão</button></div>
+          <p id="cid-local"></p>
+          <div id="cid-missoes"></div>
+        </section>
+        <section>
+          <div class="cid-linha"><h3>Equipe do andar</h3><button id="cid-limpar" type="button" class="botao fantasma" hidden>Limpar seleção</button><button type="button" class="botao fantasma" id="cid-reunir">Reunir na sala</button></div>
+          <p id="cid-fonte"></p>
+          <div id="cid-agentes"></div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <script src="missoes.js?v=173"></script>
+  <script src="distrito.js?v=173"></script>
+  <script src="sala_projeto.js?v=173"></script>
+  <script src="cidade_sync.js?v=173"></script>
+  <script src="comando.js?v=173"></script>
+  <script src="cenografia.js?v=173"></script>
+  <script src="app.js?v=173"></script>
+  <script src="personalizar.js?v=173"></script>
+  <script src="ajustes.js?v=173"></script>
+  <script src="assistente.js?v=173"></script>
+  <script src="chat_sala.js?v=173"></script>
 </body>
 </html>

@@ -69,6 +69,14 @@ h2:not(.rodape-titulo), .descricao h3 {
 .balao::after { left: auto; right: 16px; }
 .chamada { pointer-events: none; padding-block: 44px min(11vw, 192px); }
 .chamada :is(h1, p, a) { pointer-events: auto; }
+.lancamento {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 8px;
+  color: var(--ambar);
+  font: 1rem var(--fonte-pixel);
+}
 h1 {
   width: fit-content;
   text-wrap: balance;

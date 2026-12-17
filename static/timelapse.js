@@ -1,7 +1,7 @@
 // Time-lapse do dia: um quadro do prédio inteiro a cada 2 minutos do expediente, guardado no IndexedDB SÓ deste
 // navegador, e um vídeo de uns 30 s montado aqui mesmo (canvas fora da tela + MediaRecorder). Nada vai ao servidor
 // nem ao agentes.chat. Uma aba grava por navegador (Web Locks); a TV toma a vez. Fica só o dia de hoje: a virada
-// do dia e o "Apagar" limpam tudo. O canvas não desenha rótulo de tarefa nem texto de conversa (só nomes, placas
+// do dia limpa tudo. "Apagar" limpa apenas a conta e o andar ativos. O canvas não desenha rótulo de tarefa nem texto de conversa (só nomes, placas
 // e as falas fixas do FRASES, das festas e dos placares), e o diálogo avisa disso antes de baixar.
 "use strict";
 
@@ -15,17 +15,97 @@ const Timelapse = (() => {
 
   let api = null, banco = null, gravando = false, proximo = 0, pedido = false, montando = false, origem = null;
 
+  let cenas = [], tocando = false, timer = 0, desenho = 0, sessao = 0, leitura = 0;
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  const aberto = () => $("dlg-timelapse").open;
+  const valido = q => q && q.escopo && q.escopo === api.escopo() && q.dia === hojeEm();
+
+  function pausar() {
+    clearTimeout(timer);
+    tocando = false;
+    $("tl-tocar").textContent = "Reproduzir";
+  }
+  function zerar() {
+    pausar();
+    desenho++; leitura++;
+    cenas = [];
+    $("tl-player").hidden = true;
+    $("tl-tela").width = 1;
+    $("tl-posicao").value = 0;
+    $("tl-hora").textContent = $("tl-estado").textContent = $("tl-progresso").textContent = "";
+    $("tl-baixar").disabled = $("tl-apagar").disabled = true;
+  }
+  function suspender() {
+    sessao++; pedido = false;
+    zerar();
+    origem = null;
+    if (aberto()) $("dlg-timelapse").close();
+  }
+  async function ver(i) {
+    const q = cenas[i], vez = ++desenho;
+    clearTimeout(timer);
+    if (!aberto() || !valido(q)) return zerar();
+    let img;
+    try {
+      img = await createImageBitmap(q.blob);
+      if (vez !== desenho || !aberto()) return;
+      if (!valido(q)) return zerar();
+      const cv = $("tl-tela"), pos = $("tl-posicao"), tempo = hora.format(q.em);
+      cv.width = img.width; cv.height = img.height;
+      cv.getContext("2d").drawImage(img, 0, 0);
+      pos.value = i;
+      pos.setAttribute("aria-valuetext", tempo);
+      $("tl-hora").textContent = tempo;
+      if (tocando && i + 1 < cenas.length) timer = setTimeout(() => ver(i + 1), Math.max(100, 2500 / cenas.length));
+      else pausar();
+    } catch {
+      if (vez === desenho) { pausar(); $("tl-progresso").textContent = "Não deu para abrir este quadro."; }
+    } finally { img?.close(); }
+  }
+
   function iniciar(a) {
     api = a;
+    addEventListener("acesso:suspender", suspender);
+    addEventListener("acesso:descartar", suspender);
+    addEventListener("pagehide", suspender);
+    addEventListener("apresentacao", ev => { if (ev.detail.ligado) suspender(); });
+    $("dlg-timelapse").addEventListener("close", zerar);
+    $("tl-posicao").addEventListener("input", e => { pausar(); ver(Number(e.target.value)); });
+    $("tl-tocar").addEventListener("click", () => {
+      if (tocando) return pausar();
+      const atual = Number($("tl-posicao").value);
+      tocando = true;
+      $("tl-tocar").textContent = "Pausar";
+      ver(atual >= cenas.length - 1 ? 0 : atual);
+    });
     $("abrir-timelapse").addEventListener("click", abrir);
     $("tl-fechar").addEventListener("click", () => $("dlg-timelapse").close());
     $("dlg-timelapse").addEventListener("close", () => { const o = origem; origem = null; if (o && o.isConnected) { if (window.focarOuMenu) focarOuMenu(o); else o.focus(); } });
     $("tl-baixar").addEventListener("click", baixar);
-    $("tl-apagar").addEventListener("click", async () => { await limpar(() => true); proximo = 0; mostrar("Quadros apagados."); });
+    $("tl-apagar").addEventListener("click", async () => {
+      const escopo = api.escopo();
+      if (!escopo || montando) return;
+      sessao++; pedido = false;
+      zerar();
+      try {
+        await limpar(q => q.escopo === escopo);
+        proximo = 0;
+        if (aberto() && api.escopo() === escopo) mostrar("Quadros apagados.");
+      } catch { $("tl-estado").textContent = "Não deu para apagar os quadros."; }
+    });
     if (!suporta || api.demo()) return;   // navegador sem as peças, ou demonstração: só o diálogo explica
     limparVelhos();   // quem abre no dia seguinte fora do expediente também não fica com os quadros de ontem
     pegarVez(false);
-    setInterval(() => { if (gravando && Date.now() >= proximo && api.podeGravar()) pedido = true; }, 15000);
+    let dia = hojeEm();
+    setInterval(() => {
+      const hoje = hojeEm();
+      if (dia !== hoje) {
+        dia = hoje; sessao++; pedido = false;
+        zerar(); limparVelhos();
+        if (aberto()) mostrar();
+      }
+      if (gravando && Date.now() >= proximo && api.podeGravar()) pedido = true;
+    }, 15000);
   }
 
   // ---------- quem grava ----------------------------------------------------------------
@@ -71,22 +151,30 @@ const Timelapse = (() => {
     });
     return fica;
   }
-  async function quadros() { return pronto((await loja("readonly")).getAll()); }
+  async function quadros() {
+    const lista = await pronto((await loja("readonly")).getAll());
+    return lista.filter(valido);
+  }
   const limparVelhos = () => limpar(q => q.dia !== hojeEm()).catch(() => []);   // a virada do dia, mesmo sem gravar
 
   // ---------- captura (chamada pelo laço do app.js, logo depois de desenhar) --------------
   function quadro() {
     if (!pedido) return;
-    pedido = false; proximo = Date.now() + INTERVALO;
+    pedido = false;
+    const escopo = api.escopo(), inicio = sessao;
+    if (!escopo || !api.podeGravar()) return;
+    proximo = Date.now() + INTERVALO;
     const out = document.createElement("canvas");
     if (!api.fotografar(out, LARGURA)) return;
-    const salvar = blob => { if (blob) guardar(blob).catch(() => {}); };
+    const salvar = blob => { if (blob && sessao === inicio && api.escopo() === escopo) guardar(blob, escopo, inicio).catch(() => {}); };
     out.toBlob(b => (b && b.type === "image/webp" ? salvar(b) : out.toBlob(salvar, "image/jpeg", 0.75)), "image/webp", 0.6);   // ~90 KB; sem WebP (Safari antigo): JPEG
   }
-  async function guardar(blob) {
+  async function guardar(blob, escopo, inicio) {
     const dia = hojeEm();
     let fica = await limpar(q => q.dia !== dia);   // virou o dia: começa do zero
-    await pronto((await loja("readwrite")).add({ dia, em: Date.now(), tam: blob.size, blob }));
+    const st = await loja("readwrite");
+    if (sessao !== inicio || dia !== hojeEm() || api.escopo() !== escopo) return;
+    await pronto(st.add({ escopo, dia, em: Date.now(), tam: blob.size, blob }));
     fica.push({ tam: blob.size });
     let bytes = fica.reduce((t, q) => t + q.tam, 0), sobra = fica.length - TETO_QUADROS;
     if (sobra > 0 || bytes > TETO_BYTES) { // no teto: saem os mais antigos
@@ -99,21 +187,34 @@ const Timelapse = (() => {
 
   // ---------- diálogo -----------------------------------------------------------------------
   function abrir() {
+    if (window.Apresentacao?.ligado()) return;
     const d = $("dlg-timelapse"); if (!d.showModal || d.open) return;
     origem = document.activeElement;
     d.showModal(); $("tl-fechar").focus();
     mostrar();
   }
   async function mostrar(nota) {
-    const est = $("tl-estado");
+    if (!aberto()) return;
+    const est = $("tl-estado"), vez = ++leitura, escopo = api.escopo();
     if (!suporta) { est.textContent = "Este navegador não grava o time-lapse (falta IndexedDB, Web Locks ou MediaRecorder)."; $("tl-baixar").disabled = $("tl-apagar").disabled = true; return; }
     if (api.demo()) { est.textContent = "Na demonstração o time-lapse não grava: abra o escritório de verdade."; $("tl-baixar").disabled = $("tl-apagar").disabled = true; return; }
+    if (!escopo) { zerar(); est.textContent = "Aguarde a identificação da sua conta e do andar."; return; }
     let lista = [];
-    try { await limparVelhos(); lista = (await quadros()).filter(q => q.dia === hojeEm()); } catch (e) { est.textContent = "Não deu para ler os quadros deste navegador."; return; }
+    try { await limparVelhos(); lista = await quadros(); } catch (e) { est.textContent = "Não deu para ler os quadros deste navegador."; return; }
+    if (vez !== leitura || !aberto() || escopo !== api.escopo()) return;
     const n = lista.length, desde = n ? new Date(lista[0].em).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }) : "";
     const quem = gravando ? "Esta aba grava o time-lapse" : "Outra aba deste navegador grava o time-lapse";
     const quando = api.podeGravar() ? "um quadro a cada 2 minutos do expediente" : "em pausa agora (fora do expediente ou numa simulação)";
     est.textContent = `${nota ? `${nota} ` : ""}${quem}: ${quando}. ${n ? `${n} ${n === 1 ? "quadro" : "quadros"} hoje, desde as ${desde}.` : "Nenhum quadro hoje ainda."}`;
+    const atual = cenas[Number($("tl-posicao").value)];
+    const pos = atual ? lista.findIndex(q => q.id === atual.id) : -1;
+    cenas = lista;
+    $("tl-player").hidden = !n;
+    $("tl-tocar").disabled = n < 2;
+    $("tl-posicao").max = Math.max(0, n - 1);
+    if (n && pos < 0) { pausar(); ver(0); }
+    else if (n) $("tl-posicao").value = pos;
+    else { pausar(); desenho++; $("tl-tela").width = 1; }
     $("tl-baixar").disabled = n < 2 || montando; $("tl-apagar").disabled = !n || montando;
   }
 
@@ -126,27 +227,33 @@ const Timelapse = (() => {
     const f = formato();
     if (!f) { $("tl-progresso").textContent = "Este navegador não grava vídeo (nem MP4 nem WebM)."; return; }
     if (montando) return;
-    const lista = (await quadros()).filter(q => q.dia === hojeEm());
-    if (lista.length < 2) return mostrar();
+    const inicio = sessao;
+    let lista;
+    try { lista = await quadros(); } catch { $("tl-progresso").textContent = "Não deu para ler os quadros."; return; }
+    if (montando || inicio !== sessao || !aberto() || lista.length < 2) return mostrar();
+    const vigente = () => inicio === sessao && valido(lista[0]);
     montando = true; $("tl-baixar").disabled = $("tl-apagar").disabled = true;
     const prog = $("tl-progresso");
+    let fluxo, rec;
     try {
       const primeiro = await createImageBitmap(lista[0].blob), cv = document.createElement("canvas");
       cv.width = primeiro.width; cv.height = primeiro.height; primeiro.close();
-      const c = cv.getContext("2d"), fluxo = cv.captureStream(FPS), partes = [];
-      const rec = new MediaRecorder(fluxo, { mimeType: f.tipo, videoBitsPerSecond: 4e6 });
+      const c = cv.getContext("2d"), partes = [];
+      fluxo = cv.captureStream(FPS);
+      rec = new MediaRecorder(fluxo, { mimeType: f.tipo, videoBitsPerSecond: 4e6 });
       rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
       const fim = new Promise(ok => { rec.onstop = ok; });
       rec.start(1000);
       const passo = Math.max(1000 / FPS, MINIMO_MS / lista.length);
       for (const [i, q] of lista.entries()) {
         const img = await createImageBitmap(q.blob);
+        if (!vigente()) { img.close(); return; }
         c.drawImage(img, 0, 0, cv.width, cv.height); img.close();
         prog.textContent = `Montando o vídeo… ${Math.round(((i + 1) / lista.length) * 100)}%`;
         await new Promise(ok => setTimeout(ok, passo));
       }
       rec.stop(); await fim;
-      for (const t of fluxo.getTracks()) t.stop();
+      if (!vigente()) return;
       const video = new Blob(partes, { type: f.tipo.split(";")[0] }), a = document.createElement("a");
       a.href = URL.createObjectURL(video); a.download = `escritorio-${hojeEm()}.${f.ext}`;
       document.body.append(a); a.click(); a.remove();
@@ -155,11 +262,13 @@ const Timelapse = (() => {
     } catch (e) {
       prog.textContent = "Não deu para montar o vídeo neste navegador.";
     } finally {
+      if (rec?.state === "recording") rec.stop();
+      for (const t of fluxo?.getTracks() || []) t.stop();
       montando = false; mostrar();
     }
   }
 
-  return { iniciar, quadro, preferir };
+  return { iniciar, quadro, preferir, suspender };
 })();
 
 window.Timelapse = Timelapse;

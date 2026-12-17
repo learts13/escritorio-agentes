@@ -496,7 +496,33 @@
   }
 
   // amostras de parede e piso tiradas do próprio atlas
+  const estilos = [
+    ["Corporativo", { parede: 0, piso: 2, luz: 1 }],
+    ["Cyberpunk", { parede: 3, piso: 4, luz: 2 }],
+    ["Retrô", { parede: 5, piso: 6, luz: 3 }],
+    ["Natureza", { parede: 4, piso: 5, luz: 4 }]
+  ];
   function montarAmostras() {
+    for (const [nome, valores] of estilos) {
+      const b = botao(nome, "ed-estilo", () => {
+        const s = salas.get(salaSel);
+        if (s) agir(rasc.ambientar(s.chave, valores), nome + " em " + s.nome + ".");
+      });
+      const cv = document.createElement("canvas"), c = cv.getContext("2d");
+      cv.width = 60; cv.height = 34;
+      c.imageSmoothingEnabled = false;
+      for (const [chave, y, h] of [["parede" + valores.parede + "_1_0", 0, 16], ["piso" + valores.piso, 16, 18]]) {
+        const rec = atlas.json.sprites[chave];
+        if (rec) for (let x = 0; x < 60; x += 16) c.drawImage(atlas.img, rec[0], rec[1], 16, Math.min(16, rec[3]), x, y, 16, h);
+      }
+      c.fillStyle = ["#c7eeff", "#de7bff", "#ffe6a1", "#d1ff85"][valores.luz - 1];
+      c.fillRect(2, 1, 56, 2);
+      b.prepend(cv); $("ed-estilos").append(b);
+    }
+    $("ed-luz").addEventListener("change", () => {
+      const s = salas.get(salaSel);
+      if (s) agir(rasc.pintar(s.chave, "luz", Number($("ed-luz").value) || null), "Luz ajustada em " + s.nome + ".");
+    });
     const sel0 = $("sala");
     sel0.replaceChildren(...[...salas.values()].map(s => Object.assign(document.createElement("option"), { value: s.chave, textContent: s.nome })));
     sel0.addEventListener("change", () => escolherSala(sel0.value));
@@ -519,6 +545,10 @@
   function marcarAmostras() {
     const s = salas.get(salaSel); if (!s) return;
     const p = Object.hasOwn(rasc.planta.salas, s.chave) ? rasc.planta.salas[s.chave] : {};
+    $("ed-luz").value = String(s.iluminacao || 0);
+    for (const [i, b] of [...$("ed-estilos").children].entries()) {
+      b.setAttribute("aria-pressed", String(Object.entries(estilos[i][1]).every(([k, n]) => (k === "luz" ? s.iluminacao : s[k]) === n)));
+    }
     for (const inp of document.querySelectorAll('.amostra input')) inp.checked = Number(inp.value) === s[inp.name];
     for (const b of document.querySelectorAll("[data-auto]")) b.hidden = !Object.hasOwn(p, b.dataset.auto);
   }
@@ -550,6 +580,14 @@
       });
       raiz.append(b);
     }
+    $("ed-filtro").addEventListener("change", ev => {
+      const categoria = ev.target.value;
+      if (colocacao) cancelarPor();
+      for (const b of raiz.children) {
+        const grupo = b.dataset.nome.match(/^(tapete|luminaria|planta)/)?.[0] || "outros";
+        b.hidden = !!categoria && grupo !== categoria;
+      }
+    });
     if (!raiz.childElementCount) raiz.closest(".bloco").hidden = true;
   }
   function escolherPor(pedido) {

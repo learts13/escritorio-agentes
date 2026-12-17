@@ -55,6 +55,7 @@ from acesso import (ARQ_CODIGO, ARQ_USUARIOS, Acesso, DURACAO, ContaExiste, Conv
                     ler_usuarios, USUARIO_OK, FINALIDADES, SessaoAusente, SessaoTravada, prazo_valido)
 import acesso_webauthn  # noqa: E402
 import ajustes  # noqa: E402
+import cidade  # noqa: E402
 import vapid  # noqa: E402
 from ajustes import (ACESSORIOS, CLIMA_BYTES, CORES, EQUIPE_BYTES, FESTAS_BYTES, HANDLE_OK, ICONES_OK, OLHOS,  # noqa: E402
                      ROTULO_OK, limpa_texto, texto_do_chat)
@@ -75,7 +76,7 @@ import tucano_respostas as tucano  # noqa: E402
 from voz import Fora as ForaVoz, Limite as LimiteVoz, Voz  # noqa: E402
 from temas import TemaInvalido, Temas  # noqa: E402
 
-VERSAO = "3.1.0"
+VERSAO = "3.2.0"
 AGENTES_PADRAO = "https://app.agentes.chat"
 # a nuvem ou a sua instalação self-host (o PUBLIC_URL dela): o main() confere (erro_agentes)
 AGENTES = os.environ.get("AGENTES_URL", "").strip().rstrip("/") or AGENTES_PADRAO
@@ -256,6 +257,15 @@ ARQUIVOS = {  # estáticos servidos (lista fechada)
     "linha_tempo.js": "text/javascript; charset=utf-8", "linha_tempo.css": "text/css; charset=utf-8",
     "apresentacao.js": "text/javascript; charset=utf-8",
     "abertura.js": "text/javascript; charset=utf-8", "times_auto.js": "text/javascript; charset=utf-8",
+    "cenografia.js": "text/javascript; charset=utf-8",
+    "estudio.css": "text/css; charset=utf-8",
+    "comando.css": "text/css; charset=utf-8",
+    "distrito.js": "text/javascript; charset=utf-8",
+    "sala_projeto.js": "text/javascript; charset=utf-8",
+    "missoes.js": "text/javascript; charset=utf-8",
+    "cidade_sync.js": "text/javascript; charset=utf-8",
+    "comando.js": "text/javascript; charset=utf-8",
+    "guia_salas.js": "text/javascript; charset=utf-8",
     "recepcao.js": "text/javascript; charset=utf-8",
     "manifest.webmanifest": "application/manifest+json", "icone-180.png": "image/png", "icone-192.png": "image/png",
     "icone-512.png": "image/png", "icone-mascara-512.png": "image/png",
@@ -3064,11 +3074,11 @@ REUNIAO_ADMIN_POST = frozenset({"/api/reunioes/link", "/api/reunioes/convocar"})
 EQUIPE_GET, EQUIPE_POST = EQUIPE_GET | REUNIAO_GET, EQUIPE_POST | REUNIAO_POST
 MEMBRO_GET = frozenset({"/", "", "/api/estado", "/api/config", "/api/pendencias", "/api/social", "/api/social/placar", "/api/jornal",
                         "/api/linha", "/api/fora", "/api/novidades", "/api/avisos", "/api/push/chave", "/api/perfil", "/api/ao-vivo",
-                        "/api/ponte", "/api/voz/sinais"}) | EQUIPE_GET
+                        "/api/ponte", "/api/cidade", "/api/voz/sinais"}) | EQUIPE_GET
 # o /api/ponte/decidir passa pela guarda para quem é do andar: a rota confere se a pessoa decide (admin do prédio ou
 # ESCRITORIO_PONTE_DECISORES); membro comum só vê
 MEMBRO_POST = frozenset({"/sair", "/api/sair-todos", "/api/conta/excluir", "/api/push/assinar", "/api/push/sair", "/api/perfil",
-                         "/api/presenca", "/api/sala/enviar", "/api/ponte/decidir", "/api/voz/sinal"}) | EQUIPE_POST
+                         "/api/presenca", "/api/sala/enviar", "/api/ponte/decidir", "/api/cidade", "/api/voz/sinal"}) | EQUIPE_POST
 # 1.6: a guarda decide pelo papel NO ANDAR do pedido (?andar=). Do prédio, para toda conta com pelo menos 1 andar: a
 # própria conta, o push e as novidades. O admin da empresa, só no andar dele: o do membro, mais marca, logo, tema,
 # times, planta, membros e convites, a conexão OAuth, as conversas e o modo resposta. A pessoa do prédio (modo saguão), só no
@@ -4358,6 +4368,8 @@ class Pagina(BaseHTTPRequestHandler):
             return self._get_temas()
         if rota in EQUIPE_GET or rota in AUDITORIA_GET:   # as conversas da equipe e a auditoria de DM (Onda 2)
             return self._get_equipe(rota, caminho, usuario)
+        if rota == "/api/cidade":
+            return self._cidade()
         if rota == "/api/ponte":
             return self._get_ponte()
         if rota == "/api/pendencias":
@@ -4786,6 +4798,56 @@ class Pagina(BaseHTTPRequestHandler):
         if st == 200:
             log(evento="social", resultado="briga_ordem" if briga else "greve_atendida", usuario=usuario)
         return self._json(st, corpo)
+
+    def _cidade(self, escrever=False):
+        if self._previa() or self._demo():
+            return self._json(403, {"erro": "indisponivel"})
+        usuario = self._usuario()
+        if not usuario:
+            return self._json(401, {"erro": "entre de novo"})
+        andar = self._andar()
+        if andar is None or andar.saguao:
+            return self._sem_andar()
+        pedido = None
+        if escrever:
+            if self.headers.get_all("Origin") != [BASE]:
+                return self._json(403, {"erro": "origem"})
+            if (len(self.headers.get_all("Content-Type", [])) != 1 or self.headers.get_all("Transfer-Encoding")
+                    or len(self.headers.get_all("Content-Length", [])) != 1):
+                return self._json(400, {"erro": "formato"})
+            # O envelope da importação pode trazer o plano local inteiro.
+            pedido = self._json_pedido(cidade.LIMITE + 1024)
+            if pedido is False:
+                return self._json(415, {"erro": "formato"})
+            if not pedido or not isinstance(pedido.get("op"), dict):
+                return self._json(400, {"erro": "pedido"})
+        acesso = self.server.acesso
+        try:
+            # Mesma ordem que a remoção de andar. Nada de rede com as travas em mãos.
+            with TRAVA_ANDARES, acesso.trava:
+                self._revalidar_acesso()
+                if not self._andar_ainda_acessivel(andar) or self._usuario() != usuario:
+                    status, resposta = 404, {"erro": "andar"}
+                else:
+                    pode = self._decide_pela_ponte(andar) and acesso.estado(self._token())["timeout_s"] is None
+                    if pedido and pedido["op"].get("acao") in cidade.EXECUCAO and not pode:
+                        status, resposta = 403, {"erro": "ponte"}
+                    else:
+                        # A recriação do mesmo login não pode herdar dados nem envios da conta removida.
+                        sal = acesso.usuarios[usuario]["sal"]
+                        dono = hashlib.sha256(f"cidade|{sal}|{andar.id}|{andar.org}".encode()).hexdigest()
+                        resposta = cidade.consultar(acesso.pasta, usuario, andar.id, dono, pedido)
+                        resposta["executar"] = pode
+                        status = 200
+        except cidade.Conflito:
+            status, resposta = 409, {"erro": "conflito"}
+        except (ValueError, RecursionError):
+            status, resposta = 400, {"erro": "pedido"}
+        except (SessaoTravada, SessaoAusente):
+            raise
+        except (OSError, TypeError, KeyError):
+            status, resposta = 503, {"erro": "armazenamento"}
+        return self._json(status, resposta, andar_acesso=andar)
 
     def _post_planta(self, rota):
         """Modo construção: Origin obrigatório e igual à BASE (sem a volta para o Referer), sessão (ou a prévia), JSON
@@ -5601,9 +5663,11 @@ class Pagina(BaseHTTPRequestHandler):
                     acesso.definir_andares(dados["usuario"], dados["andares"], principal=classico)
                     conta = dados["usuario"].strip().lower()
                     sairam = antes - set(acesso.andares_da_conta(conta))
+                    self._esquecer_cidade(conta, sairam)
                 else:
                     # some do mapa dos outros na hora, pelo nome normalizado ("Ana " e "ANA" são a conta "ana")
                     removida = acesso.remover(dados["usuario"], getattr(self.server, "andares", {}))
+                    self._esquecer_cidade(removida)
             if acao == "convidar":
                 log(evento="membros", resultado="convidou", usuario=usuario, convite=convite["id"])
                 return self._json(200, {"link": f"{BASE}/convite#{token}", "convite": convite})
@@ -5659,6 +5723,7 @@ class Pagina(BaseHTTPRequestHandler):
                     acesso.mudar_papel(dados["usuario"], dados["papel"], id_andar)
                 else:
                     tirada = acesso.tirar_andar(dados["usuario"], id_andar)
+                    self._esquecer_cidade(tirada, [id_andar])
             if acao == "convidar":
                 log(evento="membros", resultado="convidou", usuario=usuario, convite=convite["id"], andar=id_andar)
                 return self._json(200, {"link": f"{BASE}/convite#{token}", "convite": convite})
@@ -5800,6 +5865,7 @@ class Pagina(BaseHTTPRequestHandler):
             with acesso.trava:
                 self._revalidar_acesso()
                 removida = acesso.remover(usuario, getattr(self.server, "andares", {}))
+                self._esquecer_cidade(removida)
             self.geracao_acesso = None
         except (SessaoTravada, SessaoAusente):
             raise
@@ -6475,6 +6541,18 @@ class Pagina(BaseHTTPRequestHandler):
             except Exception as x:
                 log(evento="acesso", resultado=f"remover_depois_{passo}_erro", detalhe=type(x).__name__)
 
+    def _esquecer_cidade(self, usuario, ids=None):
+        """Ainda sob a trava de alteração da conta. Um novo convite não disputa a limpeza."""
+        try:
+            pasta = self.server.acesso.pasta
+            if ids is None:
+                cidade.esquecer_conta(pasta, usuario)
+            else:
+                for andar in ids:
+                    cidade.esquecer(pasta, usuario, andar)
+        except OSError as x:
+            log(evento="cidade", resultado="remover_erro", detalhe=type(x).__name__)
+
     def _esquecer_na_equipe(self, usuario, ids):
         """A conta saiu destes andares: nas conversas deles ela vira ex-membro (D8 a). Só abre o store que já existe."""
         for id_andar in ids:
@@ -6508,7 +6586,7 @@ class Pagina(BaseHTTPRequestHandler):
         acao = rota.removeprefix(ACESSO_API) if rota.startswith(ACESSO_API) else None
         # o corpo (até 128 KB) é lido antes de qualquer resposta: respondendo com ele ainda por ler, o sistema fecha a
         # conexão com reset e o cliente que ainda está mandando perde a resposta (a recusa virava "Sem conexão"). O teto
-        # de cada rota segue no _corpo; acima de 128 KB, só a rota que aceita (o logo) lê
+        # de cada rota segue no _corpo; acima de 128 KB, só as rotas que aceitam leem
         tam = self.headers.get("Content-Length", "")
         teto = (32768 if acao and "/" in acao and acao != "desbloquear/senha" else 4096) if acao in FINALIDADES else CORPO_ANTES
         self.lido = self.rfile.read(int(tam)) if re.fullmatch(r"[0-9]{1,7}", tam) and int(tam) <= teto else None
@@ -6548,6 +6626,8 @@ class Pagina(BaseHTTPRequestHandler):
             return self._post_resposta(rota)
         if rota in ("/api/social/briga", "/api/social/greve/atender"):
             return self._post_social(rota)
+        if rota == "/api/cidade":
+            return self._cidade(escrever=True)
         if rota == "/api/planta":
             return self._post_planta(rota)
         if rota in ("/api/clima", "/api/clima/andar", "/api/festas", "/api/equipe"):

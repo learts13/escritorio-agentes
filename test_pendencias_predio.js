@@ -162,7 +162,10 @@ test("troca de favorito conclui com poll de estado sobreposto", async () => {
   const pedidos = prepararLeituras(c);
   const config = { andar: id, andares: [{ id }] };
   c.andares = config.andares;
+  const limpezas = [];
   Object.assign(c, {
+    Timelapse: { suspender: () => limpezas.push("replay") },
+    LinhaTempo: { limpar: () => limpezas.push("histórico") },
     fichaPendencia: null, limparFilaRecepcao: fezNada, fecharResumoSala: fezNada, reiniciarAndar: fezNada,
     enquadradoInicial: false, cam: {}, imagem: async () => ({}), atlas: null, Expediente: { definir: fezNada },
     aplicarConfig: fezNada, trocarLogo: fezNada, ligarAoVivo: fezNada, anunciarAndar: fezNada, nomeDoAndar: () => "Anexo",
@@ -182,6 +185,7 @@ test("troca de favorito conclui com poll de estado sobreposto", async () => {
   assert.deepEqual(pedidos.map(p => p.url), ["api/estado"]);
   pedidos.shift().resolve({ usuario: "ana", conexao: "conectado" });
   await Promise.all([clique, poll]);
+  assert.deepEqual(limpezas, ["replay", "histórico"]);
   assert.deepEqual(abertos, ["mapa"]);
   assert.equal(c.Andar.atual, id);
 });

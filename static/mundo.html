@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="/icone-192.png">
   <title>Mundo dos escritórios</title>
-  <link rel="stylesheet" href="/visita.css?v=49">
+  <link rel="stylesheet" href="/visita.css?v=50">
   <script src="/ponte_publico.js"></script>
 </head>
 <body class="pagina-mundo">
@@ -31,10 +31,18 @@
     <section class="mundo-painel">
       <p class="marca">Firmópolis</p>
       <h1>Mundo dos escritórios</h1>
+      <ol class="mundo-rota" aria-label="Escalas da viagem">
+        <li id="escala-globo">Globo</li>
+        <li id="escala-brasil">Brasil</li>
+        <li id="escala-cidade">Cidade</li>
+        <li id="escala-bairro">Bairro</li>
+      </ol>
+      <button id="mundo-viajar" type="button" hidden>Viajar até o bairro</button>
       <p id="mundo-estado" role="status">Carregando o mapa…</p>
+      <button id="mundo-feira" type="button" class="secundario" hidden>Ver feira na praça</button>
       <p id="mundo-texto-bairro" hidden>A porta iluminada leva à recepção.</p>
       <button id="entrar" type="button">Entrar na recepção</button>
-      <p class="mundo-mais"><a href="/">Meu escritório</a></p>
+      <p class="mundo-mais"><a id="mundo-escritorio" href="/">Meu escritório</a></p>
       <!-- a ajuda vem depois da ação principal e começa recolhida em "Como explorar" (no computador e no celular) -->
       <details id="mundo-ajuda" class="mundo-ajuda">
         <summary>Como explorar</summary>
@@ -43,24 +51,24 @@
       </details>
     </section>
   </main>
-  <script src="/som.js?v=49"></script>
-  <script src="/ceu.js?v=49"></script>
-  <script src="/clima.js?v=49"></script>
-  <script src="/festas.js?v=49"></script>
-  <script src="/sprites.js?v=49"></script>
-  <script src="/regiao.js?v=49"></script>
-  <script src="/mundo_bairro.js?v=49"></script>
-  <script src="/mundo_mapa_arte.js?v=49"></script>
-  <script src="/mundo_mapa_perto.js?v=49"></script>
-  <script src="/mundo_mapa.js?v=49"></script>
-  <script src="/mundo_globo.js?v=49"></script>
-  <script src="/avatar.js?v=49"></script>
-  <script src="/mundo_cidade_cenas.js?v=49"></script>
-  <script src="/mundo_cidade_planta.js?v=49"></script>
-  <script src="/mundo_festa.js?v=49"></script>
-  <script src="/mundo_cidade_chao.js?v=49"></script>
-  <script src="/mundo_cidade_letreiro.js?v=49"></script>
-  <script src="/mundo_cidade.js?v=49"></script>
-  <script src="/mundo.js?v=49"></script>
+  <script src="/som.js?v=50"></script>
+  <script src="/ceu.js?v=50"></script>
+  <script src="/clima.js?v=50"></script>
+  <script src="/festas.js?v=50"></script>
+  <script src="/sprites.js?v=50"></script>
+  <script src="/regiao.js?v=50"></script>
+  <script src="/mundo_bairro.js?v=50"></script>
+  <script src="/mundo_mapa_arte.js?v=50"></script>
+  <script src="/mundo_mapa_perto.js?v=50"></script>
+  <script src="/mundo_mapa.js?v=50"></script>
+  <script src="/mundo_globo.js?v=50"></script>
+  <script src="/avatar.js?v=50"></script>
+  <script src="/mundo_cidade_cenas.js?v=50"></script>
+  <script src="/mundo_cidade_planta.js?v=50"></script>
+  <script src="/mundo_festa.js?v=50"></script>
+  <script src="/mundo_cidade_chao.js?v=50"></script>
+  <script src="/mundo_cidade_letreiro.js?v=50"></script>
+  <script src="/mundo_cidade.js?v=50"></script>
+  <script src="/mundo.js?v=50"></script>
 </body>
 </html>

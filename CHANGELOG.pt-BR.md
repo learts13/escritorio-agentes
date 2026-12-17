@@ -6,6 +6,26 @@ As mudanças que importam neste projeto ficam aqui, da mais nova para a mais ant
 
 ## Não lançado
 
+## 3.2.0 · 2026-12-16 · Cada projeto, um prédio
+
+### Cidade e missões
+- **Abra Cidade** no escritório. Cada projeto ganha um prédio que cresce com as entregas. Escolha a fachada, entre na sala e reúna os agentes pelos retratos.
+- **Planeje uma missão** com equipe e dependências. Transfira o trabalho entre prédios e reveja o percurso no replay da missão.
+- **Continue em outro dispositivo** com a mesma conta e no mesmo andar. A Cidade sincroniza projetos, missões e respostas. O plano é privado.
+- **Automatize um envio** ao MausBot ou OpenBot com a [ponte local configurada](./ponte/README.md#10-conversar-com-o-mausbot-e-enviar-tarefas-ao-openbot). Revise e autorize cada missão. Mantenha o escritório visível no computador da ponte. O envio pode consumir créditos. Confira o resultado antes de marcar a entrega.
+
+### Escritório e Mundo
+- **Ver fachada** no menu do mapa leva à rua. Toque na porta de vidro para abrir a recepção. As vitrines recebem luz das salas, os monitores mostram o tipo de atividade e os agentes mudam de expressão.
+- **Decorar** combina piso, parede e luz nos estilos Corporativo, Cyberpunk, Retrô e Natureza. Filtre os móveis por categoria e desfaça uma combinação inteira em um passo.
+- **Mundo** ganhou uma viagem do globo até o bairro da sede. No escritório, use o minimapa e a faixa de salas para localizar a equipe e as pendências.
+
+### TV e replay
+- **Assistir** alterna entre a visão geral, as salas e os agentes. A trilha opcional acompanha o horário e a digitação.
+- **Rever dia** no celular ou **Time-lapse do dia** no menu do mapa permite pausar e escolher um horário. Os quadros ficam neste navegador, separados por conta e andar. O [modo apresentação](./README.pt-BR.md#modo-apresentação) interrompe a gravação e fecha o replay.
+
+### Corrigido
+- **Ver tudo** enquadra o andar inteiro em telas estreitas. A câmera conclui o movimento vertical e respeita a preferência por movimento reduzido.
+
 ## 3.1.0 · 2026-12-16 · Cotas na ponte e histórico local da Mesa
 
 ### Adicionado

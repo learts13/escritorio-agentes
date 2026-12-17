@@ -16,6 +16,13 @@ let escala = 1, filtro = "todos", selecionado = null;
 const menosMovimento = matchMedia("(prefers-reduced-motion: reduce)");
 // câmera: centro (x,y) no mundo e k = pixels de tela por pixel do mundo; "alvo" anima até lá
 const cam = { x: 0, y: 0, k: 1, alvo: null, ajustada: false, mexeu: false };   // mexeu: a pessoa já moveu a câmera (o primeiro enquadramento não atrapalha)
+let guiaSalas = null;
+let chegada = new URLSearchParams(location.search).get("chegada") === "1";
+if (chegada) {
+  const url = new URL(location.href);
+  url.searchParams.delete("chegada");
+  history.replaceState(history.state, "", url);
+}
 let enquadradoInicial = false;   // o primeiro enquadramento do escritório (vai para quem espera você)
 let dpr = 1, vw = 0, vh = 0;
 const $ = id => document.getElementById(id);
@@ -208,7 +215,7 @@ const lerEstado = coordenarLeitura(async () => {
   try {
     const lido = Brincar.demo ? Brincar.estadoDemo() : await json(TV.invisivel || !aparecer ? "api/estado?invisivel=1" : "api/estado");   // a TV e quem desligou não contam como visitante
     if (!vigente()) return;   // descarta a visita anterior e respostas fora de ordem no mesmo andar
-    if (estado && estado.usuario !== lido.usuario) recepcaoUI?.fechar(false);
+    if (estado && estado.usuario !== lido.usuario) { recepcaoUI?.fechar(false); Timelapse.suspender(); LinhaTempo.limpar(); }
     estado = lido;
     estadoAndar = andar;   // só depois da leitura confirmada é que a recepção do andar novo pode aparecer
     modoDoServidor(estado.modo_resposta, pedido);
@@ -241,6 +248,8 @@ const lerEstado = coordenarLeitura(async () => {
     falhou = true; mostrarConexao();   // o texto do escritório muda na hora: sem leitura, não é "nenhum agente"
     if (mundo && estado) desenharPainel();   // e os widgets vazios deixam de piscar "Conectando…"
     else atualizarEstados();
+  } finally {
+    if (vigente() && globalThis.Comando) queueMicrotask(Comando.atualizar);
   }
 });
 function buscar(interativa) { return lerEstado(interativa); }
@@ -248,22 +257,25 @@ function buscar(interativa) { return lerEstado(interativa); }
 // ---------- desenho ------------------------------------------------------------------
 function ajustarEscala() {
   if (!predio) return;
-  dpr = Math.min(2, window.devicePixelRatio || 1);   // acima de 2x o celular só gasta bateria
   const palco = $("palco"), cheio = $("palco-cartao").classList.contains("cheio");
+  // Em links diretos como #novidades, o mapa começa oculto. rota() mede ao voltar ao escritório.
+  if (!palco.clientWidth) return;
+  dpr = Math.min(2, window.devicePixelRatio || 1);   // acima de 2x o celular só gasta bateria
   vw = palco.clientWidth;
   if (cheio) vh = Math.max(240, window.innerHeight - (parseFloat(getComputedStyle($("palco-cartao")).top) || 0));   // sem a faixa de prévia ou demonstração do topo
-  else if (window.innerWidth <= 760) vh = Math.round(Math.max(460, Math.min(window.innerHeight * 0.62, 620)));   // celular: o mapa aparece inteiro logo abaixo do título
+  else if (window.innerWidth <= 760) vh = Math.round(Math.max(344, Math.min(window.innerHeight * 0.54, 570)));   // celular: o mapa aparece inteiro logo abaixo do título
   else vh = Math.round(Math.max(380, Math.min(window.innerHeight * 0.72, vw * predio.H / predio.W)));
   tela.width = Math.round(vw * dpr); tela.height = Math.round(vh * dpr);
   tela.style.width = `${vw}px`; tela.style.height = `${vh}px`;
   palco.style.setProperty("--tela-h", `${vh}px`);   // estilo.css: no cartão do celular, o dock fica no pé do canvas
   if (!cam.ajustada) { verTudo(true); cam.ajustada = true; }
+  guiaSalas?.ajustar();
 }
 
 // Zoom em valores inteiros (pixel de tela por pixel do mundo): a pixel art fica nítida. O mínimo é o maior inteiro que cabe
 // no quadro (a borda que sobra é gramado); com o prédio maior que o quadro mesmo a 1x, a vista geral reduzida é o mínimo.
 // A câmera não sai do mundo
-function encaixe() { return Math.max(vw / predio.W, vh / predio.H) * dpr; }
+function encaixe() { return Math.min(vw / predio.W, vh / predio.H) * dpr; }
 function kMinimo() { const f = encaixe(); return f < 1 ? f : Math.floor(f); }
 function prenderK(k) { return Math.max(kMinimo(), Math.min(10 * dpr, k)); }
 function limitarK(k) {
@@ -279,7 +291,11 @@ function prenderCamera(c) {
   c.x = predio.W <= meiaW * 2 ? predio.W / 2 : Math.max(meiaW, Math.min(predio.W - meiaW, c.x));
   c.y = predio.H <= meiaH * 2 ? predio.H / 2 : Math.max(meiaH, Math.min(predio.H - meiaH, c.y));
 }
-function verTudo(ja) { moverCamera({ x: predio.W / 2, y: predio.H / 2, k: kMinimo() }, ja); }
+function verTudo(ja) {
+  marcarSala(null);
+  seguir = null;
+  moverCamera({ x: predio.W / 2, y: predio.H / 2, k: kMinimo() }, ja);
+}
 // ---------- o primeiro enquadramento ----------
 // Mostrar o prédio inteiro deixa cada morador do tamanho de um pixel: quem abre o escritório quer ver gente,
 // não a planta. O primeiro enquadramento vai para quem espera você (o que pede ação) e, sem ninguém esperando,
@@ -301,14 +317,31 @@ function enquadrarInicial() {
   const cabeNaTela = w <= (vw * dpr) / k && h <= (vh * dpr) / k;
   const centro = cabeNaTela ? { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } : { x: cx, y: cy };
   seguir = null;
+  if (chegada && !menosMovimento.matches && !document.body.classList.contains("tv")) {
+    verTudo(true);
+    const palco = $("palco-cartao");
+    palco.classList.add("chegando");
+    setTimeout(() => palco.classList.remove("chegando"), 1800);
+  }
+  chegada = false;
   moverCamera({ x: centro.x, y: centro.y - 6, k });
+  marcarSala(salaEm(centro));
   enquadradoInicial = true;
 }
-function moverCamera(alvo, ja) { alvo.k = limitarK(alvo.k); prenderCamera(alvo); if (ja) Object.assign(cam, alvo, { alvo: null }); else cam.alvo = alvo; }
+function moverCamera(alvo, ja) { alvo.k = limitarK(alvo.k); prenderCamera(alvo); if (ja || menosMovimento.matches) Object.assign(cam, alvo, { alvo: null }); else cam.alvo = alvo; }
 function enquadrar(s, ja) {
-  const k = Math.min((vw * dpr) / (s.pw + 40), (vh * dpr) / (s.ph + 60)), kInteiro = k >= 1 ? Math.floor(k) : k;   // a sala inteira, em zoom nítido
+  // Em uma sala mais larga que a tela, o centro geométrico pode ser só piso vazio.
+  // Nesse caso damos prioridade às bancadas, preservando a vista geral em Ver tudo.
+  let x = s.px + s.pw / 2, largura = s.pw;
+  if (s.mesas?.length && s.pw + 40 > vw) {
+    const colunas = s.mesas.map(m => m.x);
+    const ini = Math.min(...colunas), fim = Math.max(...colunas);
+    x = (ini + fim) / 2;
+    largura = fim - ini + 48;
+  }
+  const k = Math.min((vw * dpr) / (largura + 40), (vh * dpr) / (s.ph + 60));
   seguir = null;
-  moverCamera({ x: s.px + s.pw / 2, y: s.py + s.ph / 2 - 6, k: kInteiro }, ja);
+  moverCamera({ x, y: s.py + s.ph / 2 - 6, k: Math.max(Math.ceil(dpr), Math.floor(k)) }, ja);
 }
 // Somente o botão explícito muda a câmera. O usuário continua livre para arrastar.
 window.focarDebate = function () {
@@ -328,6 +361,12 @@ window.focarDebate = function () {
   });
 };
 function focarSala(s) { enquadrar(s); marcarSala(s); }
+function visitarSala(s) {
+  fecharFicha(); fecharResumoSala(false);
+  if (recepcaoUI?.estaAberto()) recepcaoUI.fechar(false);
+  cam.mexeu = true;
+  focarSala(s);
+}
 
 // ---------- resumo compacto da sala ------------------------------------------------------
 // Porta e placa no mapa abrem um resumo da sala. O clique/toque usa o hit-test do canvas; o teclado e o leitor de tela
@@ -383,8 +422,18 @@ function posicionarCamadaSalas() {
   }
 }
 
+function salaDaPlacaEm(p) {
+  return [...predio.salas, ...predio.baixo].find(s => {
+    const r = s.placaRet;
+    return r && p.x >= r.x && p.x <= r.x + r.w + (s.mesas?.length && !s.projeto ? 20 : 0) && p.y >= r.y && p.y <= r.y + r.h;
+  });
+}
 function salaDaPortaEm(p) {
   if (!predio) return null;
+  const entrada = predio.fachada?.porta;
+  if (entrada && Math.abs(p.x - entrada.x) <= 13 && p.y >= entrada.y - 30 && p.y <= entrada.y + 12) {
+    return predio.salas.find(s => s.tipo === "recepcao") || null;
+  }
   for (const q of predio.portas) {
     if (!q.sala) continue;
     const z = q.zona || (q.zona = zonaPorta(q));
@@ -546,6 +595,12 @@ function renderResumoSala(preservarFoco) {
     ocultar.addEventListener("click", () => { alternarRecepcao(); renderResumoSala(true); });   // o foco fica no próprio toggle
     acoes.append(ocultar);
   }
+  if (s.handles && window.Comando && !$("abrir-cidade").hidden) {
+    const cidade = elem("button", "botao secundario", "Ver na cidade");
+    cidade.type = "button"; cidade.dataset.resumoFoco = "cidade";
+    cidade.addEventListener("click", () => Comando.abrir(s.chave));
+    acoes.append(cidade);
+  }
   if (window.Reunioes && Reunioes.ligado(config)) {
     if (reuniao) linha("Reunião", document.createTextNode("Acontecendo agora"));
     const prox = Reunioes.proximaNaSala(s.chave);
@@ -616,9 +671,13 @@ function quadro(t) {
       Som.evento(e.nome || e, e);
       if (e.nome === "pronto" && e.x != null) Efeitos.confete(e.x, e.y);   // tarefa concluída: confete em cima da mesa
     }
-    Som.teclado(Vida.digitando(mundo), t);
+    const teclados = Vida.digitando(mundo);
+    Som.teclado(teclados, t);
+    if (Som.trilhaAtiva && !document.hidden && telaAtual === "escritorio") Som.trilha(teclados, Ceu.agora().h);
     Som.ambiente(true);
+    if (!vw || !vh) return;
     desenharCena(t);
+    guiaSalas?.pintar(vistaMundo());
     Timelapse.quadro();   // na vez do quadro do time-lapse, fotografa logo depois de desenhar
   }
 }
@@ -631,22 +690,28 @@ function desenharCena(t) {
   const seguido = seguir && (boneco(seguir) || Vida.terminais().find(k => k.id === seguir));   // um agente ou um terminalzinho
   if (seguido && visivel(seguido)) { const a = { x: seguido.x, y: seguido.y - 10, k: cam.alvo ? cam.alvo.k : cam.k }; prenderCamera(a); cam.alvo = a; }
   if (cam.alvo) { // anima a câmera até o alvo
-    const f = 0.14;
+    const f = menosMovimento.matches ? 1 : !cam.mexeu && $("palco-cartao").classList.contains("chegando") ? 0.055 : 0.14;
     cam.x += (cam.alvo.x - cam.x) * f; cam.y += (cam.alvo.y - cam.y) * f; cam.k += (cam.alvo.k - cam.k) * f;
-    if (Math.abs(cam.alvo.k - cam.k) < 0.002 && Math.abs(cam.alvo.x - cam.x) < 0.3) { cam.k = cam.alvo.k; cam.alvo = null; }
+    if (Math.abs(cam.alvo.k - cam.k) < 0.002 && Math.abs(cam.alvo.x - cam.x) < 0.3 && Math.abs(cam.alvo.y - cam.y) < 0.3) Object.assign(cam, cam.alvo, { alvo: null });
   }
   cam.k = cam.alvo ? prenderK(cam.k) : limitarK(cam.k); prenderCamera(cam);   // parada, a câmera fica num zoom inteiro
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#5f9e4a"; ctx.fillRect(0, 0, tela.width, tela.height);   // o zoom inteiro pode sobrar borda: é mais gramado
+  const folga = (tela.height - predio.H * cam.k) / 2;
+  const distante = vistaDistante() && folga > 76 * dpr;
+  if (distante) Efeitos.papel(ctx, tela.width, tela.height, dpr);
+  else { ctx.fillStyle = "#5f9e4a"; ctx.fillRect(0, 0, tela.width, tela.height); }
   ctx.setTransform(cam.k, 0, 0, cam.k, tela.width / 2 - cam.x * cam.k, tela.height / 2 - cam.y * cam.k);
   ctx.imageSmoothingEnabled = cam.k < 1;   // de 1x para cima, pixel inteiro (nítido); abaixo, a vista geral reduzida sem serrilhar
   const ceu = Ceu.agora(), ta = menosMovimento.matches ? 0 : t;   // ta: relógio dos objetos (parado com menos movimento)
   noiteQuadro = ceu.escuro;
   ctx.drawImage(predio.fundo, 0, 0);
+  Efeitos.piso(ctx, ceu, vistaMundo(), Clima.tipo() === "limpo");
   const rg = predio.ringue, luta = !!rg && !!mundo.cenaSocial && mundo.cenaSocial.tipo === "briga";   // o ringue só aparece na briga
   if (luta && rg.arte) ctx.drawImage(rg.arte.cv, rg.arte.x, rg.arte.y);
   Efeitos.exterior(ctx, dtQuadro, t, ceu);
-  for (const j of predio.janelas) { Ceu.janela(ctx, j, ceu, ta); Clima.naJanela(ctx, j, t); }
+  for (const j of predio.janelas) Ceu.janela(ctx, j, ceu, ta);
+  Cenografia.chao(ctx, predio, mundo, ceu, ta / 1000, Clima);
+  for (const j of predio.janelas) Clima.naJanela(ctx, j, ta);
   Efeitos.painelLogo(ctx, t, ceu);
   Efeitos.festaChao(ctx, festa);
   const Z = window.Zeladoria && window.Sprites ? Zeladoria : null, npcs = Z ? Z.npcs() : [];   // a equipe do prédio (zeladoria.js)
@@ -705,6 +770,14 @@ function desenharCena(t) {
   if (baloes) for (const v of visitas) if (v.fala) desenharBalao(v, ocupadas);   // o aceno e o "Toc, toc!" das pessoas (vida.js)
   if (baloes) for (const v of Z ? [...npcs.filter(n => n.fala), ...Z.falas()] : []) desenharBalao(v, ocupadas);   // a equipe, "Quebrada!" e "Interditado"
   Brincar.desenhar(ctx);   // realce, reações dos objetos e a festa do Konami
+  if (distante && folga > 128 * dpr && !cam.alvo && !document.body.matches(".tv, .modo-foto") && !Apresentacao.ligado()) {
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = "14px Pixeloid, sans-serif";
+    ctx.fillStyle = "#fff4dc"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Escolha uma sala para aproximar", vw / 2, Math.round(folga / dpr) - 28, vw - 24);
+    ctx.restore();
+  }
   const rotulo = `${String(Math.round((cam.k / dpr) * 10) / 10).replace(".", ",")}x`;
   if (rotulo !== zoomMostrado) { zoomMostrado = rotulo; $("zoom-nivel").textContent = rotulo; }   // o zoom de agora na barra da câmera
   posicionarRecepcao();   // acompanha os modos TV, foto e apresentação
@@ -809,6 +882,7 @@ function desenharObjeto(o, t) {
   if (o.tipo === "mesa") {
     o.mesa.horaExtra = naHoraExtra(o.mesa);
     Mapa.desenharMesa(ctx, o.mesa.x, o.mesa.topo, telaDaMesa(o.mesa), t, o.mesa);
+    Cenografia.mesa(ctx, o, bonecoDaMesa.get(o.mesa.handle), t / 1000, { escuro: noiteQuadro });
   } else if (o.tipo === "cadeira") {
     Mapa.desenharCadeira(ctx, o.x, o.y, o.cor, o.estilo);
   } else {
@@ -929,7 +1003,7 @@ function desenharEntregador(e, t) {
 const banheiroEmUso = () => !!(predio.banheiro && (predio.banheiro.cabines.some(k => k.ocupada) || (window.Zeladoria && Zeladoria.estado().limpando)));
 // a luz da noite é multiplicada (tinge sem apagar o desenho): azul lá fora e nos corredores, índigo nas salas vazias
 // (dá para ler) e uma penumbra leve nas acesas, onde abajures, telas, fliperamas e a cozinha fazem as poças de luz
-const NOITE = [78, 88, 150], SALA_APAGADA = [84, 90, 148], SALA_ACESA = [184, 178, 222];   // penumbra índigo leve: a luz vem das peças
+const NOITE = [78, 88, 150], SALA_APAGADA = [84, 90, 148], SALA_ACESA = [162, 155, 212];   // penumbra índigo leve: a luz vem das peças
 const tingir = (cor, n) => `rgb(${cor.map(v => Math.round(255 + (v - 255) * n)).join(",")})`;
 // portaria fechada: discreta, mas ainda legível; o expediente.js decide o aberto/fechado pela hora e pelo fuso do andar
 const PORTARIA_FECHADA = 0.22, LUZ_MINIMA = 0.5;
@@ -997,7 +1071,7 @@ function desenharLuzes(dt, ceu) {
       } else if (o.tipo === "mesa") {
         const tela = telaDaMesa(o.mesa), cor = { codigo: "110,170,255", descanso: "150,120,255", aprovacao: Mapa.rgb(Mapa.cor("ambar")), pergunta: Mapa.rgb(Mapa.cor("azul")) }[tela];
         const luz = o.mesa.sala ? o.mesa.sala.luz : 1;   // o protetor de tela e o abajur não ficam acesos numa sala vazia
-        if (cor) brilho(o.mesa.x, o.mesa.topo - 3, 20, `rgba(${cor},${(cor === "150,120,255" ? 0.14 * luz : 0.3) * noite})`);
+        if (cor) brilho(o.mesa.x, o.mesa.topo - 3, 20, `rgba(${cor},${(cor === "150,120,255" ? 0.12 * luz : 0.18) * noite})`);
         if (o.mesa.abajur && !o.mesa.horaExtra && luz > 0.05 && (o.mesa.abajurAceso ?? tela !== "apagada")) brilho(Mapa.lampadaX(o.mesa) + 2.5, o.mesa.topo + 1, 16, `rgba(255,210,130,${0.4 * noite * luz})`);
       } else if (/arcade|rack_tv|estacao_gamer|aquario|neon|tv_parede/.test(o.nome || "")) {
         const sala = o.sala || (o.sala = salaEm({ x: o.x + o.w / 2, y: o.y + o.h })), luz = sala ? sala.luz : 1;
@@ -1017,7 +1091,7 @@ function desenharLuzes(dt, ceu) {
     // a luminária da mesa de quem trabalha à noite (ou na hora extra, já escuro): luz firme, sem pulsar
     ctx.globalCompositeOperation = "lighter";
     for (const o of predio.objetos) if (o.tipo === "mesa" && o.mesa.horaExtra)
-      brilho(Mapa.lampadaX(o.mesa) + 2.5, o.mesa.topo + 1, 20, `rgba(255,200,120,${noite * 0.5})`);
+      brilho(Mapa.lampadaX(o.mesa) + 2.5, o.mesa.topo + 1, 24, `rgba(255,200,120,${noite * 0.26})`);
     ctx.globalCompositeOperation = "source-over";
   }
 }
@@ -1058,22 +1132,49 @@ function desenharLuzesDasSalas(ceu) {
     const dia = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);   // o dia local: troca à meia-noite, não às 21h
     for (let i = 0; i < f.janelas.length; i++) {
       const j = f.janelas[i];
-      let forca = luzDaFachada(i) * (0.16 + 0.34 * noite) * (aberto ? 1 : 0.55);
-      // à noite, umas 70% das janelas ficam acesas (sorteio fixo no dia, igual em toda tela), com o reflexo na calçada
-      if (noite > 0.35 && sorteioDoDia(dia, i) < 0.7) {   // janela acesa: vidro amarelo cheio, a faixa de cima mais clara
-        ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = `rgba(250,206,112,${0.85 * noite})`; ctx.fillRect(j.x + 1, j.y + 1, j.w - 2, j.h - 2);
-        ctx.fillStyle = `rgba(255,236,170,${0.85 * noite})`; ctx.fillRect(j.x + 1, j.y + 1, j.w - 2, 2);
-        ctx.fillStyle = `rgba(255,214,140,${0.3 * noite})`; ctx.fillRect(j.x + 1, f.porta.y + 3, j.w - 2, 2);   // reflexo na calçada
-        continue;
+      const acesa = noite > 0.35 && sorteioDoDia(dia, i) < 0.7;
+      const forca = luzDaFachada(i) * (0.12 + 0.24 * noite) * (aberto ? 1 : 0.55);
+      if (!acesa && forca < 0.012) continue;
+      // Só o vidro recebe a luz. Os montantes da vitrine e os objetos continuam legíveis.
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = `rgba(255,176,70,${Math.max(forca, acesa ? 0.44 * noite : 0)})`;
+      for (const dx of [2, 8, 15]) {
+        ctx.fillRect(j.x + dx, j.y + 1, dx === 2 ? 4 : 5, 3);
+        ctx.fillRect(j.x + dx, j.y + 6, dx === 2 ? 4 : 5, 15);
       }
-      if (forca < 0.012) continue;
-      ctx.globalCompositeOperation = noite > 0.35 ? "lighter" : "source-over";
-      ctx.fillStyle = `rgba(255,226,164,${forca})`; ctx.fillRect(j.x + 1, j.y + 1, j.w - 2, j.h - 2);
+      if (acesa) {
+        ctx.fillStyle = `rgba(255,220,120,${0.62 * noite})`;
+        for (const dx of [2, 15]) ctx.fillRect(j.x + dx, j.y + 9, 4, 1);
+        ctx.fillStyle = `rgba(255,186,100,${0.21 * noite})`;
+        ctx.fillRect(j.x, f.porta.y + 3, j.w, 2);
+        ctx.fillRect(j.x + 3, f.porta.y + 5, j.w - 6, 2);
+      }
+    }
+    const { x, y } = f.porta;
+    ctx.globalCompositeOperation = "source-over";
+    Mapa.letreiro(ctx, x, y - 28, aberto ? "#fff2bd" : "#e9b478");
+    if (noite > 0.1) {
+      ctx.globalCompositeOperation = "lighter";
+      // Luz de balizamento da marquise mesmo depois do expediente.
+      brilho(x, y - 35, 13, `rgba(255,162,65,${0.32 * noite})`);
+      ctx.fillStyle = `rgba(255,181,84,${0.8 * noite})`;
+      for (const lado of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          ctx.fillRect(x + (lado > 0 ? 9 : -30 + i * 5), y - 32 - i * 3, 21 - i * 5, 1);
+        }
+        ctx.fillRect(x + 18 * lado, y - 19, 1, 5);
+        brilho(x + 18 * lado, y - 16, 10, `rgba(255,170,74,${0.24 * noite})`);
+      }
+      ctx.fillStyle = `rgba(255,170,82,${noite * (aberto ? 0.38 : 0.19)})`;
+      for (const dx of [-10, 1]) ctx.fillRect(x + dx, y - 18, 9, 17);
+      for (let k = 0; k < 4; k++) {
+        ctx.fillStyle = `rgba(255,184,94,${noite * (0.24 - k * 0.05)})`;
+        ctx.fillRect(x - 12 - k * 2, y + 2 + k * 3, 24 + k * 4, 3);
+      }
     }
     if (aberto) { // arandelas do expediente, no mesmo ritmo dos postes
       ctx.globalCompositeOperation = "lighter";
-      for (const a of f.arandelas) { brilho(a.x, a.y + 2, 12, `rgba(255,214,140,${0.14 + 0.16 * noite})`); ctx.fillStyle = `rgba(255,240,190,${0.65 + 0.25 * noite})`; ctx.fillRect(a.x - 1, a.y - 1, 3, 2); }
+      for (const a of f.arandelas) { brilho(a.x, a.y + 5, 12, `rgba(255,214,140,${0.14 + 0.16 * noite})`); ctx.fillStyle = `rgba(255,240,190,${0.65 + 0.25 * noite})`; ctx.fillRect(a.x - 1, a.y + 3, 3, 5); }
     }
     ctx.restore();
   }
@@ -1142,6 +1243,7 @@ function brilho(x, y, r, cor) {
 }
 
 // retângulo do mundo que aparece na tela agora (rótulos e balões ficam dentro dele)
+function vistaDistante() { return cam.k / dpr < 0.7; }
 function vistaMundo() { const mw = tela.width / (2 * cam.k), mh = tela.height / (2 * cam.k); return { l: cam.x - mw, r: cam.x + mw, t: cam.y - mh, b: cam.y + mh }; }
 function tamMundo(mult) { return Math.max((11 * dpr) / cam.k, mult); }
 function fonte(peso, mult) { return `${peso} ${tamMundo(mult)}px Figtree, system-ui, sans-serif`; }
@@ -1157,17 +1259,19 @@ function desenharEtiqueta(b, t, ocupadas) {
   const S = escala, topo = (b.y - Avatar.TAM - 1) * S, v = vistaMundo(), bx0 = b.x * S;
   const est = b.trabalho && estadoDe(b.trabalho.status), espera = !!(est && est.balao);
   b.etq = null; b.selo = null;
-  ctx.font = fonte(700, 4.6);
-  const tam = tamMundo(4.6);
+  const tam = Math.max(5, 12 * dpr / cam.k);
+  ctx.font = `${tam}px Pixeloid, Figtree, sans-serif`;
   if (bx0 < v.l || bx0 > v.r || b.y * S < v.t || topo > v.b) { if (espera) setaNaBorda(b, est, v, tam, t, ocupadas); return; }
   const sel = selecionado === b.id, comNome = sel || cam.k / dpr >= 2;
   const px = comNome && b.status && Mapa.iconeStatus(b.status) ? Math.max(1, Math.round(tam / 6)) : 0, iw = px ? px * 9 + tam * 0.35 : 0;   // status da pessoa (1.6): o ícone à esquerda do nome
-  const nome = nomeCurto(b.nome), w = ctx.measureText(nome).width + tam + iw, h = tam + 6;
+  const nome = nomeCurto(b.nome), h = tam + 5;
+  const maximo = Math.min(10 * tam, v.r - v.l - 4 - (espera ? tam * 3 : 0));
+  const w = Math.min(maximo, Math.ceil(ctx.measureText(nome).width + tam + iw + 2));
   let pilula = null;
   if (comNome) {
-    const x = bx0 - w / 2;
+    const x = Math.max(v.l + 1, Math.min(Math.round(bx0 - w / 2), v.r - w - 1 - (espera ? tam * 2 + 2 : 0)));
     const bate = y => ocupadas.some(r => x < r.x + r.w + 3 && x + w + 3 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y);
-    let y = topo - h;
+    let y = Math.round(topo - h);
     for (let i = 0, n = tela.clientWidth < 600 ? 0 : 1; i < n && bate(y); i++) y -= h + 3;   // no celular, nada de pilha
     if (sel || !bate(y)) pilula = { x, y, w, h };
   }
@@ -1176,25 +1280,30 @@ function desenharEtiqueta(b, t, ocupadas) {
   if (pilula) {
     const { x, y } = pilula;
     ocupadas.push(pilula); b.etq = pilula;
-    ctx.fillStyle = sel ? "#f2f2f3" : "rgba(15,15,17,.85)";
-    arred(x, y, w, h, h / 2); ctx.fill();
-    ctx.fillStyle = sel ? "#111" : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(nome, x + w / 2 + iw / 2, y + h / 2 + 1);
+    const tinta = sel ? "#161422" : "#fff4dc";
+    ctx.fillStyle = "#14121c";
+    ctx.fillRect(x + 1, y, w - 2, h + 1); ctx.fillRect(x, y + 1, w, h - 1);
+    ctx.fillStyle = sel ? "#fff4dc" : "#211f30";
+    ctx.fillRect(x + 1, y + 1, w - 2, h - 1);
+    ctx.fillStyle = sel ? "#fff" : "#514b63";
+    ctx.fillRect(x + 2, y + 1, w - 4, 1);
+    ctx.fillStyle = tinta; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(nome, Math.round(x + w / 2 + iw / 2), y + h / 2 + 1, w - iw - tam);
     if (px) Mapa.desenharStatus(ctx, b.status, Math.round(x + tam * 0.4), Math.round(y + (h - 9 * px) / 2), px);
   }
   if (espera) { // o marcador de quem espera você: na vista geral o selo fica pequeno, as cantoneiras dizem na hora quem precisa de você
     // 4 cantoneiras em pixel em volta do boneco, na camada das etiquetas (por cima da mesa, sem pousar em móvel):
     // contorno escuro de 1 px e a cor por dentro, pulso de 2 quadros (400 ms; afastam 1 px e voltam), paradas com
     // movimento reduzido. Na vista geral, o bloco ganha mais pixels do mundo (nunca menos que ~1 px de tela)
-    const e = Math.max(1, Math.ceil((0.9 * dpr) / (S * cam.k))), abre = menosMovimento.matches ? 0 : Math.floor(t / 400) % 2;
+    const e = Math.min(6, Math.max(1, Math.ceil((0.9 * dpr) / (S * cam.k)))), abre = menosMovimento.matches ? 0 : Math.floor(t / 400) % 2;
     const [ex0, ey0, ex1, ey1] = b.dado ? CAIXA_TERMINAL : CAIXA_BONECO, cx = Math.round(b.x), cy = Math.round(b.y);
     if (S !== 1) { ctx.save(); ctx.scale(S, S); }
     Sprites.cantoneiras(ctx, cx + ex0 - e + 1, cy + ey0 - e + 1, cx + ex1 + e - 1, cy + ey1 + e - 1, "#14121c",
       Mapa.cor(est.classe === "aprovacao" ? "ambar" : "azul"), e, abre);
     if (S !== 1) ctx.restore();
     // selo "!" (aprovação) ou "?" (pergunta): sempre aparece; pulsa até a pessoa resolver no agentes.chat
-    const r = tam * 1.1;   // o ponto de interrogação tem a mesma área legível que a exclamação
-    const bx = pilula ? pilula.x + w + r * 0.8 : bx0, by = pilula ? pilula.y + h / 2 : topo - r - 1;
+    const r = vistaDistante() ? tam * 0.7 : tam;   // o ponto de interrogação tem a mesma área legível que a exclamação
+    const bx = pilula ? pilula.x + w + r + 1 : bx0, by = pilula ? pilula.y + h / 2 : topo - r - 1;
     desenharSelo(b, est, bx, by, r, t);
     ocupadas.push({ x: bx - r * 1.3, y: by - r * 1.3, w: r * 2.6, h: r * 2.6 });   // balões não cobrem o selo
   }
@@ -1204,15 +1313,18 @@ function desenharSelo(b, est, bx, by, r, t) {
   const aprov = est.classe === "aprovacao", calmo = menosMovimento.matches;
   by -= calmo ? 0 : Math.floor(t / 400) % 2;
   const cor = Mapa.rgb(Mapa.cor(aprov ? "ambar" : "azul"));
-  if (!calmo) { // anel que cresce e some
-    const f = (t % 1400) / 1400;
-    ctx.strokeStyle = `rgba(${cor},${0.85 * (1 - f)})`; ctx.lineWidth = Math.max(0.6, (1.6 * dpr) / cam.k);
-    ctx.beginPath(); ctx.arc(bx, by, r * (1 + f * 1.1), 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.fillStyle = "#1b1a26"; ctx.beginPath(); ctx.arc(bx, by, r + Math.max(0.5, dpr / cam.k), 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "#fff4dc"; ctx.lineWidth = Math.max(0.5, (1.25 * dpr) / cam.k); ctx.stroke();   // fio claro: o "!"/"?" se destaca do chão
-  ctx.fillStyle = `rgb(${cor})`; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#111"; ctx.font = fonte(800, 5.6); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(est.balao, bx, by + 1);
+  const e = Math.max(1, dpr / cam.k);
+  const selo = (raio, tinta) => {
+    ctx.fillStyle = tinta;
+    ctx.fillRect(bx - raio + 2 * e, by - raio, 2 * raio - 4 * e, 2 * raio);
+    ctx.fillRect(bx - raio, by - raio + 2 * e, 2 * raio, 2 * raio - 4 * e);
+    ctx.fillRect(bx - raio + e, by - raio + e, 2 * raio - 2 * e, 2 * raio - 2 * e);
+  };
+  selo(r + e, "#14121c");
+  selo(r, `rgb(${cor})`);
+  ctx.fillStyle = "#fff4dc"; ctx.fillRect(bx - r + 2 * e, by - r, 2 * r - 4 * e, e);
+  ctx.fillStyle = "#14121c"; ctx.font = `bold ${r * 1.3}px Pixeloid, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(est.balao, bx, by + e);
   if (b.trabalho.url) b.selo = { x: bx, y: by, r: r * 1.6 };
 }
 // quem espera você e está fora da tela: o selo pequeno na borda, com a ponta virada para onde ele está (tocar abre o pedido)
@@ -1482,6 +1594,7 @@ $("filtros-abrir").addEventListener("click", () => { filtrosAbertos = !filtrosAb
 // ---------- painel: esperando você, agentes e pedidos ---------------------------------
 function desenharPainel() {
   if (!mundo) return;
+  atualizarSalas();
   const sit = estadoDaLeitura(), txt = TEXTO_LEITURA[sit], carregando = sit === "carregando" ? " carregando" : "";
   const ags = estado.agentes || [], trs = estado.trabalhos || [];
   const nomeDe = id => (ags.find(a => a.id === id) || {}).nome || "Agente";
@@ -1897,6 +2010,7 @@ async function navegarPendenciaPredio(andar, alvo, direta) {
   avisarNavegacaoPredio("");
 }
 addEventListener("acesso:suspender", () => {
+  LinhaTempo.limpar();
   navegacaoPredio++;
   recepcaoUI?.fechar(false);
   avisarNavegacaoPredio("");
@@ -1925,7 +2039,7 @@ function focarTerminal(d) {
   seguir = null;
   const k = Vida.terminais().find(t => t.id === "terminal:" + d.id);
   irParaEscritorio(); abrirFichaTerminal(d.id);
-  if (k) moverCamera({ x: k.x, y: k.y - 10, k: Math.max(cam.k, 3.2 * dpr) }, menosMovimento.matches);   // sem k: ainda na rua, entrando
+  if (k) { marcarSala(salaEm(k)); moverCamera({ x: k.x, y: k.y - 10, k: Math.max(cam.k, 3.2 * dpr) }, menosMovimento.matches); }   // sem k: ainda na rua, entrando
   if (innerWidth <= 760 && !$("palco-cartao").classList.contains("cheio")) $("palco-cartao").scrollIntoView({ block: "start", behavior: menosMovimento.matches ? "auto" : "smooth" });
 }
 // uma linha do widget: quem (nome · programa), o que pede ou faz, e o clique leva a câmera até ele no mapa
@@ -2028,19 +2142,30 @@ function linhaTrabalho(t, nome, handle) {
 }
 
 // ---------- salas: contagem ao vivo e câmera até a sala --------------------------------
+function iconeSala(s) {
+  if (temIdentidade(s)) {
+    const ic = elem("canvas", "sala-ic sala-ic-emblema"); ic.width = ic.height = 20;
+    ic.setAttribute("aria-hidden", "true");
+    pintarEmblema(ic.getContext("2d"), s, 0, 0, 2);
+    return ic;
+  }
+  const ic = elem("span", "sala-ic ic");
+  ic.style.color = clarear(corDaSala(s), 0.4);
+  ic.append(iconeSvg(iconeDaSala(s)));
+  return ic;
+}
+
 function montarSalas() {
+  guiaSalas = GuiaSalas.montar(predio, {
+    icone: iconeSala, localizar: salaEm, resumo: abrirResumoSala,
+    geral: () => $("ver-tudo").click(),
+    ir: visitarSala,
+  });
   $("salas").replaceChildren(...[...predio.salas, ...predio.baixo].map(s => {
-    // sala como canal: o emblema do time/projeto (ou "#" na cor da sala comum), o nome e quem está na mesa
     const li = elem("li"), b = elem("button"); b.type = "button"; b.dataset.sala = s.nome;
-    let ic;
-    if (temIdentidade(s)) {
-      ic = elem("canvas", "sala-ic sala-ic-emblema"); ic.width = 20; ic.height = 20;
-      ic.setAttribute("aria-hidden", "true"); pintarEmblema(ic.getContext("2d"), s, 0, 0, 2);
-    } else {
-      ic = elem("span", "sala-ic", "#"); ic.setAttribute("aria-hidden", "true"); ic.style.color = clarear(corDaSala(s), 0.25);
-    }
+    const ic = iconeSala(s);
     b.append(ic, elem("span", "sala-nome", s.nome), elem("span", "sala-n"));
-    b.addEventListener("click", () => { irParaEscritorio(); fecharFicha(); focarSala(s); if (innerWidth <= 760) $("palco-cartao").scrollIntoView({ block: "start", behavior: menosMovimento.matches ? "auto" : "smooth" }); });
+    b.addEventListener("click", () => { irParaEscritorio(); visitarSala(s); if (innerWidth <= 760) $("palco-cartao").scrollIntoView({ block: "start", behavior: menosMovimento.matches ? "auto" : "smooth" }); });
     li.append(b, Reunioes.entrar(s.chave, s.nome));   // o "Entrar na reunião" da sala, ao lado (reunioes.js)
     // o resumo também fica aqui: com o teclado ou a lista, a sala fora da janela do mapa não fica sem caminho
     const resumo = elem("button", "sala-resumo", "resumo"); resumo.type = "button";
@@ -2048,7 +2173,6 @@ function montarSalas() {
     resumo.addEventListener("click", () => { irParaEscritorio(); fecharFicha(); abrirResumoSala(s, resumo); });
     li.append(resumo); return li;
   }));
-  atualizarSalas();
 }
 function atualizarSalas() {
   if (!mundo) return;
@@ -2067,6 +2191,7 @@ function atualizarSalas() {
       const aqui = bs.filter(x => visivel(x) && salaEm(x) === s).length + gente.filter(p => salaEm(p) === s).length;   // pela posição de agora (quem está chegando já conta)
       txt = aqui ? `${aqui} aqui` : "vazia"; ativa = false;
     }
+    guiaSalas?.ocupacao(s, s.mesas?.length && !s.projeto ? txt + " na mesa" : txt, espera);
     const n = b.querySelector(".sala-n");
     if (n.textContent !== txt) n.textContent = txt;
     n.classList.toggle("ativa", ativa && !espera); n.classList.toggle("espera", espera);
@@ -2079,6 +2204,7 @@ let fichaPendencia = null;
 let seguir = null, realce = null, assinaturaFicha = "", fichaTerm = null;   // fichaTerm: o id (da ponte) do terminal no cartão
 function focarAgente(b, { seguir: seg = false, foco = false } = {}) {
   selecionado = b.id;
+  marcarSala(salaEm(b));
   seguir = seg ? b.id : null;
   moverCamera({ x: b.x, y: b.y - 10, k: Math.max(cam.k, 3.2 * dpr) }, menosMovimento.matches);
   Som.evento("selecionar");   // um bipe curto de 2 notas, só com o som ligado
@@ -2150,7 +2276,15 @@ function renderFicha() {
     ...(t ? [document.createTextNode(" "), elem("span", "ficha-tempo suave", tempoNoEstado(t))] : []));
   if (t) linha("Fazendo", document.createTextNode(t.rotulo || "Tarefa sem descrição"));
   linha("Onde", document.createTextNode(ondeEsta(b)));
-  if (!Brincar.demo && !Andar.perfil(config).noSaguao) linhaDetalhe("Hoje", LinhaTempo.noCard(b.id));   // a linha do tempo (linha_tempo.js)
+  if (!Brincar.demo && !Andar.perfil(config).noSaguao) {
+    // Se o histórico opcional estiver desligado, aproveita os eventos já exibidos neste andar.
+    const recentes = eventosDe(estado).filter(v => v.agente === b.handle && FRASES_EVENTO[v.tipo] && Number.isFinite(Date.parse(v.em)))
+      .slice(0, 3).reverse().map(v => ({ em: Date.parse(v.em), texto: FRASES_EVENTO[v.tipo] }));
+    if (!recentes.length && t?.desde && Number.isFinite(Date.parse(t.desde))) {
+      recentes.push({ em: Date.parse(t.desde), texto: textoEstado(contexto) });
+    }
+    linhaDetalhe("Atividade", LinhaTempo.noCard(b.id, recentes));
+  }
   if (social && !Brincar.demo) linhaDetalhe("Amizades", secaoAmizades(b));   // a demonstração não tem amizades: nada vai ao servidor
   const acoes = elem("div", "acoes");
   if (resp) { // uma caixa só: a resposta mora na página Conversas, e a ficha leva até ela
@@ -3609,7 +3743,7 @@ $("tentar").addEventListener("click", () => { $("faixa-erro-txt").textContent = 
 
 // ---------- som --------------------------------------------------------------------
 // painel de som: liga/desliga geral, volume e cada tipo de som
-const CATEGORIAS = [["teclado", "Teclado de quem digita"], ["conversa", "Conversas (simlês)"], ["jogos", "Jogos"], ["avisos", "Avisos de aprovação"], ["clima", "Chuva e trovão"], ["ambiente", "Portas e ambiente"], ["voz", "Voz das pessoas"]];
+const CATEGORIAS = [["teclado", "Teclado de quem digita"], ["conversa", "Conversas (simlês)"], ["jogos", "Jogos"], ["avisos", "Avisos de aprovação"], ["clima", "Chuva e trovão"], ["ambiente", "Portas e ambiente"], ["trilha", "Trilha dinâmica"], ["voz", "Voz das pessoas"]];
 function montarPainelSom() {
   const p = $("painel-som"), c = Som.config;
   p.replaceChildren();
@@ -3651,6 +3785,8 @@ tela.addEventListener("wheel", ev => {
   cam.alvo = null; seguir = null; cam.k = limitarK(roda.k);
   const depois = paraMundo(ev.clientX, ev.clientY);
   cam.x += antes.x - depois.x; cam.y += antes.y - depois.y;
+  prenderCamera(cam);
+  marcarSala(cam.k === kMinimo() ? null : salaEm(cam));
 }, { passive: false });
 // agente mais perto do ponto (no mundo) e selo "!"/"?" que foi tocado
 function agenteEm(p, raio) {
@@ -3716,8 +3852,16 @@ tela.addEventListener("pointerup", ev => {
   soltarDedo(ev); tela.style.cursor = "";
   if (dedos.size) return;
   arrasto = null;
-  if (!toque || !mundo) return;
+  if (!toque || !mundo) {
+    if (mundo) marcarSala(cam.k === kMinimo() ? null : salaEm(cam));
+    return;
+  }
   const p = paraMundo(ev.clientX, ev.clientY);
+  if (vistaDistante()) {
+    const sala = salaEm(p);
+    if (sala) visitarSala(sala);
+    return;
+  }
   const selo = seloEm(p);
   if (selo && esperaVoce(selo)) { window.open(selo.trabalho.url, "_blank", "noopener"); return; }   // aprovar continua só no agentes.chat
   const perto = agenteEm(p, ev.pointerType === "touch" ? 16 : 12);
@@ -3730,7 +3874,7 @@ tela.addEventListener("pointerup", ev => {
   if (q) { abrirMural(q.canal, q.sala); return; }
   const pessoa = pessoaEm(p, ev.pointerType === "touch" ? 16 : 12);
   if (pessoa) { abrirEquipe(true, pessoa.ref); return; }   // a pessoa da equipe: a lista abre nela (ir até, acenar)
-  const s = [...predio.salas, ...predio.baixo].find(r => r.placaRet && p.x >= r.placaRet.x && p.x <= r.placaRet.x + r.placaRet.w + 20 && p.y >= r.placaRet.y && p.y <= r.placaRet.y + r.placaRet.h);
+  const s = salaDaPlacaEm(p);
   if (s) { abrirResumoSala(s, tela); return; }
   if (Brincar.tocar(p, ev.pointerType)) return;   // objeto do mapa (TV, café, sino…)
   const daPorta = salaDaPortaEm(p);
@@ -3744,7 +3888,12 @@ tela.addEventListener("pointermove", ev => {
   const card = $("cartao-agente");
   if (ev.pointerType !== "mouse" || !mundo || (arrasto && arrasto.moveu)) { card.hidden = true; return; }
   const p = paraMundo(ev.clientX, ev.clientY);
-  const perto = seloEm(p) || agenteEm(p, 11), npc = !perto && window.Zeladoria && Zeladoria.npcEm(p), objeto = npc || Brincar.sobre(p) || muralEm(p) || pessoaEm(p, 11) || terminalEm(p) || salaDaPortaEm(p);
+  if (vistaDistante()) {
+    card.hidden = true;
+    tela.style.cursor = salaEm(p) ? "zoom-in" : "";
+    return;
+  }
+  const perto = seloEm(p) || agenteEm(p, 11), npc = !perto && window.Zeladoria && Zeladoria.npcEm(p), objeto = npc || salaDaPlacaEm(p) || Brincar.sobre(p) || muralEm(p) || pessoaEm(p, 11) || terminalEm(p) || salaDaPortaEm(p);
   tela.style.cursor = perto || objeto ? "pointer" : "";
   if (npc) cartaoNpc(npc, ev.clientX, ev.clientY); else mostrarCartao(perto, ev.clientX, ev.clientY);
 });
@@ -3774,10 +3923,17 @@ function mostrarCartao(perto, cx, cy) {
   card.hidden = false;
 }
 tela.addEventListener("pointerleave", () => { $("cartao-agente").hidden = true; Brincar.sobre({ x: -1e9, y: -1e9 }); });
-tela.addEventListener("dblclick", ev => { const s = predio && salaEm(paraMundo(ev.clientX, ev.clientY)); if (s) { fecharFicha(); focarSala(s); } });
+tela.addEventListener("dblclick", ev => { const s = predio && salaEm(paraMundo(ev.clientX, ev.clientY)); if (s) visitarSala(s); });
 $("zoom-mais").addEventListener("click", () => moverCamera({ x: cam.x, y: cam.y, k: degrau(true) }));
 $("zoom-menos").addEventListener("click", () => { seguir = null; moverCamera({ x: cam.x, y: cam.y, k: degrau(false) }); });
-$("ver-tudo").addEventListener("click", () => { fecharFicha(); marcarSala(null); verTudo(); });
+$("ver-fachada").addEventListener("click", () => {
+  if (!predio?.fachada) return;
+  fecharFicha(); fecharResumoSala(false); marcarSala(null);
+  seguir = null; cam.mexeu = true;
+  const { x, y } = predio.fachada.porta;
+  moverCamera({ x, y: y + 9, k: Math.max(2, Math.min(4, Math.floor(vw / 110))) * dpr });
+});
+$("ver-tudo").addEventListener("click", () => { fecharFicha(); fecharResumoSala(false); verTudo(); });
 function telaCheia(ligar) {
   const c = $("palco-cartao"); if (ligar === c.classList.contains("cheio")) return;
   c.classList.toggle("cheio", ligar); document.body.classList.toggle("travado", ligar);
@@ -3854,7 +4010,7 @@ document.addEventListener("keydown", ev => {
   if (ev.key === "/" && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); irParaBusca(); }
   else if (ev.key === "+" || ev.key === "=") moverCamera({ x: cam.x, y: cam.y, k: degrau(true) });
   else if (ev.key === "-") { seguir = null; moverCamera({ x: cam.x, y: cam.y, k: degrau(false) }); }
-  else if (ev.key === "0") { fecharFicha(); verTudo(); }
+  else if (ev.key === "0") $("ver-tudo").click();
 });
 // ---------- visitantes: quem mais está olhando (o /api/estado manda os outros, sem a própria sessão) ----------
 let aparecer = true;   // "Aparecer no escritório", por navegador (ligado por padrão)
@@ -4060,6 +4216,11 @@ function ligarTV() {
     cena: () => { const c = socialLigada() && estado.social.cena; return c && typeof c.id === "string" && (c.tipo === "briga" || c.tipo === "greve") ? c : null; },
     salaDaCena: () => (predio.ringue && predio.ringue.sala) || null,
     salasComGente, seguirAgente, enquadrar,
+    destaque(sala, ciclo) {
+      const gente = [...mundo.bonecos.values()].filter(b => b.handle && visivel(b) && salaEm(b) === sala);
+      const b = gente[ciclo % gente.length];
+      return b && { handle: b.handle, ap: b.ap, nome: b.nome, atividade: textoEstado(b) };
+    },
     temAgente: h => !!porHandle(h),
     agente: h => { const b = porHandle(h); return b ? { nome: b.nome, ap: b.ap } : null; },
     frase: tipo => FRASES_EVENTO[tipo] || "",
@@ -4082,7 +4243,13 @@ function fotografar(out, largura) {
   desenharCena(t);
   return true;
 }
-function marcarSala(s) { for (const b of $("salas").querySelectorAll("button")) b.setAttribute("aria-current", String(!!s && b.dataset.sala === s.nome)); }
+function marcarSala(s) {
+  guiaSalas?.selecionar(s);
+  for (const b of $("salas").querySelectorAll("[data-sala]")) {
+    const valor = String(!!s && b.dataset.sala === s.nome);
+    if (b.getAttribute("aria-current") !== valor) b.setAttribute("aria-current", valor);
+  }
+}
 
 // ---------- relógio e atualizações de 1 s -----------------------------------------
 // faixa acima do mapa enquanto o escritório está fechado; segue a hora do mapa (?hora, Simulação, demonstração)
@@ -4110,6 +4277,10 @@ setInterval(() => {
   mostrarExpediente(c.h);
   if (!predio || !mundo || document.hidden) return;
   atualizarEstados(); atualizarSalas(); mostrarConexao();
+  if (seguir) {
+    const alvo = boneco(seguir) || Vida.terminais().find(k => k.id === seguir);
+    if (alvo && visivel(alvo)) marcarSala(salaEm(alvo));
+  }
   if (!$("ficha").hidden) renderFicha();
 }, 1000);
 
@@ -4175,6 +4346,13 @@ $("recolher").addEventListener("click", () => recolherLateral(true));
 $("fechar-menu").addEventListener("click", () => fecharGaveta(true));
 $("veu").addEventListener("click", () => fecharGaveta(true));
 $("topo-busca").addEventListener("click", irParaBusca);
+$("atalho-tv").addEventListener("click", () => $("modo-tv").click());
+$("dock-agentes").addEventListener("click", irParaBusca);
+$("dock-mapa").addEventListener("click", () => {
+  $("palco-cartao").scrollIntoView({ block: "center" });
+  tela.focus({ preventScroll: true });
+});
+$("dock-rever").addEventListener("click", () => $("abrir-timelapse").click());
 menuLargo.addEventListener("change", aplicarLateral);
 for (const id of ["t-salas", "t-agentes"]) $(id).addEventListener("click", () => {   // seções recolhíveis da lateral
   const b = $(id), abrir = b.getAttribute("aria-expanded") !== "true";
@@ -4200,7 +4378,8 @@ function mostrarElevador() {
   // os links do escritório que levam ao OAuth e ao modo construção seguem o andar atual
   const principal = Andar.atual === Andar.PRINCIPAL;
   for (const a of document.querySelectorAll("[data-conectar]")) a.setAttribute("href", "/oauth/conectar" + (principal ? "" : `?andar=${Andar.atual}`));
-  if (!Brincar.demo) for (const a of document.querySelectorAll("#as-construcao a, #m-construcao a")) a.setAttribute("href", "construir.html" + (principal ? "" : `#andar=${Andar.atual}`));
+  if (Brincar.demo) $("atalho-decorar").href = "construir.html?demo=1";
+  else for (const a of document.querySelectorAll("#as-construcao a, #m-construcao a, #atalho-decorar")) a.setAttribute("href", "construir.html" + (principal ? "" : `#andar=${Andar.atual}`));
   const chave = JSON.stringify(andares);
   const atual = andares.find(a => a.id === Andar.atual) || andares[0];
   for (const caixa of document.querySelectorAll("[data-elevador]")) {
@@ -4267,6 +4446,8 @@ async function trocarAndar(id, aviso) {
   const anterior = Andar.atual;
   if (id === anterior) { mostrarElevador(); return; }
   trocando = true;
+  globalThis.Comando?.suspender();
+  Timelapse.suspender(); LinhaTempo.limpar();
   window.Mesa?.encerrar();
   window.AcoesBots?.fechar();
   Andar.definir(id);
@@ -4290,12 +4471,16 @@ async function trocarAndar(id, aviso) {
     const carregou = await buscar(true);
     if (geracao !== Andar.geracao) return false;
     ligarAoVivo();
+    if (carregou && $("tela")?.animate && !menosMovimento.matches) $("tela").animate([
+      { clipPath: "inset(0 49% 0 49%)", opacity: 0.4 }, { clipPath: "inset(0)", opacity: 1 }
+    ], { duration: 360, easing: "steps(9, end)" });
     anunciarAndar(aviso || `Você está no andar ${nomeDoAndar(Andar.atual)}.`);
     return !!carregou && Andar.atual === id;
   } catch (e) {
     trocando = false;
     if (id === Andar.PRINCIPAL) { falhou = true; mostrarConexao(); atualizarEstados(); setTimeout(() => location.reload(), 10000); return; }   // como a carga inicial
     Andar.definir(anterior);
+    globalThis.Comando?.atualizar();
     if (e instanceof AndarInvalido && Array.isArray(config.andares)) config.andares = config.andares.filter(a => a.id !== id);
     mostrarElevador();
     if (estado && estadoAndar === Andar.atual) desenharPainel();   // a fila do andar de antes volta com a leitura que já estava na tela
@@ -4402,6 +4587,11 @@ Avisar.iniciar({ demo: () => Brincar.demo });
 Reunioes.iniciar({ salas: () => (predio ? [...predio.salas, ...predio.baixo] : []) });
 Timelapse.iniciar({
   fotografar,
+  escopo() {
+    if (Apresentacao.ligado() || !recepcaoDoAndarAtual() || (window.AcessoSessao && !AcessoSessao.paginaAtiva())) return "";
+    const conta = chaveContaFavoritos();
+    return conta ? JSON.stringify([conta, Andar.atual]) : "";
+  },
   podeGravar: () => !!predio && !naSimulacao() && !Brincar.demo && !Expediente.fora(Ceu.agora().h),
   demo: () => Brincar.demo,
 });

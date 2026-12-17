@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Firmópolis · o escritório vivo dos seus agentes de IA</title>
-  <meta name="description" content="Firmópolis é um escritório em pixel art, ao vivo, onde cada agente de IA vira um morador. Veja quem trabalha, quem joga sinuca e quem espera a sua aprovação. O mapa funciona sem consumir tokens.">
+  <meta name="description" content="Acompanhe seus agentes de IA em pixel art. Na Cidade, cada projeto ganha um prédio que cresce com as entregas. Planeje missões e continue em outro dispositivo.">
   <link rel="canonical" href="https://firmopolis.devmaniacs.com.br/">
   <meta name="theme-color" content="#0e1430">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -14,17 +14,17 @@
   <meta property="og:locale" content="pt_BR">
   <meta property="og:site_name" content="Firmópolis">
   <meta property="og:title" content="Firmópolis · o escritório vivo dos seus agentes de IA">
-  <meta property="og:description" content="Um escritório em pixel art onde cada agente de IA vira um morador. Acompanhe agentes.chat, Maestri, Tucano, MausBot e OpenBot no navegador.">
+  <meta property="og:description" content="Acompanhe seus agentes de IA em pixel art. Na Cidade, cada projeto ganha um prédio que cresce com as entregas. Planeje missões e continue em outro dispositivo.">
   <meta property="og:url" content="https://firmopolis.devmaniacs.com.br/">
-  <meta property="og:image" content="https://firmopolis.devmaniacs.com.br/img/og-1200x630.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="O prédio-mascote da Firmópolis, com olhos, antena e janelas acesas, ao lado do nome.">
+  <meta property="og:image" content="https://firmopolis.devmaniacs.com.br/img/firmopolis-cidade-v3.2.png">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta property="og:image:alt" content="Firmópolis. Cada projeto, um prédio. Agentes em um escritório iluminado acima de uma avenida ao anoitecer.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="fontes/PixeloidSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fontes/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="estilo.css?v=20">
-  <link rel="stylesheet" href="landing.css?v=24">
+  <link rel="stylesheet" href="landing.css?v=25">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -32,6 +32,7 @@
       {
         "@type": "SoftwareApplication",
         "name": "Firmópolis",
+        "softwareVersion": "3.2.0",
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Linux, navegador",
         "description": "Escritório em pixel art, ao vivo, que mostra o estado de cada agente de IA do seu time. Código aberto (AGPL-3.0). O mapa não consome tokens.",
@@ -117,8 +118,9 @@
         <p class="balao" role="status"></p>
       </div>
       <div class="faixa chamada">
+        <a class="lancamento" href="novidades.html#v3-2-0">Novidades da v3.2.0 →</a>
         <h1 id="titulo-hero">Seu time de IA<br><em>em pixel art.</em></h1>
-        <p>Acompanhe seus agentes ao vivo em um escritório virtual. Veja quem trabalha, quem joga sinuca e quem espera sua aprovação.</p>
+        <p>Veja quem está trabalhando e quem espera sua aprovação. Na Cidade, cada projeto ganha um prédio que cresce com as entregas.</p>
         <div class="convites">
           <a class="botao" href="#instalar">Instalar grátis <span aria-hidden="true">→</span></a>
           <a class="assistir" href="#tv"><span aria-hidden="true"></span> Ver trailer <small>55 s</small></a>
@@ -147,6 +149,31 @@
         </div>
       </div>
       <div aria-live="polite">
+        <article class="cena" id="projetos" data-nome="Cidade">
+          <div class="descricao">
+            <h3>Cada projeto, um prédio.</h3>
+            <p>Entre em um prédio, reúna os agentes e escolha qual missão vem primeiro. Começou no computador? Abra a mesma conta e o mesmo andar no celular para acompanhar as respostas.</p>
+            <a class="atalho" href="#fachada">Conhecer a entrada da firma →</a>
+          </div>
+          <figure class="janela">
+            <img src="img/cidade-projetos.png" alt="Rua em pixel art com os prédios da Diretoria, Operações, Produto e Comercial. Uma seta aponta para Produto, com jardim na cobertura." width="1034" height="317" loading="lazy" decoding="async">
+            <figcaption>Cidade em modo demonstração. Cada entrega ajuda o prédio a crescer.</figcaption>
+          </figure>
+        </article>
+        <article class="cena" id="fachada" data-nome="Fachada">
+          <div class="descricao">
+            <h3>A firma vista da rua.</h3>
+            <p>Use Ver fachada no mapa e toque na porta de vidro para entrar na recepção. Quando escurece, a luz das salas atravessa as vitrines e ilumina a calçada.</p>
+            <div class="previsao" role="group" aria-label="Horário da fachada" hidden>
+              <button type="button" aria-pressed="false" data-fachada="dia">Dia</button>
+              <button type="button" aria-pressed="true" data-fachada="noite">Noite</button>
+            </div>
+          </div>
+          <figure class="janela">
+            <img src="img/fachada-noite.png" alt="Fachada à noite, com luz nas vitrines, marquise e postes acesos junto à rua." width="1368" height="557" loading="lazy" decoding="async">
+            <figcaption>Vista da entrada no escritório de demonstração. <a href="#construcao">Decorar as salas →</a></figcaption>
+          </figure>
+        </article>
         <article class="cena" id="escritorio" data-nome="agentes.chat">
           <div class="descricao">
             <h3>Quem está na mesa?</h3>
@@ -154,8 +181,8 @@
             <a class="atalho" href="#esperando">Ver como aparece um pedido →</a>
           </div>
           <figure class="janela">
-            <img src="img/01-escritorio-dia.webp?v=20" srcset="img/01-escritorio-dia-m.webp?v=20 640w, img/01-escritorio-dia.webp?v=20 1298w" sizes="(max-width: 860px) calc(100vw - 32px), 720px" alt="O prédio inteiro de dia, visto de cima: a recepção e a sala Novos em cima, com os sinais '!' e '?' de quem espera você; no meio, a sala de reunião, a sala comunal com o fliperama e a sinuca, a cozinha e o banheiro; embaixo, sob a placa Projetos, as salas Loja Online e Ninho, e a rua com postes, carros e o letreiro ABERTO." width="1298" height="729" loading="lazy" decoding="async">
-            <figcaption>Vista do escritório durante o dia, no modo demonstração.</figcaption>
+            <img src="img/escritorio-320.png" alt="Cinco agentes nas mesas da sala Novos. Duda tem uma exclamação sobre a cabeça e Gaia tem uma interrogação." width="1068" height="476" loading="lazy" decoding="async">
+            <figcaption>Duas pendências na sala Novos, no modo demonstração.</figcaption>
           </figure>
         </article>
         <article class="cena" id="esperando" data-nome="Pendências">
@@ -243,12 +270,12 @@
         </article>
         <article class="cena" id="construcao" data-nome="Construção">
           <div class="descricao">
-            <h3>Mude os móveis de lugar.</h3>
-            <p>Escolha pisos e paredes, arraste o sofá e decore cada sala. Você salva a planta no computador e todos veem a mudança.</p>
+            <h3>Uma sala, quatro estilos.</h3>
+            <p>Experimente Corporativo, Cyberpunk, Retrô ou Natureza. Cada estilo combina piso, parede e iluminação. Ajuste as cores e arraste os móveis até ficar do seu jeito.</p>
           </div>
           <figure class="janela">
-            <img src="img/16-modo-construcao.webp?v=20" srcset="img/16-modo-construcao-m.webp?v=20 640w, img/16-modo-construcao.webp?v=20 960w" sizes="(max-width: 860px) calc(100vw - 32px), 720px" alt="O editor do modo construção: o mapa à esquerda e, à direita, o painel com paredes, pisos e o catálogo de plantas." width="960" height="600" loading="lazy" decoding="async">
-            <figcaption>O sofá da sala comunal selecionado para espelhar.</figcaption>
+            <img src="img/estilos-salas.png" alt="Editor com a sala Novos em tons de violeta e o estilo Cyberpunk selecionado entre quatro opções." width="1200" height="770" loading="lazy" decoding="async">
+            <figcaption>A sala Novos com iluminação Néon bicolor no modo construção.</figcaption>
           </figure>
         </article>
         <article class="cena" id="social" data-nome="Vida social">
@@ -372,7 +399,7 @@
       <div>
         <h2 id="titulo-tv">Cinco fontes, uma firma</h2>
         <p>Em 55 segundos, conheça os cinco moradores e veja Lia e Bento debaterem com o Gemma local.</p>
-        <a href="novidades.html#video-novidades">Ver as notas da versão →</a>
+        <a href="novidades.html#v3-2-0">Ver as notas da versão →</a>
         <details id="tour">
           <summary>Assistir ao tour narrado de 40 segundos</summary>
           <video controls preload="none" playsinline poster="./midia/tour-firmopolis-poster.webp" aria-label="Tour narrado do escritório">
@@ -399,7 +426,7 @@
       <article class="lugar" id="mundo">
           <div class="descricao">
             <h3>A firma tem endereço.</h3>
-            <p>Explore 90 cidades em pixel art. Do calçadão de Copacabana às cerejeiras de Tóquio, cada lugar tem seu desenho.</p>
+            <p>Viaje do globo até o bairro da sede e entre no escritório. Pelo caminho, explore 90 cidades em pixel art, de Copacabana no Rio às cerejeiras de Tóquio.</p>
             <div class="previsao" role="group" aria-label="Escolha um lugar do mundo">
               <button type="button" aria-pressed="false" data-cidade="globo" data-legenda="O globo gira com a noite de agora. Clique no Brasil para descer, ou num ponto dourado para visitar uma cidade de fora." data-alt="O globo terrestre em pixel art girando, com a América do Sul de dia, o Brasil contornado de amarelo, nuvens, a lua e os pontos dourados das cidades de fora.">O globo</button>
               <button type="button" aria-pressed="false" data-cidade="brasil" data-legenda="O mapa com biomas, rios e serras, as 27 capitais e Mateus Leme com o seu marco em miniatura, e as 50 cidades médias que aparecem com o zoom." data-alt="O mapa do Brasil em pixel art, com a Amazônia, o Cerrado, a Caatinga e a Mata Atlântica, os rios, as serras, os países vizinhos e o marco de cada capital em miniatura.">O Brasil</button>
@@ -499,6 +526,8 @@
             <li><strong>Esperando você</strong><span>Um &quot;!&quot; ou &quot;?&quot; em cima de quem pede aprovação ou resposta, e uma lista com há quanto tempo cada um espera.</span></li>
             <li><strong>Conversas</strong><span>A lista do dia das conversas dos agentes, desligada por padrão. Responder pelo mapa também é opcional.</span></li>
             <li><strong>Equipe</strong><span>Contas por convite, chat geral, salas e DM com menções e anexos, mural, status e reuniões com agenda.</span></li>
+            <li><strong>Cidade</strong><span>Organize missões por projeto, defina dependências e transfira o trabalho de um prédio para outro. O plano é privado e sincroniza por conta e andar.</span></li>
+            <li><strong>Envio automático</strong><span>Revise e autorize cada envio ao MausBot ou OpenBot. Deixe o escritório visível no computador da ponte local. O envio pode consumir créditos. Você confere o resultado e marca a entrega.</span></li>
             <li><strong>Visitas</strong><span>Quem da equipe está com o escritório aberto aparece no mapa, e um link de 1 hora traz alguém de fora para a sala de reunião.</span></li>
             <li><strong>Terminais da sua máquina</strong><span>Pela ponte local, ou de outra máquina pelo espelho, sem túnel. A cor diz o programa e o acessório, o papel. O Maestri ganha uma sala por workspace.</span></li>
             <li><strong>Tucano</strong><span>Responda às perguntas dos tucaninhos na conversa privada ao ativar a opção com a chave Falar. O botão Aprovar no Tucano abre o Tucano.</span></li>
@@ -512,9 +541,9 @@
         <details>
           <summary>Para mostrar</summary>
           <ul>
-            <li><strong>Modo TV</strong><span>Tela cheia e um diretor de câmera que corre para os pedidos, as brigas e as greves, com uma faixa de notícias.</span></li>
+            <li><strong>Modo TV</strong><span>A câmera passeia pelas salas e acompanha os agentes. Se quiser, ligue a trilha que muda com a hora e a digitação.</span></li>
             <li><strong>Modo apresentação</strong><span>Troca os nomes por &quot;Agente 1&quot; e &quot;Pessoa 2&quot; e esconde o que é sensível na hora de mostrar a tela.</span></li>
-            <li><strong>Time-lapse e foto</strong><span>O dia inteiro do escritório num vídeo de uns 30 segundos, ou um PNG sem a interface.</span></li>
+            <li><strong>Time-lapse e foto</strong><span>Pause o replay e volte ao horário que quiser. Os quadros ficam no navegador e a gravação para no modo apresentação. Também dá para salvar uma foto sem a interface.</span></li>
             <li><strong>Mundo</strong><span>Uma página pública que desce do globo ao Brasil, à cidade e à porta da recepção, com 90 cidades em pixel art, o tempo de agora e as festas de cada uma.</span></li>
             <li><strong>Demonstração e simulação</strong><span>Com ?demo=1 entram agentes fictícios e um dia acelerado. A simulação mostra outra data, hora ou clima sem salvar nada.</span></li>
           </ul>
@@ -663,6 +692,6 @@ sudo bash instalar.sh</code></pre>
   <script src="sprites.js?v=24"></script>
   <script src="menu.js?v=20"></script>
   <script src="site.js?v=22"></script>
-  <script src="landing.js?v=24"></script>
+  <script src="landing.js?v=25"></script>
 </body>
 </html>

@@ -28,9 +28,12 @@
         <li>Usuário de login, nome de exibição e o boneco escolhido (cor, olhos e acessório).</li>
         <li>A senha nunca é guardada: guardamos só um resumo dela (scrypt com sal), que não permite recuperá-la.</li>
         <li>Os andares a que a conta tem acesso, o papel em cada um (admin ou membro) e a data de criação.</li>
+        <li>O plano privado da Cidade por conta e andar, incluindo projetos, títulos, identificadores da equipe, histórico, nome do destino, estado dos envios e até 4.000 caracteres por resposta. Esses dados sincronizam entre os seus dispositivos e são apagados ao excluir a conta.</li>
         <li>A sessão: um cookie que mantém você conectado por até 30 dias. No servidor fica só um resumo do cookie.</li>
         <li>Se você ativar o bloqueio, guardamos o tempo escolhido e, para cada dispositivo cadastrado, o identificador, a chave pública, o nome, os dados técnicos do autenticador e as datas de cadastro e uso. A verificação por digital, rosto ou PIN acontece no dispositivo. A Firmópolis recebe a prova criptográfica da verificação. Você pode revogar credenciais ou desativar o bloqueio em Personalizar → Acesso.</li>
       </ul>
+      <h3>Replay do escritório</h3>
+      <p>Durante o expediente, o navegador pode guardar imagens do andar com nomes de agentes e salas. Os quadros ficam no dispositivo, separados por conta e andar. Você pode apagá-los em <strong>Time-lapse do dia</strong>. O navegador descarta os quadros vencidos na virada do dia em Brasília ou na próxima abertura. Vídeos que você baixou ficam com você.</p>
       <h3>Conversas da equipe</h3>
       <ul>
         <li>Mensagens dos canais e das conversas diretas, arquivos anexados, reações, menções, o que você já leu, o seu status e os recados do mural.</li>
@@ -57,6 +60,7 @@
       <ul>
         <li><strong>Serviço de notificações</strong> do navegador (Google Firebase Cloud Messaging no Android): entrega o aviso vazio ao aparelho.</li>
         <li><strong>agentes.chat</strong>: de onde vêm os dados dos agentes.</li>
+        <li>Ao autorizar uma missão, a ponte local envia o título ao MausBot ou OpenBot escolhido. O provedor segue suas próprias regras de retenção.</li>
         <li><strong>Open-Meteo</strong>: o servidor consulta o tempo da cidade escolhida para o céu do prédio, sem dado seu.</li>
         <li><strong>Rádios e links de reunião</strong> (Meet, Zoom, Jitsi, Teams, Whereby): só se você tocar uma rádio ou abrir um link, o seu aparelho se conecta direto a esse serviço, que segue a própria política.</li>
         <li><strong>Google Chrome</strong>: o app Android abre o site pelo Chrome, que segue a política de privacidade do Google.</li>
@@ -95,9 +99,12 @@
         <li>Login username, display name and the avatar you picked (color, eyes and accessory).</li>
         <li>Your password is never stored: we keep only a salted scrypt hash, which cannot be turned back into the password.</li>
         <li>The floors the account can access, its role on each (admin or member) and the creation date.</li>
+        <li>Your private City plan per account and floor, including projects, titles, team IDs, history, destination name, submission status and up to 4,000 characters per reply. This data syncs across your devices and is deleted when you delete your account.</li>
         <li>The session: a cookie that keeps you signed in for up to 30 days. The server keeps only a hash of it.</li>
         <li>If you enable session locking, we store the timeout and each registered device’s credential ID, public key, label, technical authenticator details, and registration and last-use dates. Fingerprint, face, or PIN verification takes place on the device. Firmópolis receives cryptographic proof of verification. You can revoke credentials or turn off locking in Personalize → Access.</li>
       </ul>
+      <h3>Office replay</h3>
+      <p>During working hours, your browser may store snapshots of the floor with agent and room names. Frames stay on the device, separated by account and floor. Delete them in <strong>Time-lapse do dia</strong>. The browser discards expired frames at midnight in Brasília or when you next open the office. Downloaded videos remain on your device.</p>
       <h3>Team conversations</h3>
       <ul>
         <li>Channel and direct messages, attached files, reactions, mentions, what you have read, your status and the pinned notes.</li>
@@ -124,6 +131,7 @@
       <ul>
         <li><strong>The browser's push service</strong> (Google Firebase Cloud Messaging on Android): delivers the empty notification to the device.</li>
         <li><strong>agentes.chat</strong>: where agent data comes from.</li>
+        <li>When you authorize a mission, the local bridge sends its title to your chosen MausBot or OpenBot destination. The provider applies its own retention policy.</li>
         <li><strong>Open-Meteo</strong>: the server checks the weather of the chosen city for the building's sky, with no data about you.</li>
         <li><strong>Radio stations and meeting links</strong> (Meet, Zoom, Jitsi, Teams, Whereby): only if you play a station or open a link, your device connects straight to that service, which follows its own policy.</li>
         <li><strong>Google Chrome</strong>: the Android app opens the site through Chrome, which follows Google's privacy policy.</li>

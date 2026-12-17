@@ -124,3 +124,11 @@ body.construir { overflow: hidden; }
   .dica-por { width: max-content; max-width: calc(100% - 24px); white-space: normal; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#ed-estilos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:10px 0; }
+.ed-estilo { display:flex; align-items:center; gap:8px; text-align:left; color:var(--texto); background:var(--cartao2); padding:5px; min-height:44px; font:600 13px Figtree,sans-serif; border:2px solid var(--borda); }
+.ed-estilo canvas { width:46px; image-rendering:pixelated; }
+.ed-estilo:hover { background:var(--cartao3); }
+.ed-estilo[aria-pressed=true] { border-color:var(--destaque); color:var(--creme); }
+#ed-filtro { margin-bottom:12px; }
+#catalogo .item-cat[hidden] { display:none; }
+@media (max-width:360px) { .ed-estilo canvas { width:30px; } }

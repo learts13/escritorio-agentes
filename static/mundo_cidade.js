@@ -290,6 +290,7 @@ const MundoCidade = (() => {
     }
     // A distância ao longo da volta vale também na emenda. A faixa é reservada para quem já começou a atravessar.
     function andarMalha(c, dt) {
+      if (c.parada > 0) { c.parada -= dt; return; }
       const m = p.malha, s = (c.s + c.v * dt) % m.pista.L;
       for (const o of carros) {
         if (o === c) continue;
@@ -302,6 +303,7 @@ const MundoCidade = (() => {
         const f = p.rede.faixaPorAresta[CidadePlanta.chaveAresta(a.de, a.para)];
         if (f && f.carros && Math.hypot(posicao.x - f.centro[0], posicao.y - f.centro[1]) < 23) return;
       }
+      if (c.coletivo && s < c.s) c.parada = 1.6;
       c.s = s; c.x = posicao.x; c.y = posicao.y; c.angulo = posicao.angulo;
     }
     function esperaFaixa(a) {
@@ -432,7 +434,49 @@ const MundoCidade = (() => {
         vida.pombos++;
       }
     }
+    // A feira ocupa uma lateral livre da praça, no mesmo plano das pessoas.
+    // A paleta e o produto da banca seguem a região. Festas têm a praça inteira.
+    let feira = null;
+    function montarFeira() {
+      const c = info(id), uf = c.uf;
+      const [produto, toldo, fruta] = c.fora ? ["flores", "#a04479", "#ffc6e0"]
+        : /^(AC|AM|AP|PA|RO|RR|TO)$/.test(uf) ? ["açaí", "#168875", "#994898"]
+        : /^(AL|BA|CE|MA|PB|PE|PI|RN|SE)$/.test(uf) ? ["caju", "#cd5435", "#ffab30"]
+        : /^(DF|GO|MS|MT)$/.test(uf) ? ["pequi", "#638b35", "#f1c32b"]
+        : /^(PR|RS|SC)$/.test(uf) ? ["uva", "#79428a", "#ad75cc"]
+        : uf === "MG" ? ["queijos", "#b84436", "#f7c45d"]
+        : c.litoral ? ["água de coco", "#138b97", "#91d34e"] : ["café", "#a54b38", "#b9673f"];
+      const [x0, y0, x1, y1] = p.praca.r, escala = p.cena ? 1 : 2;
+      const margem = p.cena ? p.praca.fonte[0] / 2 : 25;
+      const direita = x1 - p.praca.x >= p.praca.x - x0;
+      if (Math.max(x1 - p.praca.x, p.praca.x - x0) < margem + 18 * escala || y1 - y0 < 16 * escala) return null;
+      return { feira: true, x: Math.round(direita ? x1 - 10 * escala : x0 + 10 * escala), y: y1 - 2,
+        escala, produto, toldo, fruta };
+    }
+    function banca(ctx, s, t) {
+      ctx.save(); ctx.translate(s.x, s.y); ctx.scale(s.escala, s.escala);
+      const pintar = (cor, x, y, w, h) => { ctx.fillStyle = cor; ctx.fillRect(x, y, w, h); };
+      const tinta = "#332339", creme = "#fff1bd";
+      pintar("#35284266", -7, -1, 17, 2);
+      pintar(tinta, -7, -10, 14, 10); pintar("#714044", -6, -9, 12, 5);
+      pintar("#d49455", -6, -3, 12, 2); pintar(creme, -7, -4, 14, 1);
+      pintar("#ffbf87", -2, -9, 4, 3); pintar(tinta, -1, -8, 1, 1);
+      pintar(s.toldo, -2, -6, 5, 2);
+      for (let i = -6; i < 6; i += 3) {
+        pintar(s.fruta, i, -5, 2, 2); pintar(creme, i, -5, 1, 1);
+      }
+      pintar(tinta, -8, -12, 16, 3);
+      for (let i = 0; i < 5; i++) {
+        const x = -7 + i * 3, cor = i % 2 ? creme : s.toldo;
+        pintar(cor, x, -12, 3, 3); pintar(cor, x, -9, 2, 1);
+        pintar("#ffffff66", x, -12, 3, 1);
+      }
+      pintar(tinta, 4, -16, 1, 4);
+      pintar(s.toldo, 5, -16, 4, 2); pintar(creme, 8, -16 + (Math.sin(t / 320) > 0 ? 1 : 0), 1, 1);
+      ctx.restore();
+    }
     function desenhar(ctx, s, t, casa, escuro) {
+      if (s.feira) return banca(ctx, s, reduzido ? 0 : t);
       if (s.ped) {
         if (vida.perto && !p.cena) {   // de perto, a sombra no chão
           ctx.globalAlpha = 0.25; ctx.fillStyle = "#16202a"; ctx.fillRect(Math.round(s.x) - 3, Math.round(s.y) - 1, 7, 2); ctx.globalAlpha = 1;
@@ -445,6 +489,11 @@ const MundoCidade = (() => {
         }
         const q = Avatar.boneco(ctx, s.b, t, 1), f = s.festeiro && festa ? festa(id) : null;
         if (f) Avatar.chapeu(ctx, q.x, q.y, f);   // na festa do dia, três em cada cinco de chapéu
+        if (s.sacola) {
+          const x = s.b.x + (s.b.olha === "esq" ? 4 : -6), y = s.b.y - 6;
+          ctx.fillStyle = "#51334a"; ctx.fillRect(x, y, 5, 6);
+          ctx.fillStyle = "#ecae51"; ctx.fillRect(x + 1, y + 1, 3, 4);
+        }
         if (p.cena) ctx.restore();
         return;
       }
@@ -604,6 +653,16 @@ const MundoCidade = (() => {
             ctx.fillStyle = "#e3b46e"; ctx.fillRect(-3, -2, 6, 3);
             ctx.fillStyle = "#44617a"; ctx.fillRect(1, -2, 1, 3);
           }
+          if (!c.peca.startsWith("bici-")) {
+            const traseira = -Math.round(w / 2), borda = Math.floor(h / 2) - 1;
+            ctx.fillStyle = c.parada > 0 ? "#ff492e" : "#bf373d";
+            ctx.fillRect(traseira, -borda, 1, 1); ctx.fillRect(traseira, borda, 1, 1);
+            if (c.coletivo) {
+              ctx.fillStyle = feira ? feira.toldo : "#168875";
+              ctx.fillRect(traseira + 2, -1, w - 4, 2);
+              ctx.fillStyle = "#ffdf74"; ctx.fillRect(-traseira - 2, -1, 1, 2);
+            }
+          }
           ctx.restore();
         }
       }
@@ -619,6 +678,7 @@ const MundoCidade = (() => {
         const a = pedestres[i];
         if (naVista(a.x - 12, a.y - 24, a.x + 12, a.y + 3)) lista.push(a);
       }
+      if (feira && !(festa && festa(id)) && naVista(feira.x - 20, feira.y - 32, feira.x + 20, feira.y + 2)) lista.push(feira);
       ordenar(lista);
       if (atlas || p.cena) {
         for (let i = 0; i < lista.length; i++) desenhar(ctx, lista[i], t, casa, escuro);
@@ -710,14 +770,35 @@ const MundoCidade = (() => {
 
     function montar(planta) {
       p = planta; rua = CidadePlanta.sorteio(id + ":rua");
-      carros = p.carros.map(c => {
+      feira = montarFeira();
+      const frota = [...p.carros], pessoas = [...p.pedestres];
+      if (p.cena && frota.length) {
+        // O micro-ônibus entra no maior intervalo livre da volta desenhada.
+        const volta = p.malha.pista.L, pos = frota.map(c => c.s).sort((a, b) => a - b);
+        let maior = 0, inicio = 0;
+        for (let i = 0; i < pos.length; i++) {
+          const intervalo = (pos[i + 1] ?? pos[0] + volta) - pos[i];
+          if (intervalo > maior) { maior = intervalo; inicio = pos[i]; }
+        }
+        if (maior >= 100) frota.push({ s: (inicio + maior / 2) % volta, v: 13,
+          peca: "onibus-cima-1", tamanho: [13, 5], coletivo: true });
+        // Outros moradores partem de trechos da calçada, nunca de uma travessia.
+        const { nos, viz, faixaPorAresta } = p.rede;
+        for (let i = 0; i < nos.length && pessoas.length < p.pedestres.length + 3; i++) {
+          const j = viz[i].find(j => j > i && !faixaPorAresta[CidadePlanta.chaveAresta(i, j)]);
+          if (j == null || pessoas.some(a => a.de === i || a.para === i)) continue;
+          const l = Math.hypot(nos[i][0] - nos[j][0], nos[i][1] - nos[j][1]);
+          if (l >= 20) pessoas.push({ de: i, para: j, s: l / 2, v: 10 + i % 4, semente: id + ":feira" + i });
+        }
+      }
+      carros = frota.map(c => {
         const v = { ...c, x: 0, y: 0 };
         if (p.malha) carroNaPista(p.malha.pista, v.s, v);
         return v;
       });
-      pedestres = p.pedestres.map((a, i) => {   // b: o boneco do avatar.js, com a aparência da semente local
+      pedestres = pessoas.map((a, i) => {   // b: o boneco do avatar.js, com a aparência da semente local
         const ap = window.Avatar ? Avatar.padrao(a.semente) : null;
-        return { ...a, ped: true, festeiro: i % 5 < 3, x: 0, y: 0, b: { x: 0, y: 0, ap, pose: reduzido ? "parado" : "andando", olha: "baixo", semente: i * 7 } };
+        return { ...a, ped: true, sacola: i % 3 === 1, festeiro: i % 5 < 3, x: 0, y: 0, b: { x: 0, y: 0, ap, pose: reduzido ? "parado" : "andando", olha: "baixo", semente: i * 7 } };
       });
       // o lado do braço de cada poste: para a rua vertical do cruzamento dele
       postes = p.postes.map(([x, y], i) => ({ x, y, poste: true, lado: p.malha ? (i % 2 ? 1 : -1) : p.cruzamentos.some(([X]) => X > x && X - x < E) ? 1 : -1 }));
@@ -780,6 +861,13 @@ const MundoCidade = (() => {
           `pedestres nas calçadas, carros nas ruas e o tempo de agora` +
           (portaPronta() ? ", e o chalé do escritório com a placa" : "") + (f ? `. Hoje é ${f.nome}: a cidade está enfeitada` : "");
       },
+      get movimento() {
+        if (!p.cena) return "";
+        const extras = pedestres.length - p.pedestres.length;
+        return (extras ? " Mais moradores circulam nas calçadas." : "") +
+          (carros.some(c => c.coletivo) ? " Um micro-ônibus percorre a rua." : "");
+      },
+      get feira() { return feira && !(festa && festa(id)) ? feira : null; },
       get planta() { return p; },
       get carros() { return carros.map(c => [c.x, c.y]); },
       // cada veículo como [x, y, largura, altura] na tela do mundo (o desenho já girado)

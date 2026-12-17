@@ -27,6 +27,106 @@ const Efeitos = (() => {
     }
   }
 
+  // Na vista geral estreita, o espaço acima e abaixo da maquete vira papel quadriculado.
+  let quadricula = null;
+  function papel(c, w, h, dpr) {
+    const lado = Math.round(24 * dpr);
+    if (quadricula?.lado !== lado) {
+      const cv = document.createElement("canvas"); cv.width = cv.height = lado;
+      const g = cv.getContext("2d");
+      px(g, 0, 0, lado, lado, "#202946");
+      px(g, 0, 0, lado, 1, "#2b3758"); px(g, 0, 0, 1, lado, "#2b3758");
+      px(g, 0, 0, 2, 2, "#485680");
+      quadricula = { lado, textura: c.createPattern(cv, "repeat") };
+    }
+    c.fillStyle = quadricula.textura;
+    c.fillRect(0, 0, w, h);
+  }
+
+  // Marchetaria no vão ao lado das bancadas. A peça é plana, sem colisão, e sai de
+  // cena se o Modo construção ocupar o espaço. Cada time usa o motivo da sua placa.
+  const medalhoes = new WeakMap();
+  function medalhao(s) {
+    if (medalhoes.has(s)) return medalhoes.get(s);
+    const inicio = Math.max(...s.mesas.map(m => m.x)) + 38;
+    const x = inicio + 60, y = Math.round((s.chao + s.py + s.ph) / 2);
+    const cabe = x + 60 < s.px + s.pw - 25 && y - s.chao >= 45
+      && !P.objetos.some(o => o.x < x + 58 && o.x + o.w > x - 58 && o.y < y + 43 && o.y + o.h > y - 43);
+    if (!cabe) { medalhoes.set(s, null); return null; }
+    const cv = document.createElement("canvas"); cv.width = 116; cv.height = 86;
+    const c = cv.getContext("2d"), cor = Mapa.corDaIdentidade(s);
+    const borda = Mapa.mistura(cor, "#24172b", 0.74), ouro = "#ebc88d", base = Mapa.mistura(cor, "#35233a", 0.54);
+    const losango = (rx, ry, tinta) => {
+      for (let dy = -ry; dy <= ry; dy++) {
+        const dx = Math.round(rx * (1 - Math.abs(dy) / ry));
+        px(c, 58 - dx, 43 + dy, 2 * dx + 1, 1, tinta);
+      }
+    };
+    losango(54, 42, borda); losango(51, 40, ouro); losango(49, 38, borda);
+    losango(46, 36, base); losango(39, 31, ouro); losango(37, 30, borda); losango(35, 28, base);
+    for (const lado of [-1, 1]) for (const dir of [-1, 1]) {
+      for (let i = 1; i <= 4; i++) {
+        const a = 58 + lado * (i * 8 + 1), b = 43 + dir * (34 - i * 6);
+        px(c, a - 1, b, 3, 1, ouro); px(c, a, b - 1, 1, 3, ouro);
+      }
+      for (let i = 0; i < 3; i++) px(c, 58 + lado * (21 + 3 * i) - 1, 43 + dir * i, 2, 1, ouro);
+    }
+    Mapa.pintarEmblema(c, s, 43, 28, 3);
+    const arte = { cv, x: x - 58, y: y - 43 };
+    medalhoes.set(s, arte);
+    return arte;
+  }
+
+  // Projeção das claraboias no piso. Só se monta uma máscara para cada direção do sol.
+  const fachos = new Map();
+  function claraboia(inclinacao) {
+    if (fachos.has(inclinacao)) return fachos.get(inclinacao);
+    const cv = document.createElement("canvas"); cv.width = 132; cv.height = 96;
+    const g = cv.getContext("2d");
+    for (let y = 0; y < 96; y++) {
+      if (y % 32 < 3) continue;
+      const x = 32 + Math.round(inclinacao * (y - 48) / 8);
+      g.fillStyle = ["#fff2bc", "#ffe9a9", "#ffe099"][Math.floor(y / 32)];
+      g.globalAlpha = [0.28, 0.21, 0.13][Math.floor(y / 32)];
+      for (let i = 0; i < 3; i++) g.fillRect(x + i * 23, y, 20, 1);
+    }
+    fachos.set(inclinacao, cv);
+    return cv;
+  }
+
+  function piso(c, ceu, vista, limpo) {
+    const sol = limpo && ceu.h >= 6 && ceu.h < 18 ? 1 - ceu.escuro : 0;
+    const facho = sol ? claraboia(Math.round(5 * (12 - ceu.h) / 6)) : null;
+    c.save();
+    for (const s of [...P.salas, ...P.baixo]) {
+      const direita = s.px + s.pw, fim = s.py + s.ph;
+      if (direita < vista.l || s.px > vista.r || fim < vista.t || s.chao > vista.b) continue;
+      if (Mapa.temIdentidade(s) && s.mesas?.length) {
+        const arte = medalhao(s);
+        if (arte) { c.globalAlpha = 0.76; c.drawImage(arte.cv, arte.x, arte.y); c.globalAlpha = 1; }
+      }
+      // Luz sob as mesas e os habitantes, sem tingir pele, falas nem ícones.
+      if (facho && fim - s.chao >= 96) {
+        c.globalAlpha = sol;
+        for (let x = s.px + 8; x + 132 < direita; x += 186) c.drawImage(facho, x, s.chao + 1);
+        c.globalAlpha = 1;
+      }
+      for (const [m, a] of [[4, 0.19], [9, 0.12], [16, 0.07]]) {
+        c.fillStyle = `rgba(30,13,35,${a})`;
+        c.fillRect(s.px, s.chao, s.pw, m);
+        c.fillRect(s.px, s.chao + m, m, fim - s.chao - m);
+        c.fillRect(direita - m, s.chao + m, m, fim - s.chao - m);
+      }
+      for (const m of s.mesas || []) {
+        if (m.x + 24 < vista.l || m.x - 24 > vista.r) continue;
+        px(c, m.x - 15, m.topo + 6, 34, 13, "rgba(18,11,27,.26)");
+        px(c, m.x - 13, m.topo + 19, 32, 2, "rgba(18,11,27,.14)");
+        if (ceu.escuro > 0.05 && s.acesa) brilho(c, m.x, m.topo + 4, 33, `rgba(255,184,95,${ceu.escuro * 0.34})`);
+      }
+    }
+    c.restore();
+  }
+
   // ---------------- rua
   // a base de cada faixa (onde as rodas assentam no asfalto): a de cima é a do prédio (vai para a esquerda) e a de
   // baixo é a mais próxima (vai para a direita). O farol fica na altura do veículo (a moto tem a luz no guidão).
@@ -978,7 +1078,7 @@ const Efeitos = (() => {
   // H) onde está o robô aspirador agora (null de dia ou fora da sala comunal)
   const posAspirador = () => (aspirador ? { x: aspirador.x, y: aspirador.y } : null);
 
-  return { confete, lancar, aspirador: posAspirador, tela, objeto, animado, iniciar, exterior, luzesNoite, depoisObjeto, chapeu, emote, particulas, robo, painelLogo, festaChao, festaAr, cena, placas, entrega, chegadaBalcao, itemNaMao, uniforme, moto, entregaAr, faixaVencedor, placar };
+  return { papel, piso, confete, lancar, aspirador: posAspirador, tela, objeto, animado, iniciar, exterior, luzesNoite, depoisObjeto, chapeu, emote, particulas, robo, painelLogo, festaChao, festaAr, cena, placas, entrega, chegadaBalcao, itemNaMao, uniforme, moto, entregaAr, faixaVencedor, placar };
 })();
 
 window.Efeitos = Efeitos;

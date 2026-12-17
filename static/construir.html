@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Modo construção · Firmópolis</title>
   <link rel="icon" href="logo.png">
-  <link rel="stylesheet" href="estilo.css?v=111">
-  <link rel="stylesheet" href="construir.css?v=111">
-  <link rel="stylesheet" href="/acesso.css?v=111">
-  <script src="/acesso.js?v=111"></script>
+  <link rel="stylesheet" href="estilo.css?v=112">
+  <link rel="stylesheet" href="construir.css?v=112">
+  <link rel="stylesheet" href="/acesso.css?v=112">
+  <script src="/acesso.js?v=112"></script>
 </head>
 <body class="construir">
   <section id="acesso-cobertura" aria-label="Proteção da sessão">
@@ -104,6 +104,12 @@
           <h2 id="t-pintar" class="olho">Pintar sala</h2>
           <label class="campo-rot" for="sala">Sala</label>
           <select id="sala" class="campo"></select>
+          <div id="ed-estilos" role="group" aria-label="Estilos da sala"></div>
+          <label class="campo-rot" for="ed-luz">Iluminação</label>
+          <select id="ed-luz" class="campo">
+            <option value="0">Natural</option><option value="1">Branca fria</option>
+            <option value="2">Néon bicolor</option><option value="3">Âmbar</option><option value="4">Lima</option>
+          </select>
           <fieldset class="amostras">
             <legend>Parede</legend>
             <div id="paredes" class="grade-amostras" role="radiogroup" aria-label="Parede"></div>
@@ -117,6 +123,12 @@
         <section class="bloco" aria-labelledby="t-por">
           <h2 id="t-por" class="olho">Pôr peça <span class="selo-enfeite">enfeite</span></h2>
           <p class="suave">Escolha a peça e selecione um ponto no mapa ou use o botão “Pôr”. Peças novas são só enfeite: ninguém senta nelas.</p>
+          <label class="campo-rot" for="ed-filtro">Filtrar peças</label>
+          <select id="ed-filtro" class="campo">
+            <option value="">Todas as peças</option><option value="tapete">Tapetes</option>
+            <option value="luminaria">Luminárias</option><option value="planta">Plantas</option>
+            <option value="outros">Outros móveis</option>
+          </select>
           <div id="catalogo" class="catalogo" role="group" aria-label="Catálogo de peças"></div>
         </section>
 
@@ -139,13 +151,13 @@
 
   <div id="anuncio" class="oculto" aria-live="polite"></div>
 
-  <script src="regiao.js?v=111"></script>
-  <script src="mapa.js?v=111"></script>
-  <script src="expediente.js?v=111"></script>
-  <script src="ceu.js?v=111"></script>
-  <script src="clima.js?v=111"></script>
-  <script src="efeitos.js?v=111"></script>
-  <script src="planta.js?v=111"></script>
-  <script src="construir.js?v=111"></script>
+  <script src="regiao.js?v=112"></script>
+  <script src="mapa.js?v=112"></script>
+  <script src="expediente.js?v=112"></script>
+  <script src="ceu.js?v=112"></script>
+  <script src="clima.js?v=112"></script>
+  <script src="efeitos.js?v=112"></script>
+  <script src="planta.js?v=112"></script>
+  <script src="construir.js?v=112"></script>
 </body>
 </html>

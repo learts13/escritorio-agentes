@@ -184,7 +184,7 @@ const Globo = (() => {
   let disco = null;
   function geometria() {
     if (disco) return disco;
-    const sqrt = Math.sqrt, fora = (1 + 5 / R) ** 2, n = [], a = [];
+    const sqrt = Math.sqrt, fora = (1 + 7.8 / R) ** 2, n = [], a = [];
     for (let py = 0; py < B; py++) for (let px = 0; px < B; px++) {
       const u = (px + 0.5 - C) / R, v = (C - py - 0.5) / R, r2 = u * u + v * v;
       if (r2 <= 1) n.push(py * B + px);
@@ -351,8 +351,8 @@ const Globo = (() => {
         // a nuvem: borda clara do lado do sol, borda azulada do outro, miolo branco, corpo cinza-azulado
         if (a > la && (na[o - 1] > la || na[o + 1] > la || na[o - B] > la || na[o + B] > la)) {
           if (lado && na[o + lado] <= N.la) { r = 255; g = 255; bl = 255; }
-          else if (lado && na[o - lado] <= N.la) { r = 158; g = 174; bl = 198; }
-          else if (a > N.la2) { r = 238; g = 243; bl = 250; } else { r = 202; g = 212; bl = 228; }
+          else if (lado && na[o - lado] <= N.la) { r = 135; g = 162; bl = 202; }
+          else if (a > N.la2) { r = 245; g = 249; bl = 255; } else { r = 202; g = 212; bl = 228; }
         } else if (lado && na[o + 3 * lado] > N.la) { r *= 0.66; g *= 0.68; bl *= 0.76; }   // a sombra dela no chão
         const fb = nb[o];
         if (fb > lb && (nb[o - 1] > lb || nb[o + 1] > lb || nb[o - B] > lb || nb[o + B] > lb)) {   // os fiapos
@@ -363,10 +363,15 @@ const Globo = (() => {
           const sobe = luz * 3 + 0.5, m = (((0.3 - z) / 0.3 * 0.5 * (sobe > 1 ? 1 : sobe < 0.15 ? 0.15 : sobe) + dz * 0.12) / 0.14 | 0) * 0.14;
           if (m > 0) { r += (110 - r) * m; g += (172 - g) * m; bl += (248 - bl) * m; }
         }
+        // Na linha do amanhecer o alto das nuvens ainda recebe luz quente.
+        const crepusculo = a > la && luz > -0.16 && luz < 0.18 ? 1 - Math.abs(luz - 0.01) / 0.17 : 0;
         const tt = luz + dz * 0.07;   // as faixas da luz, com pontilhado de Bayer na passagem
         let fx = FAIXAS[0];
         for (let i = 0; tt < fx[0]; ) fx = FAIXAS[++i];
-        d[q] = r * fx[1] + fx[4]; d[q + 1] = g * fx[2] + fx[5]; d[q + 2] = bl * fx[3] + fx[6]; d[q + 3] = 255;
+        d[q] = r * fx[1] + fx[4] + 74 * crepusculo;
+        d[q + 1] = g * fx[2] + fx[5] + 27 * crepusculo;
+        d[q + 2] = bl * fx[3] + fx[6] + 12 * crepusculo;
+        d[q + 3] = 255;
       }
       // o contorno do Brasil em dois tons, legível sobre qualquer bioma, de dia e de noite: ouro na beira da terra
       // brasileira e escuro logo por fora (no foco, o ouro clareia e o país inteiro acende por dentro)
@@ -385,10 +390,10 @@ const Globo = (() => {
       }
       for (let m = 0; m < anel.n; m++) {   // o halo: azul do lado do dia, laranja no terminador, quase nada à noite
         const dz = anel.DZ[m], dist = anel.D[m], luz = anel.U[m] * sx + anel.V[m] * sy + 0.35 * sz + dz * 0.06, q = anel.O[m] * 4;
-        let alfa = dist < 1.6 ? 0.78 : dist < 3.2 ? 0.36 : dz < 0 ? 0.14 : 0;
-        if (luz > 0.1) { alfa *= 0.5 + 0.5 * Math.min(1, luz * 1.6); d[q] = 125; d[q + 1] = 190; d[q + 2] = 255; }
+        let alfa = dist < 1.4 ? 0.97 : dist < 3 ? 0.58 : dist < 5 ? 0.29 + dz * 0.16 : 0.09 + dz * 0.13;
+        if (luz > 0.1) { alfa *= 0.5 + 0.5 * Math.min(1, luz * 1.6); d[q] = dist < 1.4 ? 173 : 58; d[q + 1] = dist < 1.4 ? 239 : 166; d[q + 2] = 255; }
         else if (luz > -0.12) { alfa *= 0.75; d[q] = 255; d[q + 1] = 168; d[q + 2] = 122; }
-        else { alfa *= 0.22; d[q] = 70; d[q + 1] = 90; d[q + 2] = 170; }
+        else { alfa *= 0.48; d[q] = 74; d[q + 1] = 106; d[q + 2] = 221; }
         d[q + 3] = alfa * 255;
       }
       for (const [lat, lon, peso, fase, satelite] of luzes) {   // as luzes das cidades: só no escuro
@@ -400,6 +405,13 @@ const Globo = (() => {
         if (escuro <= 0) continue;
         const a = escuro * (reduzido ? 1 : 0.86 + 0.14 * Math.sin(t / 900 + fase)) * (satelite ? 0.7 : 1);
         if (!satelite) {
+          // As capitais iluminam a base da camada de nuvens, em âmbar difuso.
+          if (peso > 1 || na[o] > N.la) {
+            for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {
+              const d2 = i * i + j * j;
+              if (d2 && d2 <= 10) somar(d, (o + j * B + i) * 4, a * (12 - d2) * 0.025, 255, 137, 59);
+            }
+          }
           const h = peso > 1 ? HALO_GRANDE : HALO;
           for (let i = 0; i < h.length; i += 3) somar(d, ((y + h[i + 1]) * B + x + h[i]) * 4, a * h[i + 2], 240, 150, 70);
         }
@@ -417,6 +429,21 @@ const Globo = (() => {
       const g = fundo.getContext("2d"), S = fundo.lado;
       if (!g) return fundo;
       g.fillStyle = "#060914"; g.fillRect(0, 0, cam.W, cam.H);
+      // Via Láctea em duas faixas irregulares, na mesma diagonal das estrelas
+      // de fundo. Campo estático em baixa resolução, refeito só ao redimensionar.
+      const cel = Math.max(3 * S, Math.ceil(cam.W / 320));
+      for (let x = 0; x < cam.W; x += cel) {
+        const u = x / cam.W, eixo = 0.95 - u * 0.8 + 0.04 * Math.sin(14 * u);
+        for (let y = 0; y < cam.H; y += cel) {
+          const v = y / cam.H - eixo, po = hash(x, y, 49);
+          const densidade = 1 - Math.abs(Math.abs(v) - 0.055) * 6 + (po - 0.5) * 0.38;
+          if (densidade < 0.1) continue;
+          g.globalAlpha = Math.floor(densidade * 7) * 0.038;
+          g.fillStyle = v < 0 ? "#35469b" : "#663e91";
+          g.fillRect(x, y, cel, cel);
+        }
+      }
+      g.globalAlpha = 1;
       for (const [ex, ey, nv, , , cor] of estrelas) {
         if (nv > 0 && !reduzido) continue;   // as que cintilam vão por cima, a cada quadro
         const x = Math.floor(ex * cam.W / S) * S, y = Math.floor(ey * cam.H / S) * S;
@@ -582,6 +609,13 @@ const Globo = (() => {
     }
 
     const nivel = {
+      centralizar(id) {
+        const alvo = exterior.find(c => c.id === id);
+        voo = { lon: alvo ? alvo.lon : LON0, lat: alvo ? alvo.lat : LAT0, descer: false };
+        vel = 0;
+      },
+      cancelarGiro() { voo = null; },
+      get girando() { return !!voo; },
       nome: "globo", camera, destaque: null,
       entrar(p) {   // voltando do Brasil, o globo chega com o Brasil de frente e se afasta
         ajustar();

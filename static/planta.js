@@ -12,7 +12,7 @@
 //   x = centro da peça − s.px; y = pé da peça − s.chao (inteiros de 0 a 4095)
 //
 // API (window.Planta):
-//   Planta.LIMITES               { salas: 64, moveis: 400, novos: 200, parede: 6, piso: 9, coord: 4095, bytes: 65536 }
+//   Planta.LIMITES               { salas: 64, moveis: 400, novos: 200, parede: 6, piso: 9, luz: 4, coord: 4095, bytes: 65536 }
 //   Planta.vazia(rev = 0)        planta sem ajustes
 //   Planta.grupos(config, agentes)   grupos para o Mapa.montarPredio (cópia exata do montar do app.js)
 //   Planta.semPassagem(predio)   vagas (assentos e pontos) sem caminho a partir da porta da própria sala; [] no automático.
@@ -35,7 +35,7 @@
 "use strict";
 
 const Planta = (() => {
-  const LIMITES = { salas: 64, moveis: 400, novos: 200, parede: 6, piso: 9, coord: 4095, bytes: 65536 };
+  const LIMITES = { salas: 64, moveis: 400, novos: 200, parede: 6, piso: 9, luz: 4, coord: 4095, bytes: 65536 };
   const PASSOS = 100;
   const GRADE = 4;   // a mesma grade de caminhos do vida.js
   const VIZ = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -152,12 +152,19 @@ const Planta = (() => {
 
     const r = {
       get planta() { return atual; },
-      pintar(sala, campo, n) {
-        if (!salaOk(sala) || (campo !== "parede" && campo !== "piso")) return false;
-        if (n !== null && !(Number.isInteger(n) && n >= 0 && n <= LIMITES[campo])) return false;
+      pintar(sala, campo, n) { return r.ambientar(sala, { [campo]: n }); },
+      // A combinação toda é um passo de desfazer. Móveis e passagens permanecem intactos.
+      ambientar(sala, campos) {
+        if (!salaOk(sala) || !campos || typeof campos !== "object") return false;
+        for (const [k, n] of Object.entries(campos)) {
+          if (!["parede", "piso", "luz"].includes(k) ||
+              (n !== null && !(Number.isInteger(n) && n >= 0 && n <= LIMITES[k]))) return false;
+        }
         return aplicar(p => {
           const s = tem(p.salas, sala) ? p.salas[sala] : (p.salas[sala] = {});
-          if (n === null) delete s[campo]; else s[campo] = n;
+          for (const [k, n] of Object.entries(campos)) {
+            if (n === null) delete s[k]; else s[k] = n;
+          }
           if (!Object.keys(s).length) delete p.salas[sala];
         });
       },

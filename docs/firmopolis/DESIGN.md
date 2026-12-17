@@ -51,7 +51,29 @@ A biblioteca de UI em pixel do Firmópolis: os tokens e as cinco peças (botão,
 - Selo do HUD: `--hud` com relevo, Pixeloid, mínimo de 36 px. O "! Esperando você N" só aparece com N > 0.
 - Contador: número em Pixeloid sobre caixa escura; na placa da sala, verde com alguém na mesa e cinza sem ninguém.
 
+### Guia de salas
+- A faixa fica abaixo do canvas. Cada botão mostra o ícone ou o emblema da sala e a ocupação da mesma leitura da lateral. A sala ativa tem filete de marca e `aria-current`. O sinal de pendência também entra no nome acessível.
+- Na miniatura de 112 × 48, o contorno creme acompanha o enquadramento. As setas percorrem as salas em ordem de leitura e a sala ativa abre o resumo. Até 375 px, a faixa mantém as setas e o deslizamento entre salas sem a miniatura.
+- O guia fica oculto nos modos TV, foto, apresentação e tela cheia.
+
+### Cidade e sala de comando
+
+- O diálogo privado abre pelo cabeçalho do escritório ou pelo resumo do time. A avenida tem dois a quatro lotes por página e uma faixa de botões equivalentes para toque, teclado e leitor de tela. Cada ambiente tem uma silhueta própria. Oficina usa bancada e ferramentas, torre usa racks e jardim usa vegetação.
+- O distrito usa o relógio e o clima do andar. As entregas acrescentam pavimentos em 1, 5, 15 e 40, limitados pelo espaço da cena. A van com caixa só circula na transferência ou no replay daquele evento. Os outros veículos e pedestres são ambientais.
+- O sinal âmbar com **!** reúne as pendências da fonte e os bloqueios do plano. A sala de emergência representa a equipe do projeto sem deslocar os agentes da planta compartilhada. O replay mostra a sequência do plano, com equipe e destino de cada etapa. A aparência é a da leitura atual.
+- A cidade não aparece em apresentação, TV, foto ou saguão. O diálogo fecha na troca de andar e na suspensão do acesso. O Mundo público não recebe dados do plano.
+- A conta autenticada lê e edita a própria Cidade em `/api/cidade`. Cada alteração exige a revisão atual. Um conflito atualiza a tela sem repetir a edição. O servidor guarda arquivos privados por conta e andar, com limite de 1 MiB por plano, até 200 projetos e 500 missões. Uma importação só entra em plano vazio e não traz autorizações. A remoção de acesso explícito ao andar ou a exclusão da conta limpa o plano.
+- O destino de **Automatizar** é escolhido entre os bots configurados na ponte direta. A equipe visual continua independente dessa escolha. O envio espera a missão livre, com a aba visível no escritório e o mesmo destino pareado. O servidor reserva uma vez e só a aba que recebeu o ticket envia o título. A resposta ou o estado ficam no plano. Uma reserva sem resultado passa a incerta após 90 segundos. Nenhum estado do provedor marca a missão como entregue.
+
+### Rua e estúdio de salas
+
+A marquise se alinha à porta da fachada. O coroamento usa os 12 pixels da parede externa acima das vitrines. Caixilhos e prateleiras preservam o contraste à noite. A luz variável se restringe aos vidros e à calçada. O letreiro usa glifos de cinco pixels e não depende de fonte carregada. A porta e a passadeira levam à recepção.
+
+O editor compõe piso, parede e iluminação com um único passo de desfazer. A propriedade salva `luz` vira `sala.iluminacao` no mapa. A intensidade calculada pelo sensor continua em `sala.luz`. O menu da câmera aceita duas linhas por opção em telas estreitas.
+
 ## Canvas (mapa, bairro, cidade e Brasil)
+- Abaixo de 0,7× de zoom visual, um toque escolhe a sala. Quando sobra espaço vertical, a planta fica sobre papel quadriculado. Na vista de perto, o foco de uma sala larga prioriza a bancada.
+- As claraboias projetam três faixas de luz no tempo limpo. O emblema de piso só entra onde couber ao lado das mesas, sem alterar a circulação. Os nomes usam Pixeloid sobre grafite, com selos em degraus para aprovação e pergunta.
 - Luz: `brilho()` em 3 degraus (discos de alfa 1, ⅔ e ⅓), farol em cone de colunas de 1 px, janela acesa em 2 tons.
 - Anel de seleção do agente: elipse vazada na cor da marca com sombra de 1 px, 2 quadros de 400 ms.
 - Transição do Mundo: cortina em pontilhado Bayer de blocos inteiros, 6 degraus de 50 ms para fechar e 6 para abrir (um degrau por quadro, no mínimo).
