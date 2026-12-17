@@ -75,6 +75,23 @@
     });
   }
 
+  const horarios = document.querySelector('#fachada .previsao');
+  const fachada = document.querySelector('#fachada img');
+  const noite = { src: fachada.src, alt: fachada.alt };
+  const dia = { src: 'img/fachada-dia.png', alt: 'Fachada de dia, com a porta de vidro e a marquise de frente para a calçada.' };
+  horarios.hidden = false;
+  horarios.querySelectorAll('button').forEach(botao => {
+    botao.addEventListener('click', () => {
+      const vista = botao.dataset.fachada === 'dia' ? dia : noite;
+      fachada.src = vista.src;
+      fachada.alt = vista.alt;
+      fachada.closest('.ampliar')?.setAttribute('aria-label', 'Ampliar imagem. ' + vista.alt);
+      for (const opcao of horarios.querySelectorAll('button')) {
+        opcao.setAttribute('aria-pressed', String(opcao === botao));
+      }
+    });
+  });
+
   const campainha = document.querySelector('.campainha');
   const balao = document.querySelector('.balao');
   const falas = ['Entra, a firma é sua!', 'Aceita um café?', 'Quem pediu pizza?', 'Tem vaga na sinuca!'];

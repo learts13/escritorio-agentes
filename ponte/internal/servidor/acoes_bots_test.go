@@ -59,7 +59,16 @@ func TestBotsSomenteNaSessaoAutorizada(t *testing.T) {
 	pedir(abrir(outra), "listar", "", "desligado")
 	c := abrir(origemApp)
 	m := pedir(c, "listar", "", "pronto")
-	id := m["destinos"].([]any)[0].(map[string]any)["id"].(string)
+	alvo := m["destinos"].([]any)[0].(map[string]any)
+	id := alvo["id"].(string)
+	v := alvo["vinculo"].(string)
+	outro := pedir(abrir(origemApp), "listar", "", "pronto")["destinos"].([]any)[0].(map[string]any)
+	alterado := destino
+	alterado.Chave += "x"
+	if len(v) != 64 || v != outro["vinculo"] || id == outro["id"] || v == vinculoBot(outra, destino) || v == vinculoBot(origemApp, alterado) {
+		t.Fatal("vínculo deve identificar exclusivamente a configuração, sem substituir o id da sessão")
+	}
+	pedir(c, "enviar", v, "desligado")
 	pedir(abrir(origemApp), "enviar", id, "desligado")
 	pedir(c, "enviar", id, "resposta")
 	if err := os.Remove(arquivo); err != nil {

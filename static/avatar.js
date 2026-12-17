@@ -67,6 +67,9 @@ const Avatar = (() => {
       case "happy":   // ^ ^
         for (const e of [e1, e2]) { px(c, e, y + 2, branco); px(c, e + 1, y + 1, branco); px(c, e + 2, y + 2, branco); }
         break;
+      case "foco":   // sobrancelhas baixas durante a batida no teclado
+        for (const e of [e1, e2]) { px(c, e, y + 1, branco, 3, 2); px(c, e + 1, y + 1, preto, 1, 2); px(c, e, y, preto, 3); }
+        break;
       case "sleepy":  // olhos meio fechados
         for (const e of [e1, e2]) { px(c, e, y + 1, branco, 3, 2); px(c, e, y + 1, preto, 3, 1); }
         break;
@@ -189,7 +192,7 @@ const Avatar = (() => {
       px(c, CORPO.x - 1, y, pal.contorno, 4, 2); px(c, CORPO.x + CORPO.w - 3, y, pal.contorno, 4, 2);
     }
     if (!costas) {
-      const tipo = pose === "comemorando" ? "happy" : pose === "tonto" ? "tonto" : pose === "dormindo" || (pose === "cafe" && f) ? "fechados" : aparencia.eyes;
+      const tipo = pose === "esperando" ? "wide" : pose === "digitando" && f ? "foco" : pose === "comemorando" ? "happy" : pose === "tonto" ? "tonto" : pose === "dormindo" || (pose === "cafe" && f) ? "fechados" : aparencia.eyes;
       olhos(c, tipo, piscando, olha === "esq" ? -2 : olha === "dir" ? 2 : 0);
     }
     acessorio(c, aparencia.accessory, costas);

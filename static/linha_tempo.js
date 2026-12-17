@@ -14,6 +14,8 @@ const LinhaTempo = (() => {
   let json = null, agora = () => Date.now();
   const cache = new Map();   // id do agente -> { em, itens (undefined: carregando; null: falhou), ol (o da tela) }
 
+  // Cada leitura pertence à conta e ao andar que abriu a ficha.
+  function limpar() { cache.clear(); }
   const chave = andar => `escritorio:visita:${andar}`;
   function lerVisita(andar) {
     try { const v = Number(localStorage.getItem(chave(andar))); return v > 0 ? v : null; } catch (e) { return null; }   // aba anônima
@@ -97,7 +99,15 @@ const LinhaTempo = (() => {
     if (opcoes.agora) agora = opcoes.agora;
   }
 
-  function preencher(ol, itens) {
+  function preencher(ol, itens, recentes) {
+    if (itens === null && recentes?.length) {
+      ol.replaceChildren(...recentes.map(v => {
+        const li = el("li"), h = el("time", "lt-hora", FMT_HORA.format(v.em));
+        li.append(h, document.createTextNode(" " + v.texto));
+        return li;
+      }));
+      return;
+    }
     if (itens === undefined) { ol.replaceChildren(el("li", "lt-vazio", "Carregando…")); return; }
     if (itens === null) { ol.replaceChildren(el("li", "lt-vazio", "Não deu para carregar agora.")); return; }
     if (!itens.length) { ol.replaceChildren(el("li", "lt-vazio", "Nada registrado hoje.")); return; }
@@ -107,21 +117,21 @@ const LinhaTempo = (() => {
       return li;
     }));
   }
-  function noCard(id) {
+  function noCard(id, recentes = []) {
     const ol = el("ol", "lt-dia");
     ol.setAttribute("aria-label", "Linha do tempo de hoje");
     const c = cache.get(id);
-    preencher(ol, c && c.itens);
+    preencher(ol, c && c.itens, recentes);
     if (c) c.ol = ol;   // a ficha é refeita a cada mudança: a resposta vai para o cartão que está na tela
     if (c && agora() - c.em < CACHE) return ol;
     const novo = { em: agora(), itens: c && c.itens, ol };
     cache.set(id, novo);
     json(`api/linha?agente=${encodeURIComponent(id)}`)
       .then(r => (Array.isArray(r && r.itens) ? r.itens : null), () => null)
-      .then(itens => { novo.itens = itens; novo.em = agora(); preencher(novo.ol, itens); });
+      .then(itens => { novo.itens = itens; novo.em = agora(); preencher(novo.ol, itens, recentes); });
     return ol;
   }
 
-  return { iniciar, configurar, noCard, frase, duracao, resumoDoAgente };
+  return { iniciar, configurar, noCard, frase, duracao, resumoDoAgente, limpar };
 })();
 window.LinhaTempo = LinhaTempo;

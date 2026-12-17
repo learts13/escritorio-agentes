@@ -225,7 +225,7 @@ img.troca { opacity: .25; }
 .elevador::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 4000px; background: #4a4a58; }
 .elevador-mascote { width: 24px; height: 24px; image-rendering: pixelated; }
 .elevador-visor { margin-top: 4px; min-width: 22px; padding: 1px 3px; background: var(--tinta); color: var(--ambar); font: .75rem var(--fonte-pixel); text-align: center; }
-#tucano, #terminais, #video-novidades { scroll-margin-top: 76px; }
+#tucano, #terminais, #video-novidades, .versao { scroll-margin-top: 76px; }
 .andar { position: relative; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px 44px; align-items: center; padding: 44px 0;
   border-bottom: 4px solid var(--linha); }
 .andar-invertido { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }

@@ -115,8 +115,45 @@ const Mundo = (() => {
   const tv = new URLSearchParams(location.search).get("tv") === "1";   // passeio sozinho (passear), sem painel nem botões
   if (tv) document.querySelector(".mundo").classList.add("tv");
   const ORDEM = ["globo", "brasil", "cidade", "bairro"], ACIMA = ACIMA_NIVEL;
+  const viajar = $("mundo-viajar"), escritorio = $("mundo-escritorio"), verFeira = $("mundo-feira");
+  verFeira?.addEventListener("click", () => {
+    if (nome !== "cidade" || !nivel.feira || trans) return;
+    interromper();
+    const { x, y, escala, produto } = nivel.feira;
+    nivel.camera.voar(x, y - 8 * escala, nivel.camera.maximo());
+    etiquetar("Feira na praça · Banca de " + produto);
+  });
+  let viagem = null;
+  function itinerario() {
+    const sede = mapa && mapa.porId.get(mapa.casa);
+    const internacional = nome === "cidade" || nome === "bairro" ? mapa?.porId.get(atualCidade)?.fora : sede && sede.fora;
+    for (const etapa of ORDEM) {
+      const item = $("escala-" + etapa);
+      if (!item) continue;
+      item.hidden = (etapa === "brasil" && !!internacional) || !niveis[etapa];
+      if (nome === etapa) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+      item.classList.toggle("percorrida", ORDEM.indexOf(etapa) < ORDEM.indexOf(nome));
+    }
+    if (escritorio) escritorio.href = nome === "bairro" ? "/?chegada=1" : "/";
+    if (verFeira) {
+      const feira = nome === "cidade" && nivel.feira;
+      verFeira.hidden = tv || !feira || !!viagem;
+      if (feira) verFeira.textContent = "Ver feira de " + feira.produto;
+    }
+    if (!viajar) return;
+    viajar.hidden = tv || !mapa || nome === "bairro";
+    if (!sede) {
+      viajar.textContent = "Explorar o bairro";
+      viajar.removeAttribute("aria-label");
+      return;
+    }
+    viajar.textContent = viagem ? "Pular viagem" : reduzido ? "Ir ao bairro" : "Viajar até o bairro";
+    if (sede) viajar.setAttribute("aria-label", viajar.textContent + " · " + sede.nome);
+  }
   // a vista e o tempo junto da cena, o rótulo do Voltar e o enquadramento do bairro: tudo derivado do nível atual
   function indicar() {
+    itinerario();
     const c = atualCidade && mapa && mapa.porId.get(atualCidade);
     if (vista) vista.textContent = rotuloVista(nome, c);
     if (cena) cena.textContent = `${Ceu.agora().hora} · ${Clima.texto()}${c ? " · " + c.nome : ""}`;
@@ -217,7 +254,72 @@ const Mundo = (() => {
     if (location.hash === h) return;
     if (substituir) history.replaceState(null, "", location.pathname + location.search + h); else location.hash = h;
   }
+  // O roteiro usa somente a sede já publicada no mapa. As escalas intermediárias
+  // substituem o fragmento para não encher o histórico com passos automáticos.
+  function interromper() {
+    if (!viagem) return;
+    viagem = null;
+    if (nivel.cancelarGiro) nivel.cancelarGiro();
+    if (nome === "globo") nivel.camera.zoomPara(1);
+    else nivel.camera.zoomPara(nivel.camera.z);
+    itinerario();
+  }
+  function partir() {
+    const sede = mapa && mapa.porId.get(mapa.casa);
+    if (!sede || tv || nome === "bairro") return;
+    if (viagem || reduzido) {
+      interromper();
+      trans = null;
+      ir("bairro", {}, { instantaneo: true });
+      escritorio?.focus({ preventScroll: true });
+      return;
+    }
+    if (trans) return;
+    const rota = [sede.fora ? "globo" : "brasil", "cidade", "bairro"];
+    if (nome === "cidade" && atualCidade === sede.id) rota.splice(0, 2);
+    else if (nome === rota[0]) rota.shift();
+    viagem = { sede, rota, tempo: 0 };
+    destacar(null);
+    if (nome === "globo") nivel.centralizar(sede.id);
+    if (canvas.getBoundingClientRect().top < 0) canvas.scrollIntoView({ block: "start" });
+    itinerario();
+  }
+  viajar?.addEventListener("click", () => {
+    // Instalações sem sede definida não têm coordenadas para a viagem.
+    if (!tv && mapa && !mapa.casa) ir("bairro", {});
+    else partir();
+  });
+  function avancarViagem(dt) {
+    if (!viagem || trans) return;
+    const { sede, rota } = viagem;
+    if (sede.id !== mapa.casa) return interromper();
+    const destino = rota[0];
+    if (!destino) return interromper();
+    const cam = nivel.camera;
+    if (nome === "globo" && nivel.girando) return;
+    viagem.tempo += dt;
+    const duracao = nome === "cidade" ? 2.4 : 1.6;
+    // Primeiro a vista geral, depois aceleração e frenagem suaves até a portaria.
+    const k = Math.min(1, Math.max(0, (viagem.tempo / duracao - 0.32) / 0.68));
+    if (k > 0 && ORDEM.indexOf(destino) > ORDEM.indexOf(nome)) {
+      const [x, y] = nome === "brasil" ? [sede.x, sede.y] : nivel.mergulho({ cidade: sede.id });
+      const origem = viagem.origem ||= { x: cam.x, y: cam.y, z: cam.z };
+      const f = k * k * (3 - 2 * k);
+      cam.voo = cam.ancora = null;
+      cam.vx = cam.vy = 0;
+      cam.x = origem.x + (x - origem.x) * f;
+      cam.y = origem.y + (y - origem.y) * f;
+      cam.z = cam.alvoZ = origem.z + (cam.maximo() - origem.z) * f;
+      cam.limitar();
+    }
+    if (k < 1) return;
+    rota.shift();
+    viagem.tempo = 0;
+    viagem.origem = null;
+    ir(destino, { cidade: sede.id }, { automatico: true, substituir: true });
+  }
   function ir(alvo, params = {}, opcoes = {}) {
+    if (!opcoes.automatico) interromper();
     if (trans && trans.fase === 0) return;
     trans = null;
     const a = normalizar({ ...params, ir: alvo });
@@ -243,6 +345,19 @@ const Mundo = (() => {
     if (atualCidade) ultimaCidade = atualCidade;
     cobrir(nivel.camera.tamanho(W, H, dpr));
     nivel.entrar({ cidade: atualCidade, de: deCidade, nivel: deNivel });
+    if (viagem && nome === "globo") nivel.centralizar(viagem.sede.id);
+    if (viagem && nome === "brasil") {
+      const cam = nivel.camera;
+      cam.z = cam.alvoZ = 1;
+      cam.voo = cam.ancora = null;
+      cam.limitar();
+    }
+    if (viagem && nome === "bairro") {
+      nivel.camera.z = nivel.camera.alvoZ = 1;
+      nivel.camera.limitar();
+      viagem = null;
+      if (document.activeElement === viajar) escritorio?.focus({ preventScroll: true });
+    }
     endereco(a, opcoes.substituir);
     voltar.disabled = !niveis[ACIMA[nome]];   // sem o nível de cima (o globo que não abriu), nada a subir
     menos.disabled = nome === "globo";        // o globo não se afasta: o − ficaria mudo
@@ -256,10 +371,15 @@ const Mundo = (() => {
       "nomes dos estados e as cidades médias; o cursor sobre um estado diz o nome e a capital",
     bairro: "Bairro com o chalé deste escritório, rua, pessoas, cachorro, carro e céu do horário atual",
   };
-  function rotular() { if (nivel) canvas.setAttribute("aria-label", nivel.rotulo ? nivel.rotulo() : ROTULOS[nome]); }
+  function rotular() {
+    if (!nivel) return;
+    const descricao = nivel.rotulo ? nivel.rotulo() : ROTULOS[nome];
+    canvas.setAttribute("aria-label", descricao + (nivel.movimento || "") +
+      (nivel.feira ? " Feira de " + nivel.feira.produto + " na praça." : ""));
+  }
   // da cidade de fora do Brasil, sobe-se direto ao globo (ela não está no mapa do Brasil)
   const fora = () => nome === "cidade" && mapa && !!(mapa.porId.get(atualCidade) || {}).fora;
-  function subir() { if (nivel && ACIMA[nome]) ir(fora() ? "globo" : ACIMA[nome], { cidade: atualCidade }); }
+  function subir() { if (viagem) return interromper(); if (nivel && ACIMA[nome]) ir(fora() ? "globo" : ACIMA[nome], { cidade: atualCidade }); }
   // a ação de um clique: ir a um nível ou, numa construção da cidade, anunciar no status o nome que a etiqueta mostra
   function executar(a) { if (a && a.ir) ir(a.ir, a); else if (a && a.anuncio) etiquetar(a.anuncio); }
   // o nome da etiqueta no status por 5 s (o tempo dela), e depois o texto do nível de volta. O mesmo nome de novo (o Enter
@@ -272,6 +392,7 @@ const Mundo = (() => {
   // aproximam, e o que mergulha (o Brasil) troca de nível no teto ou no mínimo do zoom
   function aproximar(sinal, sx = W / 2, sy = H / 2, daRoda = false) {
     if (!nivel) return;
+    interromper();
     if (nivel.zoom) { if (!trans) executar(nivel.zoom(sinal, sx, sy)); return; }
     const mergulho = nivel.mergulhar && !trans ? nivel.mergulhar(sinal, sx, sy, daRoda) : null;
     if (mergulho) executar(mergulho); else nivel.camera.passoZoom(sinal, sx, sy);
@@ -399,6 +520,7 @@ const Mundo = (() => {
       if (trans && (trans.k += Math.min(dt, 0.05) / 0.3) >= 1) {   // cada metade da cortina: 6 quadros de 50 ms (depois de um travão da carga, nenhum degrau é pulado)
         if (trans.fase === 0) { const { a, opcoes } = trans; trans = null; trocar(a, opcoes); trans = { fase: 1, k: 0 }; } else trans = null;
       }
+      avancarViagem(dt);
       const cam = nivel.camera;
       cam.passo(dt, reduzido);
       const [ox, oy] = cam.origem();
@@ -427,6 +549,7 @@ const Mundo = (() => {
   function dois() { const [[ax, ay], [bx, by]] = [...toques.values()]; return [Math.hypot(ax - bx, ay - by) || 1, (ax + bx) / 2, (ay + by) / 2]; }
   canvas.addEventListener("pointerdown", ev => {
     if (!nivel || ev.button > 0) return;
+    interromper();
     if (canvas.setPointerCapture) canvas.setPointerCapture(ev.pointerId);
     const [x, y] = ponto(ev), cam = nivel.camera;
     toques.set(ev.pointerId, [x, y]);
@@ -437,7 +560,7 @@ const Mundo = (() => {
   canvas.addEventListener("pointermove", ev => {
     const [x, y] = ponto(ev);
     if (!toques.has(ev.pointerId)) {   // passando o mouse: dica e cursor
-      if (!nivel || !nivel.sobre || trans) return;
+      if (!nivel || !nivel.sobre || trans || viagem) return;
       const a = nivel.sobre(...nivel.camera.mundo(x, y));
       canvas.style.cursor = a ? "pointer" : "grab";
       if ((a && a.id) !== (dicaAlvo && dicaAlvo.id)) destacar(a);
@@ -514,6 +637,7 @@ const Mundo = (() => {
     const acoes = { Escape: subir, "+": () => aproximar(1), "=": () => aproximar(1), "-": () => aproximar(-1), _: () => aproximar(-1),
       ArrowLeft: () => mover(-1, 0), ArrowRight: () => mover(1, 0), ArrowUp: () => mover(0, -1), ArrowDown: () => mover(0, 1) };
     if (!acoes[ev.key] || (ev.key.startsWith("Arrow") && !noMapa)) return;   // setas fora do mapa seguem rolando a página
+    if (ev.key.startsWith("Arrow")) interromper();
     ev.preventDefault(); acoes[ev.key]();
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { anterior = performance.now(); pedir(); } });
@@ -542,6 +666,7 @@ const Mundo = (() => {
         cidade: MundoCidade.criar({ dados, Camera, reduzido, mapa, clima: climaDaCidade, festa: festaDaCidade,
           avisar: cena => {
             if (nome !== "cidade") return;
+            if (viagem && cena) viagem.origem = null;
             // a cena integral troca os alvos: o foco do teclado fica no mesmo alvo (ou no primeiro, se ele saiu)
             const focado = cena && botoes.find(([b]) => b === document.activeElement);
             rotular(); montarAlvos();
@@ -585,7 +710,7 @@ const Mundo = (() => {
     }, 500);
   }
 
-  return { ir: (alvo, params) => ir(alvo, params || {}), subir, Camera, niveis, rotuloVista, rotuloVoltar,
+  return { viajar: partir, ir: (alvo, params) => ir(alvo, params || {}), subir, Camera, niveis, rotuloVista, rotuloVoltar,
            get nivel() { return nome; }, get camera() { return nivel ? nivel.camera : null; } };
 })();
 window.Mundo = Mundo;

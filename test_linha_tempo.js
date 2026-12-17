@@ -154,6 +154,10 @@ const H = 3600 * 1000;
     const el2 = LT.noCard("x8");
     await new Promise(r => setTimeout(r, 0));
     assert.deepEqual(el2.children.map(texto), ["Não deu para carregar agora."]);
+    const recente = LT.noCard("x8", [{ em: AGORA, texto: "Aguardando" }]);
+    assert.deepEqual(recente.children.map(texto), ["08:00 Aguardando"]);
+    LT.limpar();
+    assert.deepEqual(LT.noCard("x8").children.map(texto), ["Carregando…"]);
   }
 
   console.log("test_linha_tempo: ok");

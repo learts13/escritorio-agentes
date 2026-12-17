@@ -368,12 +368,16 @@ Faixas aceitas: `envios_por_minuto` (1 a 60), `envios_por_dia` (1 a 500), `debat
 
 ### Usar e desligar
 
-Abra **Personalizar → Ponte local → Ações dos bots** ou o botão na ficha de um morador. Escolha o destino pelo nome configurado. A ficha filtra pelo provedor, sem presumir que o morador do mapa seja o destinatário. Cada envio é manual, aceita até 1.000 caracteres e pode consumir créditos do provedor.
+Abra **Personalizar → Ponte local → Ações dos bots** ou o botão na ficha de um morador. Escolha o destino pelo nome configurado. A ficha filtra pelo provedor, sem presumir que o morador do mapa seja o destinatário. Nesse diálogo, cada envio é manual, aceita até 1.000 caracteres e pode consumir créditos do provedor.
 
 - **MausBot** abre uma conversa da Bot API. Envie outra mensagem para continuar, use **Consultar resposta** enquanto o bot trabalha e **Nova conversa** para recomeçar. Aprove pedidos apenas no aplicativo do MausBot. Fechar o diálogo limpa a conversa da tela. O provedor mantém seu próprio histórico.
 - **OpenBot** recebe um evento como `{"type":"firmopolis.task","data":{"message":"Organize a pauta"}}`. A confirmação de recebimento também pode ocorrer se a rotina estiver pausada ou se um filtro ignorar o evento. Confira a execução no histórico do OpenBot. Cada novo envio manual tem seu próprio identificador.
 - A ponte limita as chamadas a uma por segundo (além das cotas por minuto e por dia) e não repete o envio automaticamente. Se a conexão cair, confira o aplicativo antes de repetir. Fechar a janela não cancela uma tarefa já recebida.
 - A página confere o acesso do andar antes de cada comando. A ponte confere o token local, a origem, as cotas e a configuração privada. As chaves dos provedores e os identificadores das conversas ficam na ponte. O espelho não recebe o conteúdo das ações.
+
+Em **Escritório → Cidade**, abra uma missão e escolha **Automatizar**. Selecione um destino configurado e confira o título antes de autorizar. A ponte envia o título (até 120 caracteres) quando a missão estiver livre e o escritório visível neste computador. É possível cancelar antes da reserva. O servidor do Firmópolis guarda o plano privado, o nome e o provedor do destino, o resumo do vínculo, o estado do envio e até 4.000 caracteres de resposta. As chaves continuam na ponte.
+
+A lista `bots_listar` inclui um vínculo opaco por origem, processo e configuração do destino. O plano sincronizado expõe somente o SHA-256 desse valor. Cada conexão ainda precisa listar os destinos para obter o identificador de envio da própria sessão. Ao reiniciar a ponte ou alterar o destino, cancele a autorização pendente e autorize novamente. Se o estado for incerto, confira o provedor antes de qualquer nova ação.
 
 Para trocar uma chave, reaplique a lista e reabra o diálogo. Para desativar todos os destinos, rode `ponte setup --aplicar --sem-acoes-bots`. Isso preserva a presença no mapa e o arquivo de entrada. Para invalidar as chaves, revogue-as também nos respectivos aplicativos.
 

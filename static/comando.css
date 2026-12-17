@@ -1,0 +1,88 @@
+.esc-titulo { display:flex; align-items:center; gap:16px; margin-bottom:5px; }
+#v-escritorio .esc-titulo h1 { margin:0; }
+#abrir-cidade { gap:7px; padding:0 11px; }
+#abrir-cidade svg { width:17px; height:17px; }
+html.apresentacao #abrir-cidade, body:is(.modo-foto,.tv) #abrir-cidade, #abrir-cidade[hidden], #cidade [hidden] { display:none; }
+body:has(#cidade[open]) { overflow:hidden; }
+#cidade { width:min(1040px,96vw); max-width:100%; max-height:95dvh; padding:0; background:var(--cartao); color:var(--texto); border:3px solid var(--borda-forte); overflow:hidden; }
+#cidade[open] { display:flex; flex-direction:column; }
+#cidade::backdrop { background:rgb(8 8 16 / 84%); }
+#cidade h2, #cidade h3, #cidade p { margin:0; overflow-wrap:anywhere; }
+#cidade h2, #cidade h3 { color:var(--creme); font:400 20px/1.25 var(--fonte-pixel); }
+#cidade h3 { font-size:17px; }
+#cidade p, #cidade small { font:500 14px/1.4 Figtree,sans-serif; color:var(--suave); }
+#cidade button { overflow-wrap:anywhere; min-height:max(var(--ctl),32px); }
+#cidade :focus-visible { outline:2px solid var(--creme); outline-offset:-2px; }
+#cidade .botao { padding-inline:11px; }
+.cid-barra, .cid-linha { display:flex; align-items:center; gap:8px; }
+.cid-linha { flex-wrap:wrap; }
+.cid-barra { padding:6px 16px; border-bottom:3px solid var(--indigo-claro); background:var(--lateral); }
+#cid-tempo { margin-left:auto; color:var(--suave); font:14px var(--fonte-pixel); }
+.cid-barra .fechar { position:static; }
+.cid-corpo { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+#cid-vista { display:block; width:100%; image-rendering:pixelated; background:var(--lateral); cursor:pointer; }
+#cid-rua, #cid-predios { display:flex; gap:2px; background:var(--lateral); }
+#cid-predios { min-width:0; flex:1; }
+#cid-rua button { background:var(--cartao2); color:var(--texto); padding:6px; border:0; min-height:42px; }
+#cid-rua > button { width:max(var(--ctl),36px); font-size:24px; }
+#cid-rua button:disabled { color:var(--rotulo); cursor:default; }
+#cid-rua .cid-predio { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font:14px var(--fonte-pixel); }
+#cid-rua button[aria-current], #cid-rua button:enabled:hover { background:var(--cartao3); color:var(--creme); box-shadow:inset 0 -3px var(--destaque); }
+#cid-rua span, #cidade .cid-alerta { color:var(--ambar-texto); }
+#cidade .cid-ok { color:var(--verde-texto); }
+.cid-projeto { justify-content:space-between; padding:14px 18px; background:var(--campo); }
+#cidade #cid-contagem { margin-top:4px; }
+#cid-aviso:not(:empty) { background:var(--ambar-fundo); color:var(--ambar-texto); padding:9px 18px; }
+#cid-form, #cid-automacao { display:grid; gap:12px; padding:16px 18px; border-bottom:3px solid var(--destaque); background:var(--cartao2); }
+#cid-automacao label, #cid-form label, #cid-cores { display:grid; gap:4px; min-width:0; font-size:14px; font-weight:700; }
+#cid-automacao select, #cid-form :is(select,input:not([type=radio])) { min-width:0; max-width:100%; color:var(--texto); background:var(--campo); padding:8px; border:2px solid var(--borda-forte); min-height:44px; font-size:16px; }
+#cid-cores { display:flex; border:0; margin:0; padding:0; gap:0; }
+#cid-cores label, .cid-agente label { min-width:40px; min-height:44px; display:flex; align-items:center; cursor:pointer; }
+#cid-cores input { appearance:none; width:29px; height:29px; border:3px solid var(--cartao2); margin:4px; }
+#cid-cores input:checked { outline:3px solid var(--creme); outline-offset:0; }
+.cid-paineis { display:grid; grid-template-columns:1fr 1fr; border-top:3px solid var(--borda); }
+.cid-paineis section { min-width:0; padding:14px 18px 22px; }
+.cid-paineis section+section { border-left:2px solid var(--borda); }
+.cid-paineis section > .cid-linha { justify-content:space-between; }
+#cidade :is(#cid-fonte,#cid-local) { margin:8px 0 12px; min-height:2.8em; }
+#cidade .cid-vazio { padding:18px; border:2px dashed var(--borda-forte); }
+.cid-agente, .cid-missao { border-top:2px solid var(--borda); }
+.cid-agente { display:flex; align-items:center; gap:6px; }
+.cid-agente label { gap:7px; padding-left:5px; }
+.cid-agente input { accent-color:var(--destaque); width:18px; height:18px; }
+.cid-agente .mini { width:38px; height:38px; image-rendering:pixelated; }
+.cid-agente:has(:checked), .cid-missao:has([aria-expanded=true]) { background:var(--cartao2); box-shadow:inset 3px 0 var(--destaque); }
+.cid-agente.cid-alvo { outline:3px solid var(--destaque); outline-offset:-3px; }
+.cid-ficha, .cid-tarefa, .cid-evento, .cid-link { width:100%; display:block; padding:10px; border:0; text-align:left; color:var(--creme); background:transparent; font-size:16px; font-weight:700; }
+.cid-ficha { flex:1; min-width:0; padding-inline:4px; }
+.cid-tarefa[draggable=true] { cursor:grab; }
+.cid-tarefa[draggable=true]::before { content:"⠿"; color:var(--suave); margin-right:6px; }
+#cidade small { display:block; margin-top:2px; }
+.cid-link { color:var(--azul-texto); font-size:14px; }
+.cid-missao .cid-linha { padding:4px 10px; }
+.cid-historia { margin:10px 12px 0 24px; padding:0 0 8px 10px; border-left:2px solid var(--borda-forte); list-style:square; color:var(--destaque); }
+.cid-evento { padding:5px; font-size:14px; }
+:is(.cid-evento,.cid-tarefa,.cid-ficha,.cid-link):hover, .cid-evento[aria-current] { background:var(--cartao3); }
+@media (max-width:760px) {
+  .esc-titulo { justify-content:space-between; margin:0; }
+  #cidade { width:100%; height:100dvh; max-height:100dvh; border:0; }
+  .cid-barra { padding:4px 10px; }
+  #cidade h2 { font-size:17px; }
+  #cid-tempo { font-size:12px; }
+  #cidade button, #cid-rua button { min-height:44px; }
+  .cid-paineis { display:block; }
+  .cid-projeto, .cid-paineis section, #cid-form { padding:12px; }
+  .cid-paineis section+section { border-left:0; border-top:3px solid var(--borda); }
+  #cidade :is(#cid-fonte,#cid-local) { min-height:0; }
+  .cid-projeto .cid-linha { display:grid; width:100%; grid-template-columns:1fr 1fr; }
+  .cid-projeto .botao:last-child:nth-child(3), .cid-projeto .botao[hidden]+button+button { grid-column:1/-1; }
+  #cid-cores label { min-width:44px; }
+}
+@media (max-width:359px) { #cid-tempo { display:none; } .cid-barra .fechar { margin-left:auto; } }
+#cid-filme { padding:4px 14px 12px; }
+#cid-filme .cid-evento[aria-current] { box-shadow:inset 3px 0 var(--destaque); padding-left:12px; }
+.cid-projeto .cid-linha:has(#cid-novo[hidden]) { display:flex; }
+#cid-automacao { overflow-wrap:anywhere; }
+#cidade :is(.cid-resposta,.cid-nota) { margin:6px 12px 12px; }
+#cidade .cid-resposta { white-space:pre-wrap; color:var(--texto); background:var(--campo); padding:12px; max-height:16em; overflow:auto; }
+#cidade #cid-local .botao { display:block; margin-top:6px; }

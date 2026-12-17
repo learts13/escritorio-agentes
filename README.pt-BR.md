@@ -94,6 +94,14 @@ O passo a passo, com o comando de cada sistema, está em [Ponte local](#ponte-lo
 - 🎞️ **Time-lapse do dia:** o dia do escritório num vídeo de uns 30 s, gravado só no seu navegador (veja [Time-lapse](#time-lapse)).
 - 📸 **Modo foto:** esconde a interface e salva um PNG do escritório.
 - 🧪 **Modo demonstração:** `?demo=1` mostra agentes fictícios e um dia acelerado, com ringue e greve, sem mandar nem ler nada do servidor. Bom para experimentar e para capturas de tela.
+- **Entrada pela rua** — No mapa, abra **⋯ → Ver fachada**. Toque na porta ou na passadeira para ir à recepção. As vitrines ganham luz com a atividade das salas.
+- **Atalhos** — Use **Decorar** para editar o andar e **Assistir** para acompanhar a equipe. No celular, a barra inferior leva ao mapa, aos agentes, ao Mundo e ao replay. A trilha dinâmica é opcional. Ative **Som ligado** e **Trilha dinâmica** no painel de som. O ritmo acompanha a digitação e o horário.
+- **Cidade e sala de comando** — Em **Escritório → Cidade**, escolha um prédio na avenida ou na faixa de nomes. A cidade usa os times do andar, os setores quando ainda não há times configurados e os projetos informados pela ponte. O símbolo **!** indica pendências. Clique no nome de um agente para abrir a ficha no escritório. Use **Planejar** para revisar uma cópia do título da atividade antes de criar uma missão.
+- **Projetos e missões** — Crie um projeto e escolha a fachada e o ambiente. Selecione os retratos e use **+ Missão** ou **Reunir na sala**. Para alterar uma missão aberta, arraste-a até um agente ou marque a equipe e use **Salvar equipe**. Uma dependência pendente impede a entrega. **Bloquear** abre a reunião de emergência. **Transferir** move a missão para outro prédio do mesmo andar. **Replay** percorre os eventos registrados. Com movimento reduzido, escolha cada etapa na lista.
+- **Seu plano nos dispositivos** — Entre com a mesma conta no mesmo andar. A Cidade sincroniza projetos, fachadas, missões, equipes, eventos e respostas pelo servidor a cada cinco segundos enquanto aberta e visível. Se outra tela salvar antes, confira a versão atualizada e refaça sua alteração. Sem conexão, as edições ficam pausadas. Com a conta ainda vazia, **Importar deste navegador** traz o plano antigo deste andar. Faça isso antes de criar o primeiro projeto ou sair da conta. Demonstração e prévia usam planos temporários.
+- **Executar uma missão** — Em um computador com a [ponte local e os destinos configurados](ponte/README.md#10-conversar-com-o-mausbot-e-enviar-tarefas-ao-openbot), abra a missão, use **Automatizar**, escolha o agente e revise o título. **Autorizar envio automático** libera um único envio desse título, que pode consumir créditos. É necessário poder decidir pela ponte no andar, com bloqueio automático desativado. Deixe o escritório visível nesse computador. Você pode fechar a Cidade e liberar a dependência pelo celular. A troca de equipe ou de projeto e a entrega cancelam o agendamento pendente. Para trocar de ponte ou após reiniciá-la, use **Cancelar envio** e autorize de novo.
+- **Conferência** — O recebimento pelo OpenBot não garante a execução da rotina. A resposta do MausBot fica no plano, limitada aos primeiros 4.000 caracteres. Se ainda estiver trabalhando ou aguardando aprovação, acompanhe pelo MausBot. Em caso de envio sem confirmação, confira o provedor. A Cidade não repete a tentativa automaticamente. Use **Entregar** ao conferir o resultado. As tarefas das fontes permanecem intactas. Evite segredos em títulos e respostas.
+- **Explorar salas** — A faixa abaixo do mapa mostra a ocupação de cada sala e sinaliza pendências. Use as setas ou selecione uma sala para focar. Selecione a sala ativa para abrir o resumo. O retângulo claro na miniatura acompanha a câmera. Em telas de até 375 px, use as setas e a faixa deslizante. **Ver tudo** (tecla `0`) enquadra o andar inteiro. Quando o prédio fica muito pequeno, toque na sala para aproximar antes de interagir com os objetos.
 - 🎥 **Câmera:** zoom em degraus inteiros (1x, 2x, 3x...) com a roda, a pinça ou os botões, arrastar, duplo clique para focar uma sala, "Ir para…" um agente (`/` ou `Ctrl+K`) e atalhos (`+`, `-`, `0`).
 - **Favoritos:** use **Ir para… → Adicionar** para salvar salas e andares. As salas aparecem no próprio andar, e os atalhos de andar acompanham seu acesso. A lista fica neste navegador, para sua conta nesta instalação.
 - **Pendências do prédio:** abra **Pendências → Ver por andar** para consultar os andares permitidos e abrir a pendência mais antiga com horário conhecido após nova conferência. No saguão, o painel abre no resumo do prédio. A lista sinaliza leituras parciais, antigas e indisponíveis.
@@ -165,8 +173,8 @@ Todas as capturas saem do **modo demonstração** ou de uma prévia com **dados 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="./docs/screenshots/32-fachada-noite.png"><img src="./docs/screenshots/32-fachada-noite.png" alt="A frente do prédio à noite, embaixo do mapa: janelas, a porta de vidro com as duas arandelas acesas, floreiras, postes acesos na calçada e carros com farol na rua" width="100%"></a>
-      <p><em>O prédio visto de frente, à noite: as arandelas e os postes acendem.</em></p>
+      <a href="./docs/screenshots/fachada-noite.png"><img src="./docs/screenshots/fachada-noite.png" alt="A entrada do escritório vista da rua, com vitrines iluminadas, letreiro e portas de vidro" width="100%"></a>
+      <p><em>A fachada à noite. Toque na entrada para abrir a recepção.</em> <a href="./docs/screenshots/fachada-dia.png">Ver de dia</a></p>
     </td>
     <td width="50%" align="center">
       <a href="./docs/screenshots/34-entrar.png"><img src="./docs/screenshots/34-entrar.png" alt="A tela de primeiro acesso: à esquerda, o céu noturno com o título 'Seu time de agentes trabalhando à vista' e uma cena com um terminalzinho na mesa, um agente de coroa, uma pessoa e dois terminais no sofá; à direita, o formulário com o código de primeiro acesso, usuário e senha, e o rodapé 'Firmópolis · Código aberto · AGPL'" width="100%"></a>
@@ -451,7 +459,9 @@ O prédio também tem quem cuide dele, e o banheiro pode ficar podre. Tudo roda 
 
 ## Modo construção
 
-Arrume o escritório com o mouse, no computador. Abra pela tela **Personalizar** (`construir.html`); no celular, o editor mostra só um aviso, e a página principal mostra o resultado.
+Administradores podem abrir **Decorar** no escritório ou acessar o editor em **Personalizar** (`construir.html`). No celular, escolha a sala e use as opções abaixo do mapa.
+
+- **Estilo da sala** — Corporativo, Cyberpunk, Retrô e Natureza combinam piso, parede e luz. Desfazer restaura os três juntos. A iluminação também pode ser ajustada separadamente. O catálogo filtra tapetes, luminárias, plantas e outros móveis.
 
 - **Pintar:** escolha a sala e depois uma das 7 paredes e um dos 10 pisos.
 - **Móveis:** arraste a peça, ou escolha com Tab e Enter e mova com as setas (8 px; Shift: 1 px). `E` espelha, `Delete` tira, e o catálogo põe um dos 53 enfeites (plantas, tapetes, sofás, poltronas, pufes, estantes, luminárias, violão, bicicleta...): escolha a peça e clique numa sala. Peça nova é só enfeite: ninguém senta nela.
@@ -467,7 +477,7 @@ Arrume o escritório com o mouse, no computador. Abra pela tela **Personalizar**
 Para deixar o escritório numa TV na parede ou num segundo monitor. Abra pelo botão **Modo TV**, na barra do mapa, ou pelo endereço `/?tv=1`. O atalho **Modo TV** do [app instalado](#app-instalável-pwa) abre direto nele.
 
 - **Tela cheia e tela acesa:** pelo botão, o navegador entra em tela cheia. Pelo endereço, aparece o botão **Tela cheia**, porque o navegador só permite tela cheia depois de um clique. A tela não apaga (Wake Lock) enquanto a aba estiver à vista, nos navegadores que têm esse recurso; quando a aba volta a aparecer, a TV pede de novo.
-- **Diretor de câmera:** sem novidade, a câmera passeia, 10 s numa sala com gente e 10 s na visão geral. Quando algo acontece, ela corre para lá e mostra embaixo uma faixa de notícias, no estilo telejornal, com o boneco, o nome e o que houve. Vêm primeiro os pedidos da sua aprovação ou resposta, depois as brigas e as greves, depois quem terminou e quem começou uma tarefa. Cada notícia fica de 8 a 12 s; uma mais importante passa na frente depois de 4 s; a que esperou mais de 2 minutos é descartada. O que já acontecia quando a TV ligou não vira notícia.
+- **Diretor de câmera:** sem novidade, a câmera passeia, com 10 s por tomada, passando pela sala ocupada, por um agente e pela visão geral. Quando algo acontece, ela corre para lá e mostra embaixo uma faixa de notícias, no estilo telejornal, com o boneco, o nome e o que houve. Vêm primeiro os pedidos da sua aprovação ou resposta, depois as brigas e as greves, depois quem terminou e quem começou uma tarefa. Cada notícia fica de 8 a 12 s; uma mais importante passa na frente depois de 4 s; a que esperou mais de 2 minutos é descartada. O que já acontecia quando a TV ligou não vira notícia.
 - **Mexer no mapa** (toque, arrasto, roda ou as teclas de zoom `+`, `-` e `0`) devolve a câmera a você por 30 s. Com o mouse parado por 3 s, o cursor e os botões somem.
 - **Sair:** `Esc` (em tela cheia, duas vezes: o primeiro só sai da tela cheia) ou o botão **Sair do modo TV**, que recebe o foco ao ligar (então o `Enter` também sai). Sair solta a tela cheia e a trava da tela e tira o `?tv=1` do endereço.
 - **Recarrega sozinha:** a cada leitura (10 s), a TV confere o `config_v` do `/api/estado`. Quando muda um arquivo de configuração (o `times.json` e, em `dados/`, a marca, o logo, a planta, o clima, as datas e a equipe), a página recarrega e continua na TV. Ao recarregar, o navegador sai da tela cheia: é só tocar em **Tela cheia** de novo.
@@ -548,6 +558,8 @@ Dá para trazer alguém de fora para dentro do escritório, sem criar usuário n
 - **Privacidade:** sem recepcionista, nada da visita vai para o disco nem para o log do escritório; convite, sessão e mensagens ficam só na memória. O escritório não controla o que o proxy, a CDN e o navegador guardam. Antes de abrir as visitas na internet, leia [`docs/visitas-privadas-plano.md`](./docs/visitas-privadas-plano.md), que diz para onde vai cada dado e o que conferir.
 
 ## Mundo
+
+Com a cidade-sede configurada, **Viajar até o bairro** passa pelo mapa até a sede. **Pular viagem** vai direto ao bairro. Sem sede, use **Explorar o bairro**. No bairro, **Meu escritório** abre o mapa do escritório. **Entrar na recepção** mantém o fluxo público de visitas e convites.
 
 `/mundo.html` mostra onde o escritório fica: um planeta em pixel art que desce até a porta da recepção. A página é **pública e sem cookie**, não mostra nada do agentes.chat e abre pelo item **Mundo** do menu. No **Modo TV**, ela entra sozinha por 45 s a cada 5 min sem notícia; `/mundo.html?tv=1` faz o mesmo passeio em tela cheia, para uma tela da sala.
 
@@ -719,12 +731,12 @@ A página **Jornal**, no menu, conta a semana do escritório como um jornal: o n
 
 ## Time-lapse
 
-O botão **Time-lapse do dia**, na barra do mapa, junta o dia do escritório num vídeo curto.
+Abra **⋯ → Time-lapse do dia** ou **Rever dia** no celular. Com um quadro, você já pode ver o horário. A partir do segundo, use **Reproduzir**, pause ou arraste o controle para escolher outro momento. O modo apresentação interrompe o replay e a gravação.
 
 - **Gravação:** um quadro do prédio inteiro a cada 2 minutos do expediente, enquanto a página está aberta e à vista. Fora do expediente, na Simulação e no modo demonstração, não grava. Só uma aba grava em cada navegador, e o [modo TV](#modo-tv) toma a vez.
 - **Só neste navegador:** os quadros ficam no IndexedDB do navegador. Nada vai ao servidor nem ao agentes.chat, e cada aparelho tem o próprio time-lapse.
 - **Limites:** até 400 quadros ou 30 MB. Acima disso, saem os mais antigos.
-- **Só o dia de hoje:** na virada do dia (horário de Brasília), os quadros do dia anterior são apagados, inclusive quando a página só abre no dia seguinte. **Apagar os quadros** limpa na hora.
+- **Só o dia de hoje:** na virada do dia (horário de Brasília), os quadros do dia anterior são apagados, inclusive quando a página só abre no dia seguinte. **Apagar os quadros** limpa a conta e o andar atuais. Quadros antigos sem identificação ficam fora da reprodução até expirar.
 - **Vídeo:** **Baixar o vídeo** monta no próprio navegador um vídeo de uns 30 s com o dia cheio (8 s, no mínimo), em MP4 ou WebM, conforme o navegador. Se ele não gravar nenhum dos dois, o diálogo avisa.
 - **Privacidade:** antes de baixar, o diálogo avisa que o vídeo mostra os nomes dos agentes e das salas. O quadro não leva rótulo de tarefa nem texto de conversa, só nomes, placas e as falas fixas do escritório. Mesmo assim, pense em quem vai ver o vídeo antes de compartilhar.
 

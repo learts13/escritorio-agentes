@@ -6,6 +6,26 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## Unreleased
 
+## 3.2.0 · 2026-12-16 · A building for every project
+
+### City and missions
+- **Open Cidade** in the office. Every project gets a building that grows with deliveries. Pick its facade, enter the room and select portraits to bring the team together.
+- **Plan a mission** with a team and dependencies. Transfer work between buildings and replay its journey.
+- **Continue on another device** with the same account on the same floor. City syncs projects, missions and replies. The plan is private.
+- **Schedule a submission** to MausBot or OpenBot through the [local bridge](./ponte/README.md#10-conversar-com-o-mausbot-e-enviar-tarefas-ao-openbot). Review and authorize each mission. Keep the office visible on the computer running the bridge. Submissions may use credits. Verify the result before marking a delivery complete.
+
+### Office and World
+- **Ver fachada** in the map menu takes you to the street. Select the glass door to visit reception. Display windows reflect room lighting, monitors show activity types and agents change expression.
+- **Decorar** combines floors, walls and lighting in four styles, Corporativo, Cyberpunk, Retrô and Natureza. Filter furniture by category and undo a whole combination in one step.
+- **World** takes you from the globe to the office neighborhood. In the office, the minimap and room strip help you find people and pending requests.
+
+### TV and replay
+- **Assistir** alternates between a wide view, rooms and individual agents. Optional music responds to the time of day and typing activity.
+- **Rever dia** on mobile or **Time-lapse do dia** on the map lets you pause and scrub through the day. Frames stay in this browser, separated by account and floor. Presentation mode stops recording and closes the replay.
+
+### Fixed
+- **Ver tudo** fits the entire floor on narrow screens. The camera completes vertical moves and respects reduced motion.
+
 ## 3.1.0 · 2026-12-16 · Bridge quotas and local meeting history
 
 ### Added

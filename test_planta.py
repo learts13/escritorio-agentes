@@ -50,6 +50,7 @@ INVALIDOS = {   # rótulo: corpo do POST (sem o "v")
     "rev True": com(rev=True), "rev negativo": com(rev=-1), "rev grande": com(rev=10 ** 9 + 1), "rev fracionário": com(rev=1.5),
     "rev texto": com(rev="0"), "corpo lista": [OK],
     "salas lista": com(salas=[]), "pintura vazia": com(salas={"lounge": {}}), "pintura chave a mais": com(salas={"lounge": {"cor": 1}}),
+    "luz True": com(salas={"lounge": {"luz": True}}), "luz 5": com(salas={"lounge": {"luz": 5}}),
     "piso True": com(salas={"lounge": {"piso": True}}), "parede 7": com(salas={"lounge": {"parede": 7}}),
     "piso 10": com(salas={"lounge": {"piso": 10}}), "piso negativo": com(salas={"lounge": {"piso": -1}}),
     "piso fracionário": com(salas={"lounge": {"piso": 2.0}}), "pintura lista": com(salas={"lounge": [1]}),
@@ -91,6 +92,11 @@ class Logs(list):
 
 
 class Validacao(unittest.TestCase):
+    def test_iluminacao_por_sala(self):
+        for luz in range(5):
+            desenho = com(salas={"lounge": {"luz": luz, "piso": 1, "parede": 2}})
+            self.assertEqual(planta.validar_planta(desenho), desenho)
+
     def test_rotulo_igual_ao_dos_times(self):
         self.assertEqual(planta.ROTULO_OK.pattern, e.ROTULO_OK.pattern)
 

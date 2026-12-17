@@ -94,6 +94,14 @@ The step-by-step, with the command for each system, is in [Local bridge](#local-
 - 🎞️ **Daily time-lapse:** the office's day in a ~30 s video, recorded only in your browser (see [Time-lapse](#time-lapse)).
 - 📸 **Photo mode:** hides the interface and saves a PNG of the office.
 - 🧪 **Demo mode:** `?demo=1` shows fictional agents and an accelerated day, ring and strike included, with nothing sent to or read from the server. Good for trying it out and for screenshots.
+- **Street entrance** — Open **⋯ → Ver fachada** on the map. Select the door or runner to visit reception. Light from occupied rooms spills into the display windows.
+- **Shortcuts** — Choose **Decorar** to edit the floor and **Assistir** to follow the team. The mobile bar links to the map, agents, World and daily replay. To enable the optional soundtrack, turn on **Som ligado** and **Trilha dinâmica** in the sound panel. The music responds to typing activity and the time of day.
+- **City and command room** — Open **Escritório → Cidade** and choose a building on the street or in the list. Buildings represent floor teams, departments when teams have yet to be configured, and projects reported by the bridge. **!** marks pending items. Select a name to open the agent’s office card. **Planejar** lets you review a copy of the activity title before creating a mission.
+- **Projects and missions** — Pick a facade and interior for a new project. Select portraits and choose **+ Missão** or **Reunir na sala**. Drag an open mission onto an agent or select members and choose **Salvar equipe**. Unfinished dependencies prevent delivery. **Bloquear** opens an emergency meeting. **Transferir** moves a mission to another building on the same floor. **Replay** follows recorded events. With reduced motion, pick individual steps from the list.
+- **Your plan across devices** — Sign in with the same account on the same floor. While open and visible, City syncs projects, facades, missions, teams, history and replies with the server every five seconds. If another device saved first, review the updated plan and reapply your change. Editing pauses offline. On an empty floor plan, **Importar deste navegador** imports the old browser plan. Do this before creating your first project or signing out. Demo and preview plans are temporary.
+- **Run a mission** — On a computer with the [local bridge and configured destinations](ponte/README.md#10-conversar-com-o-mausbot-e-enviar-tarefas-ao-openbot), open the mission, click **Automatizar**, choose the agent and review the title. **Autorizar envio automático** authorizes a single submission of the title, which may use provider credits. This requires bridge decision privileges on this floor and automatic locking disabled. Keep the office visible on this computer. You can close City and release the dependency from your phone. Reassigning the team, transferring or delivering a mission cancels its pending authorization. After changing or restarting the bridge, use **Cancelar envio** and authorize again.
+- **Review** — OpenBot acknowledges receipt even when a workflow might never run. City saves up to 4,000 characters of the MausBot reply. Check MausBot for ongoing work and approval requests. If delivery is uncertain, check the provider. City never resends automatically. Choose **Entregar** once you have reviewed the outcome. Upstream tasks stay unchanged. Keep secrets out of titles and replies.
+- **Explore rooms** — The strip below the map shows occupancy and flags rooms with pending requests. Use the arrows or select a room to focus it. Select the active room to open its summary. The light outline on the minimap tracks the camera. On screens up to 375 px wide, use the arrows or swipe the strip. **Ver tudo** (press `0`) fits the entire floor. When the map is too small for individual objects, tap a room to zoom in first.
 - 🎥 **Camera:** zoom in whole steps (1x, 2x, 3x...) with the wheel, pinch or buttons, drag, double-click to focus a room, "Go to…" an agent (`/` or `Ctrl+K`), and keyboard shortcuts (`+`, `-`, `0`).
 - **Favorites:** use **Go to… → Add** to save rooms and floors. Rooms appear on their own floor, and floor shortcuts follow your access. Favorites stay in this browser for your account on this installation.
 - **Building queue:** open **Pendências → Ver por andar** to see the floors you can access and open the oldest known request after it is checked again. The lobby shows the building summary. Partial, stale, and unavailable readings are labeled.
@@ -165,8 +173,8 @@ All screenshots come from **demo mode** or from a preview with **fictional data*
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="./docs/screenshots/32-fachada-noite.png"><img src="./docs/screenshots/32-fachada-noite.png" alt="The front of the building at night, below the map: windows, the glass door with its two wall lamps lit, planters, lit street lamps on the sidewalk and cars with headlights on the street" width="100%"></a>
-      <p><em>The building from the front at night: the wall lamps and street lamps light up.</em></p>
+      <a href="./docs/screenshots/fachada-noite.png"><img src="./docs/screenshots/fachada-noite.png" alt="The street entrance with lit display windows, a marquee and glass doors" width="100%"></a>
+      <p><em>The office at night. Select the entrance to visit reception.</em> <a href="./docs/screenshots/fachada-dia.png">Daytime view</a></p>
     </td>
     <td width="50%" align="center">
       <a href="./docs/screenshots/34-entrar.png"><img src="./docs/screenshots/34-entrar.png" alt="The first-access screen: on the left, the night sky with the title 'Seu time de agentes trabalhando à vista' and a scene with a little terminal at a desk, an agent with a crown, a person and two terminals on the couch; on the right, the form with the first-access code, username and password, and the footer 'Firmópolis · Código aberto · AGPL'" width="100%"></a>
@@ -451,7 +459,9 @@ The building also has people who look after it, and the bathroom can get gross. 
 
 ## Construction mode
 
-Rearrange the office with the mouse, on a computer. Open it from the **Customize** screen (`construir.html`); on a phone, the editor only shows a notice, and the main page shows the result.
+Admins can open **Decorar** in the office or the editor in **Customize** (`construir.html`). On a phone, use the controls below the map.
+
+- **Room styles** — Corporativo, Cyberpunk, Retrô and Natureza combine flooring, walls and lighting in a single undo step. You can also adjust the lighting separately and filter the catalog by rugs, lamps, plants or other furniture.
 
 - **Paint:** pick a room, then one of 7 walls and one of 10 floors.
 - **Furniture:** drag a piece, or pick it with Tab and Enter and move it with the arrows (8 px; Shift: 1 px). `E` mirrors it, `Delete` removes it, and the catalog adds one of 53 decorations (plants, rugs, sofas, armchairs, beanbags, bookcases, lamps, a guitar, a bicycle...): pick it and click a room. New pieces are decoration only: nobody sits on them.
@@ -467,7 +477,7 @@ Rearrange the office with the mouse, on a computer. Open it from the **Customize
 For keeping the office on a wall TV or a second monitor. Open it with the **Modo TV** button on the map bar, or at `/?tv=1`. The **Modo TV** shortcut of the [installed app](#installable-app-pwa) opens straight into it.
 
 - **Full screen and screen on:** from the button, the browser goes full screen. From the address, a **Tela cheia** (full screen) button shows up, because browsers only allow full screen after a click. The screen does not turn off (Wake Lock) while the tab is visible, in browsers that support it; when the tab shows again, the TV asks again.
-- **Camera director:** with nothing new, the camera tours: 10 s in a room with people and 10 s on the overview. When something happens, it rushes there and shows a TV-news style ticker at the bottom, with the avatar, the name and what happened. Requests for your approval or answer come first, then fights and strikes, then who finished and who started a task. Each item stays 8 to 12 s; a more important one cuts in after 4 s; one that waited more than 2 minutes is dropped. Whatever was already going on when the TV turned on is not news.
+- **Camera director:** with nothing new, the camera spends 10 seconds each on an occupied room, an agent and the overview. When something happens, it rushes there and shows a TV-news style ticker at the bottom, with the avatar, the name and what happened. Requests for your approval or answer come first, then fights and strikes, then who finished and who started a task. Each item stays 8 to 12 s; a more important one cuts in after 4 s; one that waited more than 2 minutes is dropped. Whatever was already going on when the TV turned on is not news.
 - **Touching the map** (tap, drag, wheel or the zoom keys `+`, `-` and `0`) hands the camera back to you for 30 s. With the mouse still for 3 s, the cursor and the buttons hide.
 - **Exit:** `Esc` (twice in full screen: the first one only leaves full screen) or the **Sair do modo TV** (exit TV mode) button, which gets the focus when the TV turns on (so `Enter` exits too). Exiting releases full screen and the screen lock and removes `?tv=1` from the address.
 - **Reloads by itself:** on every read (10 s), the TV checks `config_v` in `/api/estado`. When a configuration file changes (`times.json` and, in `dados/`, the brand, the logo, the plan, the weather, the holidays and the teams), the page reloads and stays in TV mode. After the reload, the browser leaves full screen: just press **Tela cheia** again.
@@ -548,6 +558,8 @@ You can bring someone from outside into the office without creating a user or sh
 - **Privacy:** without a receptionist, nothing from the visit goes to disk or to the office log; the invitation, the session and the messages live only in memory. The office does not control what the proxy, the CDN and the browser keep. Before opening visits to the internet, read [`docs/visitas-privadas-plano.md`](./docs/visitas-privadas-plano.md) (in Portuguese), which says where each piece of data goes and what to check.
 
 ## World
+
+When a home city is set, **Viajar até o bairro** takes you through the map to the office neighborhood. Choose **Pular viagem** for a direct route. If the city is unset, choose **Explorar o bairro**. From there **Meu escritório** opens the office map. **Entrar na recepção** keeps the public visitor and invitation flow.
 
 `/mundo.html` shows where the office is: a pixel-art planet that goes all the way down to the reception door. The page is **public and cookieless**, shows nothing from agentes.chat and opens from the **Mundo** item in the menu. In **TV mode** it comes up on its own for 45 s every 5 min with no news; `/mundo.html?tv=1` runs the same tour full screen, for a lobby screen. Its text is in Portuguese.
 
@@ -719,12 +731,12 @@ The **Jornal** (newspaper) page, in the menu, tells the office's week as a newsp
 
 ## Time-lapse
 
-The **Time-lapse do dia** (daily time-lapse) button, on the map bar, puts the office's day in a short video.
+Open **⋯ → Time-lapse do dia** or **Rever dia** on mobile. With a single frame, you can see its capture time. With two or more, play, pause or scrub through the day. Presentation mode stops recording and playback.
 
 - **Recording:** one frame of the whole building every 2 minutes of the work hours, while the page is open and visible. Outside work hours, in Simulation and in demo mode, it does not record. Only one tab records per browser, and [TV mode](#tv-mode) takes over.
 - **This browser only:** the frames stay in the browser's IndexedDB. Nothing goes to the server or to agentes.chat, and each device has its own time-lapse.
 - **Limits:** up to 400 frames or 30 MB. Beyond that, the oldest ones go.
-- **Today only:** at the turn of the day (Brasília time), the previous day's frames are deleted, even when the page only opens the next day. **Apagar os quadros** (delete the frames) clears them right away.
+- **Today only:** at the turn of the day (Brasília time), the previous day's frames are deleted, even when the page only opens the next day. **Apagar os quadros** clears frames for the current account and floor. Earlier frames without an account or floor stay hidden until they expire.
 - **Video:** **Baixar o vídeo** (download the video) builds, in the browser itself, a ~30 s video for a full day (8 s at least), in MP4 or WebM, depending on the browser. If it records neither, the dialog says so.
 - **Privacy:** before the download, the dialog warns that the video shows the names of the agents and the rooms. A frame carries no task label or conversation text, only names, signs and the office's fixed lines. Even so, think about who will see the video before sharing it.
 

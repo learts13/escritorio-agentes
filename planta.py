@@ -89,10 +89,11 @@ def validar_planta(d, arquivo=False):
     if not isinstance(novos, list) or len(novos) > MAX_NOVOS:
         raise ValueError("novos")
     limpas = {}
+    limites = {"parede": PAREDE_TETO, "piso": PISO_TETO, "luz": 4}
     for chave, s in salas.items():
-        if not isinstance(s, dict) or not s or not set(s) <= {"parede", "piso"}:
+        if not isinstance(s, dict) or not s or not set(s) <= limites.keys():
             raise ValueError("pintura")
-        limpas[_sala(chave)] = {k: _inteiro(s[k], PAREDE_TETO if k == "parede" else PISO_TETO) for k in ("parede", "piso") if k in s}
+        limpas[_sala(chave)] = {k: _inteiro(s[k], teto) for k, teto in limites.items() if k in s}
     limpos = {chave: _movel(chave, valor) for chave, valor in moveis.items()}
     lista = []
     for n in novos:

@@ -2,7 +2,11 @@ package servidor
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"regexp"
 	"slices"
 	"time"
@@ -16,6 +20,7 @@ type destinoBot struct {
 	ID       string `json:"id"`
 	Nome     string `json:"nome"`
 	Provedor string `json:"provedor"`
+	Vinculo  string `json:"vinculo"`
 }
 type retornoBot struct {
 	V        int          `json:"v"`
@@ -35,6 +40,16 @@ type sessaoBots struct {
 	ultimoID string
 	perfil   *acoesbots.Perfil
 	consulta string
+}
+
+// Permite reconhecer o mesmo destino em outra aba desta ponte, sem fornecer o
+// endereço ou uma credencial de envio. Reiniciar a ponte exige nova autorização.
+var chaveVinculo = []byte(rand.Text())
+
+func vinculoBot(origem string, d acoesbots.Destino) string {
+	mac := hmac.New(sha256.New, chaveVinculo)
+	_ = json.NewEncoder(mac).Encode([]string{origem, d.Provedor, d.Nome, d.URL, d.Chave})
+	return hex.EncodeToString(mac.Sum(nil))
 }
 
 var idBot = regexp.MustCompile(`^[a-zA-Z0-9]{16,64}$`)
@@ -89,7 +104,7 @@ func (s *Servidor) acaoBot(ctx context.Context, cl *cliente, sessao *sessaoBots,
 		for _, d := range cfg.Destinos {
 			codigo := rand.Text()
 			sessao.alvos[codigo] = &alvoBot{destino: d}
-			r.Destinos = append(r.Destinos, destinoBot{codigo, d.Nome, d.Provedor})
+			r.Destinos = append(r.Destinos, destinoBot{codigo, d.Nome, d.Provedor, vinculoBot(origem, d)})
 		}
 		r.Estado = "pronto"
 		r.Cotas = s.bots.resumo(cl, lim, s.debateAtivo.Load())

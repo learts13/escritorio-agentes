@@ -299,6 +299,33 @@ h2 { font-size: 15px; margin: 0; font-weight: 600; }
 #tela { display: block; image-rendering: pixelated; touch-action: none; cursor: grab; }
 #tela:focus-visible { outline-offset: -3px; }
 .palco-cartao { margin-bottom: 16px; }
+/* Planta e atalhos ficam fora da cena. Os controles continuam nos mesmos cantos em tela cheia. */
+.guia-salas { display: flex; align-items: center; gap: 6px; padding: 7px 8px 9px; background: var(--lateral); border: 2px solid var(--borda); border-top: 3px solid var(--borda-forte); }
+.guia-salas[hidden], .cheio .guia-salas, body.tv .guia-salas, body.modo-foto .guia-salas, html.apresentacao .guia-salas { display: none; }
+.guia-salas button { color: var(--texto); background: var(--cartao); min-height: 48px; border: 0; padding: 0; flex: none; }
+.guia-salas button:hover { background: var(--cartao3); }
+.guia-salas button:active { box-shadow: var(--afundado); }
+.guia-salas button:focus-visible { outline: 2px solid var(--creme); outline-offset: -2px; }
+#guia-planta { background: var(--lateral); }
+#guia-planta canvas { display: block; pointer-events: none; image-rendering: pixelated; }
+.guia-seta { width: var(--ctl); box-shadow: var(--relevo-neutro); }
+.guia-seta::before { content: ""; display: inline-block; width: 12px; height: 16px; background: currentColor;
+  clip-path: polygon(0 0, 33% 0, 33% 17%, 66% 17%, 66% 33%, 100% 33%, 100% 67%, 66% 67%, 66% 83%, 33% 83%, 33% 100%, 0 100%, 0 67%, 33% 67%, 33% 33%, 0 33%); }
+#guia-anterior::before { transform: scaleX(-1); }
+.guia-trilho { position: relative; flex: 1; display: flex; gap: 4px; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.guia-trilho button { flex: 0 0 calc((100% + 4px) / var(--colunas, 1) - 4px); scroll-snap-align: start; min-width: 0; display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; align-content: center; column-gap: 7px; row-gap: 3px; padding: 6px 8px; text-align: left; }
+.guia-trilho .sala-ic { grid-row: span 2; justify-self: center; }
+.guia-trilho strong { font: 400 13px/1.2 var(--fonte-pixel); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.guia-trilho button > span:last-child { font: 500 12px/1.1 Figtree, sans-serif; color: var(--suave); }
+.guia-trilho .guia-pendente > span:last-child { color: var(--ambar); }
+.guia-trilho .guia-pendente > span:last-child::before { content: "!"; margin-right: 5px; font-weight: 900; }
+.guia-trilho button[aria-current="true"] { color: var(--creme); background: var(--cartao3); box-shadow: inset 0 -3px var(--destaque); }
+@media (max-width: 760px) {
+  .guia-salas { gap: 3px; padding: 5px 4px; }
+  .guia-trilho button { padding-inline: 6px; column-gap: 5px; }
+  .guia-trilho strong { font-size: 12px; }
+}
+@media (max-width: 375px) { #guia-planta { display: none; } }
 /* HUD do mapa: quatro cantos fixos com o mesmo relevo de 3 px e Pixeloid. Em cima à esquerda, o selo e o "!" da fila;
    em cima à direita, a câmera; embaixo à esquerda, a Simulação (simular.js); embaixo à direita, a dica de controle. */
 .hud-se { position: absolute; left: 12px; top: 12px; z-index: 4; display: flex; gap: 4px; align-items: stretch; max-width: calc(100% - 340px); min-width: 0; }

@@ -6,7 +6,7 @@
 "use strict";
 
 const Som = (() => {
-  const PADRAO = { ligado: false, volume: 0.6, teclado: true, conversa: true, jogos: true, avisos: true, clima: true, ambiente: true, voz: true, vozVolume: 0.8 };
+  const PADRAO = { ligado: false, volume: 0.6, teclado: true, conversa: true, jogos: true, avisos: true, clima: true, ambiente: true, trilha: false, voz: true, vozVolume: 0.8 };
   let cfg = { ...PADRAO };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem("escritorio.som2") || "{}")); } catch (e) { /* sem storage */ }
   let ctx = null, mestre = null, ruidoBuf = null, gesto = false;
@@ -36,9 +36,9 @@ const Som = (() => {
   const vari = (x, p = 0.06) => x * (1 + (Math.random() * 2 - 1) * p);   // variação leve
   const trecho = dur => Math.random() * Math.max(0, 1.9 - dur);           // onde começar no ruído de 2 s
 
-  function tom(freq, dur, tipo = "sine", vol = 0.3, quando = 0, ate = null) {
+  function tom(freq, dur, tipo = "sine", vol = 0.3, quando = 0, ate = null, afinado = false) {
     const t0 = ctx.currentTime + quando, o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = tipo; o.frequency.setValueAtTime(vari(freq, 0.03), t0);
+    o.type = tipo; o.frequency.setValueAtTime(afinado ? freq : vari(freq, 0.03), t0);
     if (ate) o.frequency.exponentialRampToValueAtTime(vari(ate, 0.03), t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vari(vol, 0.12), t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(mestre); o.start(t0); o.stop(t0 + dur + 0.02);
@@ -209,7 +209,25 @@ const Som = (() => {
     } else proxBicho = agora + 5;
   }
 
+  // Dezesseis colcheias. O relógio do áudio evita rajadas depois de uma aba suspensa.
+  const temaDia = [64, 67, 71, 74, 72, 67, 64, 62, 60, 64, 67, 71, 69, 64, 62, 67];
+  const temaNoite = [60, 64, 67, 71, 69, 67, 64, 60, 57, 60, 64, 67, 65, 64, 60, 59];
+  const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+  let batida = 0, proximaNota = 0;
+  function trilha(digitando, h) {
+    if (!pode("trilha") || ctx.currentTime < proximaNota) return;
+    const noite = h < 7 || h >= 18;
+    const passo = 30 / ((noite ? 66 : 84) + Math.min(4, digitando) * 5);
+    proximaNota = ctx.currentTime + passo;
+    const melodia = noite ? temaNoite : temaDia;
+    if (batida % 4 === 0) tom(hz(melodia[batida] - 24), passo * 4, "sine", 0.11, 0, null, true);
+    if (batida % 2 === 0 || digitando) tom(hz(melodia[batida]), passo * 2, "triangle", 0.055, 0, null, true);
+    batida = (batida + 1) % melodia.length;
+  }
+
   return {
+    trilha,
+    get trilhaAtiva() { return cfg.ligado && cfg.trilha; },
     get ligado() { return cfg.ligado; },
     get config() { return { ...cfg }; },
     ajustar(muda) {
