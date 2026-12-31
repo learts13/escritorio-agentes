@@ -102,19 +102,27 @@ jobs:
             if git merge --no-ff --no-edit "$RELEASE_TAG"; then
               :
             else
-              conflicts="$(git diff --name-only --diff-filter=U)"
-              expected="$(printf '%s\n' .dockerignore Dockerfile escritorio.py)"
-              if [[ "$conflicts" != "$expected" ]]; then
-                echo "Unexpected upstream merge conflicts:" >&2
-                printf '%s\n' "$conflicts" >&2
+              conflicts="$(git diff --name-only --diff-filter=U | LC_ALL=C sort)"
+              if [[ -z "$conflicts" ]]; then
+                echo "Merge failed without reporting conflicted files." >&2
                 exit 1
               fi
-              # The official release now ships Docker support and overlaps the fork's earlier Docker adaptation.
-              # Keep the official app/Docker files; Coolify-specific routing and persistent-volume settings stay in compose.yaml.
-              git checkout --theirs -- .dockerignore Dockerfile escritorio.py
-              git add .dockerignore Dockerfile escritorio.py
+              while IFS= read -r path; do
+                case "$path" in
+                  .dockerignore|Dockerfile|README.md|README.pt-BR.md|escritorio.py) ;;
+                  *) echo "Unexpected upstream merge conflict: $path" >&2; exit 1 ;;
+                esac
+                git checkout --theirs -- "$path"
+              done <<< "$conflicts"
+              # Keep official README updates, then restore the fork's private Coolify guide link.
+              # Keep official app/Docker files; Coolify-specific runtime settings stay in compose.yaml.
+                            sed -i '1a\\\n**Docker / Coolify on ARM64:** see the [private deployment guide](./COOLIFY.md).' README.md
+              sed -i '1a\\\n**Docker / Coolify em ARM64:** veja o [guia de deploy privado](./COOLIFY.md).' README.pt-BR.md
+              grep -Fq '[private deployment guide](./COOLIFY.md)' README.md
+              grep -Fq '[guia de deploy privado](./COOLIFY.md)' README.pt-BR.md
+              git add .dockerignore Dockerfile README.md README.pt-BR.md escritorio.py
               git commit --no-edit
-              echo "Resolved the known Coolify overlap with official release files; compose.yaml remains the Coolify configuration." >> "$GITHUB_STEP_SUMMARY"
+              echo "Resolved known README and Docker conflicts, retaining official docs and restoring the private Coolify guide links; compose.yaml remains the Coolify configuration." >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
           current_pin="$(tr -d '[:space:]' < .github/upstream-release)"
